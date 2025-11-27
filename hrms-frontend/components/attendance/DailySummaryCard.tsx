@@ -1,0 +1,81 @@
+'use client'
+
+import { useDailySummary } from '@/hooks/useDailySummary'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Badge } from '@/components/ui/badge'
+
+export function DailySummaryCard() {
+    const { summary, isLoading } = useDailySummary()
+
+    const formatHours = (hours: number) => {
+        const h = Math.floor(hours)
+        const m = Math.round((hours - h) * 60)
+        return `${h}h ${m}m`
+    }
+
+    if (isLoading) {
+        return <Skeleton className="h-[200px] w-full rounded-xl" />
+    }
+
+    return (
+        <Card className="h-full shadow-md">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Today's Summary</CardTitle>
+                {summary && (
+                    <Badge 
+                        variant={
+                            summary.status === 'VIOLATION' ? 'destructive' : 
+                            summary.status === 'OK' ? 'default' : 
+                            'outline'
+                        }
+                        className={summary.status === 'OK' ? 'bg-green-500 hover:bg-green-600' : ''}
+                    >
+                        {summary.status === 'EXCEPTION_DAY' ? summary.exception_type || 'Exception' : summary.status}
+                    </Badge>
+                )}
+            </CardHeader>
+            <CardContent>
+                {!summary ? (
+                    <div className="text-center py-8">
+                        <p className="text-sm text-gray-500">No data available for today</p>
+                    </div>
+                ) : (
+                    <>
+                        <div className="mt-4 grid grid-cols-2 gap-4">
+                            <div>
+                                <p className="text-xs text-muted-foreground">Worked Hours</p>
+                                <p className="text-2xl font-semibold text-foreground">
+                                    {formatHours(summary.worked_hours)}
+                                </p>
+                            </div>
+                            <div>
+                                <p className="text-xs text-muted-foreground">Required Hours</p>
+                                <p className="text-lg font-medium text-foreground">
+                                    {formatHours(summary.effective_required_hours)}
+                                </p>
+                            </div>
+                            <div>
+                                <p className="text-xs text-muted-foreground">Violation Hours</p>
+                                <p className="text-lg font-medium text-foreground">
+                                    {formatHours(summary.violation_hours)}
+                                </p>
+                            </div>
+                            <div>
+                                <p className="text-xs text-muted-foreground">Core Absence</p>
+                                <p className="text-lg font-medium text-foreground">
+                                    {formatHours(summary.core_absence_hours)}
+                                </p>
+                            </div>
+                        </div>
+                        {summary.core_hours_window && (
+                            <div className="mt-4 pt-4 border-t text-xs text-muted-foreground">
+                                Core Hours: {summary.core_hours_window}
+                            </div>
+                        )}
+                    </>
+                )}
+            </CardContent>
+        </Card>
+    )
+}

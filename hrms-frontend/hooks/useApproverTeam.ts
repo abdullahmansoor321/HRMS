@@ -1,0 +1,39 @@
+import { createClient } from '@/lib/supabase/client'
+import { useQuery } from '@tanstack/react-query'
+
+export interface TeamMember {
+    employee_id: number
+    name: string
+    email: string
+    job_title: string
+}
+
+export function useApproverTeam() {
+    const supabase = createClient()
+
+    const { data: team, isLoading, error } = useQuery({
+        queryKey: ['approver-team'],
+        queryFn: async () => {
+            const { data: { session } } = await supabase.auth.getSession()
+
+            const response = await fetch(
+                `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/approver-team`,
+                {
+                    method: 'GET',
+                    headers: {
+                        Authorization: `Bearer ${session?.access_token}`,
+                    },
+                }
+            )
+
+            if (!response.ok) {
+                const error = await response.json()
+                throw new Error(error.error || 'Failed to fetch team')
+            }
+
+            return response.json() as Promise<TeamMember[]>
+        },
+    })
+
+    return { team, isLoading, error }
+}
