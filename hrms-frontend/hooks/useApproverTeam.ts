@@ -5,6 +5,7 @@ export interface TeamMember {
     employee_id: number
     name: string
     email: string
+    department_name: string
     job_title: string
 }
 
@@ -28,12 +29,16 @@ export function useApproverTeam() {
 
             if (!response.ok) {
                 const error = await response.json()
-                throw new Error(error.error || 'Failed to fetch team')
+                throw new Error(error.message || 'Failed to fetch team members')
             }
 
             return response.json() as Promise<TeamMember[]>
         },
     })
 
-    return { team, isLoading, error }
+    return {
+        team,
+        isLoading,
+        error,
+    }
 }

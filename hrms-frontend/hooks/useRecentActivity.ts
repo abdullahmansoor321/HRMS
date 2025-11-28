@@ -11,26 +11,27 @@ export interface AttendanceEvent {
     created_at: string
 }
 
-export function useRecentActivity(limit = 10) {
+export function useRecentActivity(limit = 10, employeeId?: number) {
     const supabase = createClient()
     const { profile } = useAuth()
+    const targetEmployeeId = employeeId || profile?.employee_id
 
     const { data: events, isLoading } = useQuery({
-        queryKey: ['recent-activity', profile?.employee_id, limit],
+        queryKey: ['recent-activity', targetEmployeeId, limit],
         queryFn: async () => {
-            if (!profile?.employee_id) return []
+            if (!targetEmployeeId) return []
 
             const { data, error } = await supabase
                 .from('AttendanceEvents')
                 .select('*')
-                .eq('employee_id', profile.employee_id)
+                .eq('employee_id', targetEmployeeId)
                 .order('event_timestamp', { ascending: false })
                 .limit(limit)
 
             if (error) throw error
             return data as AttendanceEvent[]
         },
-        enabled: !!profile?.employee_id,
+        enabled: !!targetEmployeeId,
     })
 
     return {

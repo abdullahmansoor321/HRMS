@@ -7,7 +7,7 @@ export function useApprovalActions() {
     const queryClient = useQueryClient()
 
     const approveMutation = useMutation({
-        mutationFn: async (request_id: number) => {
+        mutationFn: async (requestId: number) => {
             const { data: { session } } = await supabase.auth.getSession()
 
             const response = await fetch(
@@ -18,30 +18,32 @@ export function useApprovalActions() {
                         Authorization: `Bearer ${session?.access_token}`,
                         'Content-Type': 'application/json',
                     },
-                    body: JSON.stringify({ request_id }),
+                    body: JSON.stringify({ request_id: requestId }),
                 }
             )
 
             if (!response.ok) {
                 const error = await response.json()
-                throw new Error(error.error || 'Failed to approve request')
+                throw new Error(error.message || 'Failed to approve request')
             }
 
             return response.json()
         },
         onSuccess: () => {
-            toast.success('Request approved', {
-                description: 'The missing entry request has been approved'
+            toast.success('Request approved successfully', {
+                description: 'The attendance entry has been created',
             })
             queryClient.invalidateQueries({ queryKey: ['approver-requests'] })
         },
         onError: (error: Error) => {
-            toast.error(error.message)
+            toast.error('Failed to approve request', {
+                description: error.message,
+            })
         },
     })
 
     const rejectMutation = useMutation({
-        mutationFn: async (request_id: number) => {
+        mutationFn: async (requestId: number) => {
             const { data: { session } } = await supabase.auth.getSession()
 
             const response = await fetch(
@@ -52,25 +54,27 @@ export function useApprovalActions() {
                         Authorization: `Bearer ${session?.access_token}`,
                         'Content-Type': 'application/json',
                     },
-                    body: JSON.stringify({ request_id }),
+                    body: JSON.stringify({ request_id: requestId }),
                 }
             )
 
             if (!response.ok) {
                 const error = await response.json()
-                throw new Error(error.error || 'Failed to reject request')
+                throw new Error(error.message || 'Failed to reject request')
             }
 
             return response.json()
         },
         onSuccess: () => {
             toast.success('Request rejected', {
-                description: 'The missing entry request has been rejected'
+                description: 'The employee has been notified',
             })
             queryClient.invalidateQueries({ queryKey: ['approver-requests'] })
         },
         onError: (error: Error) => {
-            toast.error(error.message)
+            toast.error('Failed to reject request', {
+                description: error.message,
+            })
         },
     })
 

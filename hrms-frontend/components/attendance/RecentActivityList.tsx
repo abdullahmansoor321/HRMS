@@ -1,12 +1,22 @@
 'use client'
 
-import { useRecentActivity } from '@/hooks/useRecentActivity'
-import { format } from 'date-fns'
-import { Skeleton } from '@/components/ui/skeleton'
+import { useRecentActivity, type AttendanceEvent } from '@/hooks/useRecentActivity'
 import { Badge } from '@/components/ui/badge'
+import { Skeleton } from '@/components/ui/skeleton'
+import { format } from 'date-fns'
 
-export function RecentActivityList() {
-    const { events, isLoading } = useRecentActivity()
+interface RecentActivityListProps {
+    events?: AttendanceEvent[]
+    isLoading?: boolean
+    employeeId?: number
+    limit?: number
+}
+
+export function RecentActivityList({ events: propEvents, isLoading: propIsLoading, employeeId, limit = 10 }: RecentActivityListProps = {}) {
+    // Use props if provided, otherwise use hook
+    const hookData = useRecentActivity(limit, employeeId)
+    const events = propEvents !== undefined ? propEvents : hookData.events
+    const isLoading = propIsLoading !== undefined ? propIsLoading : hookData.isLoading
 
     if (isLoading) {
         return (
@@ -45,7 +55,9 @@ export function RecentActivityList() {
                                 </svg>
                             ) : (
                                 <svg className="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3
+
+ 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
                                 </svg>
                             )}
                         </div>

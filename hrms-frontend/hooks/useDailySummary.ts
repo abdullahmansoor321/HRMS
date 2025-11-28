@@ -19,15 +19,16 @@ export interface DailySummary {
     exception_type?: 'HOLIDAY' | 'WEEKEND' | 'OFF_DAY' | 'HALF_DAY' | null
 }
 
-export function useDailySummary(date?: Date) {
+export function useDailySummary(date?: Date, employeeId?: number) {
     const supabase = createClient()
     const { profile } = useAuth()
     const targetDate = date ? format(date, 'yyyy-MM-dd') : format(new Date(), 'yyyy-MM-dd')
+    const targetEmployeeId = employeeId || profile?.employee_id
 
     const { data: summary, isLoading, error } = useQuery({
-        queryKey: ['daily-summary', targetDate, profile?.employee_id],
+        queryKey: ['daily-summary', targetDate, targetEmployeeId],
         queryFn: async () => {
-            if (!profile?.employee_id) return null
+            if (!targetEmployeeId) return null
 
             const { data: { session } } = await supabase.auth.getSession()
 
@@ -41,7 +42,7 @@ export function useDailySummary(date?: Date) {
                     },
                     body: JSON.stringify({
                         date: targetDate,
-                        employee_id: profile.employee_id,
+                        employee_id: targetEmployeeId,
                     }),
                 }
             )
@@ -53,7 +54,7 @@ export function useDailySummary(date?: Date) {
 
             return response.json() as Promise<DailySummary>
         },
-        enabled: !!profile?.employee_id,
+        enabled: !!targetEmployeeId,
     })
 
     return {

@@ -1,12 +1,21 @@
 'use client'
 
-import { useDailySummary } from '@/hooks/useDailySummary'
+import { useDailySummary, type DailySummary } from '@/hooks/useDailySummary'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/badge'
 
-export function DailySummaryCard() {
-    const { summary, isLoading } = useDailySummary()
+interface DailySummaryCardProps {
+    summary?: DailySummary | null
+    isLoading?: boolean
+    employeeId?: number
+}
+
+export function DailySummaryCard({ summary: propSummary, isLoading: propIsLoading, employeeId }: DailySummaryCardProps = {}) {
+    // Use props if provided, otherwise use hook
+    const hookData = useDailySummary(undefined, employeeId)
+    const summary = propSummary !== undefined ? propSummary : hookData.summary
+    const isLoading = propIsLoading !== undefined ? propIsLoading : hookData.isLoading
 
     const formatHours = (hours: number) => {
         const h = Math.floor(hours)
@@ -23,11 +32,11 @@ export function DailySummaryCard() {
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Today's Summary</CardTitle>
                 {summary && (
-                    <Badge 
+                    <Badge
                         variant={
-                            summary.status === 'VIOLATION' ? 'destructive' : 
-                            summary.status === 'OK' ? 'default' : 
-                            'outline'
+                            summary.status === 'VIOLATION' ? 'destructive' :
+                                summary.status === 'OK' ? 'default' :
+                                    'outline'
                         }
                         className={summary.status === 'OK' ? 'bg-green-500 hover:bg-green-600' : ''}
                     >

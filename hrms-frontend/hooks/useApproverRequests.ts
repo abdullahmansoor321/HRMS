@@ -1,25 +1,24 @@
 import { createClient } from '@/lib/supabase/client'
 import { useQuery } from '@tanstack/react-query'
 
-export interface PendingRequest {
+export interface MissingEntryRequest {
     request_id: number
     employee_id: number
+    employee_name: string
     date_of_entry: string
     entry_type: 'CHECK_IN' | 'CHECK_OUT'
     proposed_time: string
     reason: string
     status: 'PENDING' | 'APPROVED' | 'REJECTED'
     created_at: string
-    employee: {
-        name: string
-        email: string
-    }
+    reviewed_at: string | null
+    reviewed_by: number | null
 }
 
 export function useApproverRequests() {
     const supabase = createClient()
 
-    const { data: requests, isLoading, error } = useQuery({
+    const { data: requests, isLoading, error, refetch } = useQuery({
         queryKey: ['approver-requests'],
         queryFn: async () => {
             const { data: { session } } = await supabase.auth.getSession()
@@ -36,12 +35,17 @@ export function useApproverRequests() {
 
             if (!response.ok) {
                 const error = await response.json()
-                throw new Error(error.error || 'Failed to fetch requests')
+                throw new Error(error.message || 'Failed to fetch requests')
             }
 
-            return response.json() as Promise<PendingRequest[]>
+            return response.json() as Promise<MissingEntryRequest[]>
         },
     })
 
-    return { requests, isLoading, error }
+    return {
+        requests,
+        isLoading,
+        error,
+        refetch,
+    }
 }
