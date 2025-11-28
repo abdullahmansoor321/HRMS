@@ -45,6 +45,28 @@ export interface AggregateSummaryResponse {
     netViolationHours: number
 }
 
+export interface OrganizationSummary {
+    total_employees: number
+    total_departments: number
+    present_today: number
+    absent_today: number
+    late_arrivals: number
+    early_departures: number
+    violations_today: number
+    avg_worked_hours: number
+}
+
+export interface DepartmentSummary {
+    department_id: number
+    department_name: string
+    total_employees: number
+    present_today: number
+    absent_today: number
+    late_count: number
+    avg_worked_hours: number
+    violations_count: number
+}
+
 export interface TeamMember {
     employee_id: number
     name: string

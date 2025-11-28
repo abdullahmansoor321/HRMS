@@ -1,0 +1,132 @@
+import { createClient } from '@/lib/supabase/client'
+import { useQuery } from '@tanstack/react-query'
+import { format, subDays } from 'date-fns'
+import { useApproverTeam } from './useApproverTeam'
+
+export interface TeamMemberSummary {
+    employee_id: number
+    name: string
+    email: string
+    department_name: string
+    job_title: string
+    total_worked_hours: number
+    total_required_hours: number
+    total_violation_hours: number
+    total_compensatory_hours: number
+    net_violation_hours: number
+    exception_days: number
+}
+
+export function useTeamSummary(startDate?: Date, endDate?: Date) {
+    const supabase = createClient()
+    const { team, isLoading: isTeamLoading } = useApproverTeam()
+    
+    // Default to last 30 days if not specified
+    const defaultEndDate = new Date()
+    const defaultStartDate = subDays(defaultEndDate, 30)
+    
+    const start = startDate ? format(startDate, 'yyyy-MM-dd') : format(defaultStartDate, 'yyyy-MM-dd')
+    const end = endDate ? format(endDate, 'yyyy-MM-dd') : format(defaultEndDate, 'yyyy-MM-dd')
+
+    const { data: summaries, isLoading: isSummaryLoading, error, refetch } = useQuery({
+        queryKey: ['team-summary', start, end, team?.map(t => t.employee_id)],
+        queryFn: async () => {
+            if (!team || team.length === 0) return []
+
+            const { data: { session } } = await supabase.auth.getSession()
+
+            // Fetch summary for each team member in parallel
+            const summaryPromises = team.map(async (member) => {
+                try {
+                    const response = await fetch(
+                        `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/summary-aggregate`,
+                        {
+                            method: 'POST',
+                            headers: {
+                                Authorization: `Bearer ${session?.access_token}`,
+                                'Content-Type': 'application/json',
+                            },
+                            body: JSON.stringify({
+                                employee_id: member.employee_id,
+                                start_date: start,
+                                end_date: end,
+                            }),
+                        }
+                    )
+
+                    if (!response.ok) {
+                        console.warn(`Failed to fetch summary for employee ${member.employee_id}`)
+                        return {
+                            employee_id: member.employee_id,
+                            name: member.name,
+                            email: member.email,
+                            department_name: member.department_name,
+                            job_title: member.job_title,
+                            total_worked_hours: 0,
+                            total_required_hours: 0,
+                            total_violation_hours: 0,
+                            total_compensatory_hours: 0,
+                            net_violation_hours: 0,
+                            exception_days: 0,
+                        } as TeamMemberSummary
+                    }
+
+                    const data = await response.json()
+                    
+                    // Count exception days
+                    const exceptionDays = data.days?.filter(
+                        (d: { status: string }) => d.status === 'EXCEPTION_DAY'
+                    ).length || 0
+
+                    return {
+                        employee_id: member.employee_id,
+                        name: member.name,
+                        email: member.email,
+                        department_name: member.department_name,
+                        job_title: member.job_title,
+                        total_worked_hours: data.total_worked_hours || 0,
+                        total_required_hours: data.total_required_hours || 0,
+                        total_violation_hours: data.total_violation_hours || 0,
+                        total_compensatory_hours: data.total_compensatory_hours || 0,
+                        net_violation_hours: data.net_violation_hours || 0,
+                        exception_days: exceptionDays,
+                    } as TeamMemberSummary
+                } catch (err) {
+                    console.error(`Error fetching summary for employee ${member.employee_id}:`, err)
+                    return {
+                        employee_id: member.employee_id,
+                        name: member.name,
+                        email: member.email,
+                        department_name: member.department_name,
+                        job_title: member.job_title,
+                        total_worked_hours: 0,
+                        total_required_hours: 0,
+                        total_violation_hours: 0,
+                        total_compensatory_hours: 0,
+                        net_violation_hours: 0,
+                        exception_days: 0,
+                    } as TeamMemberSummary
+                }
+            })
+
+            return Promise.all(summaryPromises)
+        },
+        enabled: !!team && team.length > 0,
+    })
+
+    // Calculate team totals
+    const teamTotals = {
+        totalWorkedHours: summaries?.reduce((sum, s) => sum + s.total_worked_hours, 0) || 0,
+        totalViolationHours: summaries?.reduce((sum, s) => sum + s.total_violation_hours, 0) || 0,
+        totalExceptionDays: summaries?.reduce((sum, s) => sum + s.exception_days, 0) || 0,
+        teamSize: team?.length || 0,
+    }
+
+    return {
+        summaries,
+        teamTotals,
+        isLoading: isTeamLoading || isSummaryLoading,
+        error,
+        refetch,
+    }
+}

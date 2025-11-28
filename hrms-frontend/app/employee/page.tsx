@@ -1,14 +1,20 @@
 'use client'
 
+import { useState } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import { AttendanceWidget } from '@/components/attendance/AttendanceWidget'
 import { DailySummaryCard } from '@/components/attendance/DailySummaryCard'
 import { RecentActivityList } from '@/components/attendance/RecentActivityList'
 import { MissingEntryModal } from '@/components/attendance/MissingEntryModal'
+import { AttendanceSummaryTable } from '@/components/attendance/AttendanceSummaryTable'
+import { MyRequestsHistory } from '@/components/attendance/MyRequestsHistory'
 import { Button } from '@/components/ui/button'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
 export default function EmployeeDashboard() {
     const { profile, signOut, isLoading } = useAuth()
+    const [activeTab, setActiveTab] = useState('overview')
 
     if (isLoading) {
         return (
@@ -25,45 +31,71 @@ export default function EmployeeDashboard() {
         <div className="min-h-screen bg-gray-50">
             {/* Header */}
             <header className="bg-white shadow">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
-                    <div>
-                        <h1 className="text-2xl font-bold text-gray-900">
-                            Employee Dashboard
-                        </h1>
-                        <p className="text-sm text-gray-600">Welcome, {profile?.name}</p>
-                    </div>
-                    <div className="flex items-center gap-2 sm:gap-4">
-                        <MissingEntryModal />
-                        <span className="hidden sm:inline text-sm text-gray-600 border-l pl-4 ml-2">
-                            {profile?.Departments?.department_name || 'No Department'}
-                        </span>
-                        <Button onClick={signOut} variant="outline" size="sm">
-                            Sign Out
-                        </Button>
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+                    <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
+                        <div>
+                            <h1 className="text-2xl font-bold text-gray-900">
+                                Employee Dashboard
+                            </h1>
+                            <p className="text-sm text-gray-600">
+                                Welcome, {profile?.name} • {profile?.Departments?.department_name || 'No Department'}
+                            </p>
+                        </div>
+                        <div className="flex items-center gap-2 sm:gap-4">
+                            <MissingEntryModal />
+                            <Button onClick={signOut} variant="outline" size="sm">
+                                Sign Out
+                            </Button>
+                        </div>
                     </div>
                 </div>
             </header>
 
             {/* Main Content */}
             <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                {/* Today's Overview Cards */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-                    {/* Attendance Widget */}
+                    {/* Attendance Widget - Check In/Out */}
                     <div className="md:col-span-1">
                         <AttendanceWidget />
                     </div>
 
-                    {/* Daily Summary */}
+                    {/* Daily Summary - Today's Stats */}
                     <div className="md:col-span-2">
                         <DailySummaryCard />
                     </div>
                 </div>
 
-                <div className="bg-white rounded-lg shadow p-6">
-                    <h2 className="text-lg font-semibold text-gray-900 mb-4">
-                        Recent Activity
-                    </h2>
-                    <RecentActivityList />
-                </div>
+                {/* Tabs for different views */}
+                <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+                    <TabsList className="bg-white border shadow-sm">
+                        <TabsTrigger value="overview">Overview</TabsTrigger>
+                        <TabsTrigger value="attendance">Attendance History</TabsTrigger>
+                        <TabsTrigger value="requests">My Requests</TabsTrigger>
+                    </TabsList>
+
+                    {/* Overview Tab - Recent Activity */}
+                    <TabsContent value="overview" className="space-y-6">
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Recent Activity</CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                <RecentActivityList limit={10} />
+                            </CardContent>
+                        </Card>
+                    </TabsContent>
+
+                    {/* Attendance History Tab - Full Summary Table */}
+                    <TabsContent value="attendance" className="space-y-6">
+                        <AttendanceSummaryTable />
+                    </TabsContent>
+
+                    {/* My Requests Tab - Missing Entry Request History */}
+                    <TabsContent value="requests" className="space-y-6">
+                        <MyRequestsHistory />
+                    </TabsContent>
+                </Tabs>
             </main>
         </div>
     )
