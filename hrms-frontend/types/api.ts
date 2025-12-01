@@ -29,20 +29,22 @@ export interface DailySummaryResponse {
     base_required_hours: number
     effective_required_hours: number
     violation_hours: number
-    status: 'OK' | 'VIOLATION' | 'NO_ATTENDANCE' | 'EXCEPTION_DAY'
+    status: 'OK' | 'VIOLATION' | 'NO_ATTENDANCE' | 'EXCEPTION_DAY' | 'LEAVE'
     exception_type?: 'HOLIDAY' | 'WEEKEND' | 'OFF_DAY' | 'HALF_DAY' | null
+    notes?: string | null
+    sessions?: { check_in: string, check_out: string, hours: number }[]
 }
 
 export interface AggregateSummaryResponse {
     employee_id: number
-    date_range: {
-        startDate: string
-        endDate: string
-    }
-    totalWorkedHours: number
-    totalViolationHours: number
-    totalCompensatoryHoursEarned: number
-    netViolationHours: number
+    start_date: string
+    end_date: string
+    total_worked_hours: number
+    total_required_hours: number
+    total_violation_hours: number
+    total_compensatory_hours: number
+    net_violation_hours: number
+    days: DailySummaryResponse[]
 }
 
 export interface OrganizationSummary {

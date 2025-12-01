@@ -77,19 +77,19 @@ export function OrgSummaryCards() {
     ]
 
     return (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
             {cards.map((card, index) => (
                 <Card key={index} className="hover:shadow-lg transition-shadow">
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium text-gray-600">
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-4 md:p-6">
+                        <CardTitle className="text-xs md:text-sm font-medium text-gray-600">
                             {card.title}
                         </CardTitle>
-                        <span className={`text-2xl p-2 rounded-lg ${card.color}`}>
+                        <span className={`text-xl md:text-2xl p-1.5 md:p-2 rounded-lg ${card.color}`}>
                             {card.icon}
                         </span>
                     </CardHeader>
-                    <CardContent>
-                        <div className="text-3xl font-bold">{card.value}</div>
+                    <CardContent className="p-4 pt-0 md:p-6 md:pt-0">
+                        <div className="text-2xl md:text-3xl font-bold">{card.value}</div>
                     </CardContent>
                 </Card>
             ))}

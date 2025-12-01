@@ -23,8 +23,8 @@ export function useApprovalActions() {
             )
 
             if (!response.ok) {
-                const error = await response.json()
-                throw new Error(error.message || 'Failed to approve request')
+                const errorData = await response.json()
+                throw new Error(errorData.error || errorData.message || 'Failed to approve request')
             }
 
             return response.json()
@@ -36,8 +36,9 @@ export function useApprovalActions() {
             queryClient.invalidateQueries({ queryKey: ['approver-requests'] })
         },
         onError: (error: Error) => {
-            toast.error('Failed to approve request', {
+            toast.error('Approval Failed', {
                 description: error.message,
+                duration: 5000,
             })
         },
     })
@@ -59,8 +60,8 @@ export function useApprovalActions() {
             )
 
             if (!response.ok) {
-                const error = await response.json()
-                throw new Error(error.message || 'Failed to reject request')
+                const errorData = await response.json()
+                throw new Error(errorData.error || errorData.message || 'Failed to reject request')
             }
 
             return response.json()

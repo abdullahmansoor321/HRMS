@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
+import { ProtectedRoute } from '@/components/ProtectedRoute'
 import { AttendanceWidget } from '@/components/attendance/AttendanceWidget'
 import { DailySummaryCard } from '@/components/attendance/DailySummaryCard'
 import { RecentActivityList } from '@/components/attendance/RecentActivityList'
@@ -12,7 +13,7 @@ import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
-export default function EmployeeDashboard() {
+function EmployeeDashboardContent() {
     const { profile, signOut, isLoading } = useAuth()
     const [activeTab, setActiveTab] = useState('overview')
 
@@ -98,5 +99,13 @@ export default function EmployeeDashboard() {
                 </Tabs>
             </main>
         </div>
+    )
+}
+
+export default function EmployeeDashboard() {
+    return (
+        <ProtectedRoute requiredRole="employee">
+            <EmployeeDashboardContent />
+        </ProtectedRoute>
     )
 }

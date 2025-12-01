@@ -15,7 +15,7 @@ export interface DailySummary {
     base_required_hours: number
     effective_required_hours: number
     violation_hours: number
-    status: 'OK' | 'VIOLATION' | 'NO_ATTENDANCE' | 'EXCEPTION_DAY'
+    status: 'OK' | 'VIOLATION' | 'NO_ATTENDANCE' | 'EXCEPTION_DAY' | 'LEAVE'
     exception_type?: 'HOLIDAY' | 'WEEKEND' | 'OFF_DAY' | 'HALF_DAY' | null
 }
 

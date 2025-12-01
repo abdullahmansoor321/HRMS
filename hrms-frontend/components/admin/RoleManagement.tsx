@@ -147,37 +147,37 @@ export function RoleManagement() {
         <>
             <Card>
                 <CardHeader>
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                         <div>
-                            <CardTitle>Role Management</CardTitle>
-                            <CardDescription>
+                            <CardTitle className="text-base md:text-lg">Role Management</CardTitle>
+                            <CardDescription className="text-xs md:text-sm">
                                 Manage system roles and permissions ({roles?.length || 0} roles)
                             </CardDescription>
                         </div>
-                        <Button onClick={handleAdd}>
-                            <Plus className="mr-2 h-4 w-4" />
+                        <Button onClick={handleAdd} className="w-full sm:w-auto text-xs md:text-sm">
+                            <Plus className="mr-2 h-3 w-3 md:h-4 md:w-4" />
                             Add Role
                         </Button>
                     </div>
                 </CardHeader>
                 <CardContent>
                     {roles && roles.length > 0 ? (
-                        <div className="grid gap-4 md:grid-cols-3">
+                        <div className="grid gap-3 md:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
                             {roles.map((role) => (
                                 <Card key={role.role_id} className="hover:shadow-md transition-shadow">
                                     <CardHeader className="pb-3">
-                                        <div className="flex items-start justify-between">
-                                            <div className="flex items-center gap-2">
-                                                <Shield className="h-5 w-5 text-indigo-600" />
-                                                <CardTitle className="text-base">{role.role_name}</CardTitle>
+                                        <div className="flex items-start justify-between gap-2">
+                                            <div className="flex items-center gap-2 min-w-0">
+                                                <Shield className="h-4 w-4 md:h-5 md:w-5 text-indigo-600 flex-shrink-0" />
+                                                <CardTitle className="text-sm md:text-base truncate">{role.role_name}</CardTitle>
                                             </div>
-                                            <Badge variant="outline" className={getRoleColor(role.role_name)}>
+                                            <Badge variant="outline" className={`${getRoleColor(role.role_name)} text-[10px] md:text-xs whitespace-nowrap flex-shrink-0`}>
                                                 ID: {role.role_id}
                                             </Badge>
                                         </div>
                                     </CardHeader>
                                     <CardContent className="space-y-3">
-                                        <p className="text-sm text-gray-600">
+                                        <p className="text-xs md:text-sm text-gray-600 line-clamp-2">
                                             {role.description || 'No description provided'}
                                         </p>
 
@@ -186,7 +186,7 @@ export function RoleManagement() {
                                                 variant="outline"
                                                 size="sm"
                                                 onClick={() => handleEdit(role)}
-                                                className="flex-1"
+                                                className="flex-1 text-xs md:text-sm"
                                             >
                                                 <Edit className="mr-1 h-3 w-3" />
                                                 Edit
@@ -195,7 +195,7 @@ export function RoleManagement() {
                                                 variant="outline"
                                                 size="sm"
                                                 onClick={() => setDeleteDialog({ open: true, role })}
-                                                className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                                                className="text-red-600 hover:text-red-700 hover:bg-red-50 text-xs md:text-sm px-2 md:px-3"
                                             >
                                                 <Trash2 className="h-3 w-3" />
                                             </Button>
@@ -205,11 +205,11 @@ export function RoleManagement() {
                             ))}
                         </div>
                     ) : (
-                        <div className="text-center py-12">
-                            <Shield className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                            <p className="text-sm text-gray-500">No roles defined yet.</p>
-                            <Button onClick={handleAdd} className="mt-4">
-                                <Plus className="mr-2 h-4 w-4" />
+                        <div className="text-center py-8 md:py-12">
+                            <Shield className="h-10 w-10 md:h-12 md:w-12 text-gray-400 mx-auto mb-3 md:mb-4" />
+                            <p className="text-xs md:text-sm text-gray-500">No roles defined yet.</p>
+                            <Button onClick={handleAdd} className="mt-3 md:mt-4 text-xs md:text-sm">
+                                <Plus className="mr-2 h-3 w-3 md:h-4 md:w-4" />
                                 Add Role
                             </Button>
                         </div>
@@ -218,10 +218,10 @@ export function RoleManagement() {
             </Card>
 
             <Dialog open={formOpen} onOpenChange={setFormOpen}>
-                <DialogContent className="sm:max-w-md">
+                <DialogContent className="sm:max-w-md max-w-[95vw] max-h-[90vh] overflow-y-auto">
                     <DialogHeader>
-                        <DialogTitle>{editingRole ? 'Edit Role' : 'Create New Role'}</DialogTitle>
-                        <DialogDescription>
+                        <DialogTitle className="text-base md:text-lg">{editingRole ? 'Edit Role' : 'Create New Role'}</DialogTitle>
+                        <DialogDescription className="text-xs md:text-sm">
                             {editingRole
                                 ? 'Update role details below.'
                                 : 'Add a new role to the system.'}
@@ -229,7 +229,7 @@ export function RoleManagement() {
                     </DialogHeader>
                     <form onSubmit={handleSubmit} className="space-y-4">
                         <div>
-                            <Label htmlFor="role_name">Role Name *</Label>
+                            <Label htmlFor="role_name" className="text-xs md:text-sm">Role Name *</Label>
                             <Input
                                 id="role_name"
                                 value={formData.role_name}
@@ -238,10 +238,11 @@ export function RoleManagement() {
                                 }
                                 placeholder="e.g., Manager"
                                 required
+                                className="text-xs md:text-sm"
                             />
                         </div>
                         <div>
-                            <Label htmlFor="description">Description</Label>
+                            <Label htmlFor="description" className="text-xs md:text-sm">Description</Label>
                             <Textarea
                                 id="description"
                                 value={formData.description}
@@ -250,21 +251,23 @@ export function RoleManagement() {
                                 }
                                 placeholder="Brief description of this role's purpose..."
                                 rows={3}
+                                className="text-xs md:text-sm"
                             />
                         </div>
-                        <DialogFooter>
-                            <Button type="button" variant="outline" onClick={() => setFormOpen(false)}>
+                        <DialogFooter className="flex-col sm:flex-row gap-2">
+                            <Button type="button" variant="outline" onClick={() => setFormOpen(false)} className="w-full sm:w-auto text-xs md:text-sm">
                                 Cancel
                             </Button>
                             <Button
                                 type="submit"
                                 disabled={createRole.isPending || updateRole.isPending}
+                                className="w-full sm:w-auto text-xs md:text-sm"
                             >
                                 {createRole.isPending || updateRole.isPending
                                     ? 'Saving...'
                                     : editingRole
-                                    ? 'Update Role'
-                                    : 'Create Role'}
+                                        ? 'Update Role'
+                                        : 'Create Role'}
                             </Button>
                         </DialogFooter>
                     </form>

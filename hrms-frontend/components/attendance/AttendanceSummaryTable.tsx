@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import React, { useState } from 'react'
 import { useAttendanceSummary, type DailySummaryItem } from '@/hooks/useAttendanceSummary'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { format, subDays } from 'date-fns'
+import { ChevronDown, ChevronUp } from 'lucide-react'
 import {
     Table,
     TableBody,
@@ -24,6 +25,7 @@ interface AttendanceSummaryTableProps {
 export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTableProps) {
     const [startDate, setStartDate] = useState<Date>(subDays(new Date(), 30))
     const [endDate, setEndDate] = useState<Date>(new Date())
+    const [expandedDates, setExpandedDates] = useState<Set<string>>(new Set())
     
     const { 
         days, 
@@ -34,9 +36,21 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
         refetch
     } = useAttendanceSummary(startDate, endDate, employeeId)
 
+    const toggleExpanded = (date: string) => {
+        setExpandedDates(prev => {
+            const newSet = new Set(prev)
+            if (newSet.has(date)) {
+                newSet.delete(date)
+            } else {
+                newSet.add(date)
+            }
+            return newSet
+        })
+    }
+
     const formatTime = (timestamp: string | null) => {
         if (!timestamp) return '-'
-        return format(new Date(timestamp), 'hh:mm a')
+        return format(new Date(timestamp), 'h:mm a')
     }
 
     const formatHours = (hours: number) => {
@@ -46,18 +60,38 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
         return `${h}:${m.toString().padStart(2, '0')}`
     }
 
-    const getStatusBadge = (item: DailySummaryItem) => {
+    const getStatusLabel = (item: DailySummaryItem) => {
         switch (item.status) {
             case 'OK':
-                return <Badge className="bg-green-100 text-green-700 hover:bg-green-100">OK</Badge>
+                return 'OK'
+            case 'LEAVE':
+                return 'Leave'
             case 'VIOLATION':
-                return <Badge variant="destructive">Violation</Badge>
+                return 'Violation'
             case 'NO_ATTENDANCE':
-                return <Badge variant="outline">No Attendance</Badge>
+                return 'No Attendance'
+            case 'EXCEPTION_DAY':
+                return item.exception_type || 'Exception'
+            default:
+                return ''
+        }
+    }
+
+    const getStatusBadge = (item: DailySummaryItem) => {
+        const label = getStatusLabel(item)
+        switch (item.status) {
+            case 'OK':
+                return <Badge className="bg-green-100 text-green-700 hover:bg-green-100">{label}</Badge>
+            case 'LEAVE':
+                return <Badge variant="secondary">{label}</Badge>
+            case 'VIOLATION':
+                return <Badge variant="destructive">{label}</Badge>
+            case 'NO_ATTENDANCE':
+                return <Badge variant="outline">{label}</Badge>
             case 'EXCEPTION_DAY':
                 return (
                     <Badge variant="secondary">
-                        {item.exception_type || 'Exception'}
+                        {label}
                     </Badge>
                 )
             default:
@@ -115,7 +149,7 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
             </CardHeader>
             <CardContent>
                 {/* Summary Stats */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6 p-4 bg-gray-50 rounded-lg">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6 p-4 bg-gray-50 rounded-lg">
                     <div>
                         <p className="text-xs text-muted-foreground">Total Worked</p>
                         <p className="text-lg font-semibold">{formatHours(totalWorkedHours)}</p>
@@ -154,31 +188,120 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
                                     <TableHead>Date</TableHead>
                                     <TableHead>In</TableHead>
                                     <TableHead>Out</TableHead>
-                                    <TableHead>Worked</TableHead>
-                                    <TableHead>Required</TableHead>
-                                    <TableHead>Status</TableHead>
+                                    <TableHead className="text-right">Worked</TableHead>
+                                    <TableHead className="text-right">Required</TableHead>
+                                    <TableHead>Notes</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {days.map((day) => (
+                                {days.map((day) => {
+                                    const statusLabel = getStatusLabel(day)
+                                    // For multi-session days, show first check-in and last check-out
+                                    const displayIn = day.sessions && day.sessions.length > 0 
+                                        ? formatTime(day.sessions[0].check_in)
+                                        : formatTime(day.first_check_in)
+                                    const displayOut = day.sessions && day.sessions.length > 0 
+                                        ? formatTime(day.sessions[day.sessions.length - 1].check_out)
+                                        : formatTime(day.last_check_out)
+                                    const sessionCount = day.sessions?.length || 0
+                                    const isExpanded = expandedDates.has(day.date)
+                                    const hasMultipleSessions = sessionCount > 1
+                                    
+                                    return (
+                                    <React.Fragment key={day.date}>
                                     <TableRow 
-                                        key={day.date}
-                                        className={day.status === 'VIOLATION' ? 'bg-red-50 hover:bg-red-100' : ''}
+                                        className={`
+                                            ${day.status === 'VIOLATION'
+                                                ? 'bg-red-50 hover:bg-red-100'
+                                                : day.status === 'LEAVE'
+                                                ? 'bg-yellow-50 hover:bg-yellow-100'
+                                                : day.status === 'EXCEPTION_DAY'
+                                                ? 'bg-blue-50 hover:bg-blue-100'
+                                                : ''}
+                                            ${hasMultipleSessions ? 'cursor-pointer' : ''}
+                                        `}
+                                        onClick={hasMultipleSessions ? () => toggleExpanded(day.date) : undefined}
                                     >
-                                        <TableCell className="font-medium">
-                                            {format(new Date(day.date), 'dd-MMM')}
+                                        <TableCell className="font-medium whitespace-nowrap">
+                                            <div className="flex items-center gap-1">
+                                                {hasMultipleSessions && (
+                                                    isExpanded ? <ChevronUp className="h-4 w-4 text-gray-500" /> : <ChevronDown className="h-4 w-4 text-gray-500" />
+                                                )}
+                                                {format(new Date(day.date), 'dd-MMM')}
+                                            </div>
                                         </TableCell>
-                                        <TableCell>{formatTime(day.first_check_in)}</TableCell>
-                                        <TableCell>{formatTime(day.last_check_out)}</TableCell>
                                         <TableCell>
-                                            <span className={day.status === 'VIOLATION' ? 'text-red-600 font-medium' : ''}>
-                                                {formatHours(day.worked_hours)}
+                                            {day.status === 'LEAVE' || day.status === 'EXCEPTION_DAY' || day.status === 'NO_ATTENDANCE' ? (
+                                                <span className="text-muted-foreground">-</span>
+                                            ) : (
+                                                <span>{displayIn}</span>
+                                            )}
+                                        </TableCell>
+                                        <TableCell>
+                                            {day.status === 'LEAVE' || day.status === 'EXCEPTION_DAY' || day.status === 'NO_ATTENDANCE' ? (
+                                                <span className="text-muted-foreground">-</span>
+                                            ) : (
+                                                <div className="flex items-center gap-1">
+                                                    <span>{displayOut}</span>
+                                                    {sessionCount > 1 && (
+                                                        <Badge 
+                                                            variant="outline" 
+                                                            className="text-xs px-1.5 py-0 h-5 cursor-pointer hover:bg-gray-100"
+                                                        >
+                                                            {sessionCount} sessions
+                                                        </Badge>
+                                                    )}
+                                                </div>
+                                            )}
+                                        </TableCell>
+                                        <TableCell className="text-right">
+                                            <span className={`font-medium ${day.status === 'VIOLATION' ? 'text-red-600' : ''}`}>
+                                                {day.status === 'LEAVE' || day.status === 'EXCEPTION_DAY' ? '-' : formatHours(day.worked_hours)}
                                             </span>
                                         </TableCell>
-                                        <TableCell>{formatHours(day.effective_required_hours)}</TableCell>
-                                        <TableCell>{getStatusBadge(day)}</TableCell>
+                                        <TableCell className="text-right text-muted-foreground">
+                                            {day.status === 'LEAVE' || day.status === 'EXCEPTION_DAY' ? '-' : formatHours(day.effective_required_hours)}
+                                        </TableCell>
+                                        <TableCell>
+                                            {day.status === 'LEAVE' ? (
+                                                <span className="text-muted-foreground">Leave</span>
+                                            ) : day.status === 'EXCEPTION_DAY' ? (
+                                                <span className="text-muted-foreground">{day.exception_type || 'Holiday'}</span>
+                                            ) : day.status === 'VIOLATION' ? (
+                                                <Badge variant="destructive" className="text-xs">
+                                                    {day.violation_hours ? `-${formatHours(day.violation_hours)}` : 'Violation'}
+                                                </Badge>
+                                            ) : day.notes && day.notes.trim().toLowerCase() !== statusLabel.toLowerCase() ? (
+                                                <span className="text-xs text-muted-foreground">{day.notes}</span>
+                                            ) : null}
+                                        </TableCell>
                                     </TableRow>
-                                ))}
+                                    {/* Expanded sessions row */}
+                                    {isExpanded && hasMultipleSessions && day.sessions && (
+                                        <TableRow key={`${day.date}-sessions`} className="bg-gray-50">
+                                            <TableCell colSpan={6} className="py-2 px-4">
+                                                <div className="ml-6 space-y-1">
+                                                    <p className="text-xs font-medium text-gray-500 mb-2">Session Details:</p>
+                                                    {day.sessions.map((session, idx) => {
+                                                        const sessionDuration = session.check_in && session.check_out
+                                                            ? (new Date(session.check_out).getTime() - new Date(session.check_in).getTime()) / (1000 * 60 * 60)
+                                                            : 0
+                                                        return (
+                                                            <div key={idx} className="flex items-center gap-4 text-sm py-1 px-3 bg-white rounded border">
+                                                                <span className="text-gray-500 font-medium w-20">Session {idx + 1}</span>
+                                                                <span className="text-green-600">In: {formatTime(session.check_in)}</span>
+                                                                <span className="text-red-600">Out: {formatTime(session.check_out)}</span>
+                                                                <span className="text-gray-600 ml-auto">{formatHours(sessionDuration)}</span>
+                                                            </div>
+                                                        )
+                                                    })}
+                                                </div>
+                                            </TableCell>
+                                        </TableRow>
+                                    )}
+                                    </React.Fragment>
+                                    )
+                                })}
                             </TableBody>
                         </Table>
                     </div>

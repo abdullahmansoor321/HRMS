@@ -56,27 +56,56 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return () => subscription.unsubscribe()
     }, [supabase, router])
 
-    const fetchProfile = async () => {
+    const fetchProfile = async (retryCount = 0) => {
         try {
-            const response = await fetch(
-                `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/auth-me`,
-                {
+            const session = (await supabase.auth.getSession()).data.session
+            if (!session?.access_token) {
+                console.error('[Auth] No access token available')
+                setProfile(null)
+                setIsLoading(false)
+                return
+            }
+
+            const url = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/auth-me`
+            
+            let response
+            try {
+                response = await fetch(url, {
                     method: 'GET',
                     headers: {
-                        Authorization: `Bearer ${(await supabase.auth.getSession()).data.session?.access_token}`,
+                        Authorization: `Bearer ${session.access_token}`,
+                        'Content-Type': 'application/json',
                     },
-                    cache: 'no-store', // Force fresh data
-                }
-            )
+                    cache: 'no-store',
+                })
+            } catch (fetchError) {
+                console.error('[Auth] Fetch request failed:', fetchError)
+                throw fetchError
+            }
 
-            if (!response.ok) throw new Error('Failed to fetch profile')
+            if (!response.ok) {
+                const errorText = await response.text()
+                console.error('[Auth] Profile fetch failed:', response.status, errorText)
+                throw new Error(`Failed to fetch profile: ${response.status} - ${errorText}`)
+            }
 
             const data: AuthMeResponse = await response.json()
+            
+            // Validate roles exist
+            if (!data.roles || data.roles.length === 0) {
+                console.warn('[Auth] No roles found in profile, retrying...')
+                if (retryCount < 2) {
+                    // Retry after a short delay
+                    setTimeout(() => fetchProfile(retryCount + 1), 1000)
+                    return  // Don't set loading to false yet
+                }
+            }
+            
             setProfile(data)
+            setIsLoading(false)
         } catch (error) {
-            console.error('Error fetching profile:', error)
+            console.error('[Auth] Error fetching profile:', error instanceof Error ? error.message : error)
             setProfile(null)
-        } finally {
             setIsLoading(false)
         }
     }
@@ -89,9 +118,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     // Role helpers
-    const isEmployee = profile?.roles.includes('Employee') ?? false
-    const isApprover = profile?.roles.includes('Approver') ?? false
-    const isAdmin = profile?.roles.includes('Admin') ?? false
+    const isEmployee = profile?.roles?.includes('Employee') ?? false
+    const isApprover = profile?.roles?.includes('Approver') ?? false
+    const isAdmin = profile?.roles?.includes('Admin') ?? false
 
     return (
         <AuthContext.Provider

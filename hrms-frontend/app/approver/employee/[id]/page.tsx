@@ -4,6 +4,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useRouter, useParams } from 'next/navigation'
 import { useDailySummary } from '@/hooks/useDailySummary'
 import { useEmployeeDetails } from '@/hooks/useEmployeeDetails'
@@ -12,6 +13,7 @@ import { AttendanceSummaryTable } from '@/components/attendance/AttendanceSummar
 import { RecentActivityList } from '@/components/attendance/RecentActivityList'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { format } from 'date-fns'
+import { ArrowLeft, Mail, Phone, Briefcase, Building2, FileText, Calendar, User } from 'lucide-react'
 
 export default function EmployeeDetailPage() {
     const router = useRouter()
@@ -22,13 +24,26 @@ export default function EmployeeDetailPage() {
 
     if (authLoading || employeeLoading) {
         return (
-            <div className="min-h-screen flex items-center justify-center">
-                <div className="text-center">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto mb-4"></div>
-                    <p className="text-gray-600">Loading...</p>
-                </div>
+            <div className="min-h-screen bg-gray-50">
+                <header className="bg-white shadow">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+                        <Skeleton className="h-8 w-48 mb-2" />
+                        <Skeleton className="h-12 w-64" />
+                    </div>
+                </header>
+                <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <Skeleton className="h-64" />
+                        <Skeleton className="h-64 lg:col-span-2" />
+                    </div>
+                </main>
             </div>
         )
+    }
+
+    const getInitials = (name: string | null | undefined) => {
+        if (!name) return '?'
+        return name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()
     }
 
     return (
@@ -42,29 +57,37 @@ export default function EmployeeDetailPage() {
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => router.push('/approver')}
-                                className="mb-2 -ml-2"
+                                className="mb-2 -ml-2 text-gray-600 hover:text-gray-900"
                             >
-                                ← Back to Team
+                                <ArrowLeft className="h-4 w-4 mr-1" />
+                                Back to Team
                             </Button>
                             <div className="flex items-center gap-4">
-                                <div className="w-12 h-12 rounded-full bg-indigo-100 flex items-center justify-center">
-                                    <span className="text-indigo-600 font-bold text-lg">
-                                        {employee?.name?.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase() || '?'}
+                                <div className="w-16 h-16 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg">
+                                    <span className="text-white font-bold text-xl">
+                                        {getInitials(employee?.name)}
                                     </span>
                                 </div>
                                 <div>
                                     <h1 className="text-2xl font-bold text-gray-900">
-                                        {employee?.name || 'Employee Details'}
+                                        {employee?.name || 'Unknown Employee'}
                                     </h1>
-                                    <p className="text-sm text-gray-600">
-                                        {employee?.job_title || 'No Job Title'} • {employee?.department_name || 'No Department'}
+                                    <p className="text-sm text-gray-600 flex items-center gap-2">
+                                        <Briefcase className="h-4 w-4" />
+                                        {employee?.job_title || 'No Job Title'} 
+                                        <span className="text-gray-300">•</span>
+                                        <Building2 className="h-4 w-4" />
+                                        {employee?.department_name || 'No Department'}
                                     </p>
                                 </div>
                             </div>
                         </div>
                         <div className="flex items-center gap-2">
-                            <Badge variant={employee?.is_active ? 'default' : 'secondary'} className={employee?.is_active ? 'bg-green-500' : ''}>
-                                {employee?.is_active ? 'Active' : 'Inactive'}
+                            <Badge 
+                                variant={employee?.is_active ? 'default' : 'secondary'} 
+                                className={`${employee?.is_active ? 'bg-green-500 hover:bg-green-600' : 'bg-gray-400'} px-3 py-1`}
+                            >
+                                {employee?.is_active ? '● Active' : '○ Inactive'}
                             </Badge>
                         </div>
                     </div>
@@ -73,30 +96,54 @@ export default function EmployeeDetailPage() {
 
             {/* Main Content */}
             <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-                {/* Employee Info Card */}
+                {/* Employee Info Card & Daily Summary */}
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-                    <Card className="lg:col-span-1">
-                        <CardHeader>
-                            <CardTitle className="text-sm font-medium">Employee Information</CardTitle>
+                    <Card className="lg:col-span-1 shadow-md">
+                        <CardHeader className="border-b bg-gray-50">
+                            <CardTitle className="text-sm font-medium flex items-center gap-2">
+                                <User className="h-4 w-4" />
+                                Employee Information
+                            </CardTitle>
                         </CardHeader>
-                        <CardContent className="space-y-4">
-                            <div>
-                                <p className="text-xs text-muted-foreground">Email</p>
-                                <p className="text-sm font-medium">{employee?.email || '-'}</p>
+                        <CardContent className="p-6 space-y-5">
+                            <div className="flex items-start gap-3">
+                                <Mail className="h-5 w-5 text-gray-400 mt-0.5" />
+                                <div>
+                                    <p className="text-xs text-muted-foreground uppercase tracking-wide">Email</p>
+                                    <p className="text-sm font-medium text-gray-900">
+                                        {employee?.email || <span className="text-gray-400 italic">Not provided</span>}
+                                    </p>
+                                </div>
                             </div>
-                            <div>
-                                <p className="text-xs text-muted-foreground">Contact</p>
-                                <p className="text-sm font-medium">{employee?.contact_no || '-'}</p>
+                            <div className="flex items-start gap-3">
+                                <Phone className="h-5 w-5 text-gray-400 mt-0.5" />
+                                <div>
+                                    <p className="text-xs text-muted-foreground uppercase tracking-wide">Contact</p>
+                                    <p className="text-sm font-medium text-gray-900">
+                                        {employee?.contact_no || <span className="text-gray-400 italic">Not provided</span>}
+                                    </p>
+                                </div>
                             </div>
-                            <div>
-                                <p className="text-xs text-muted-foreground">Policy</p>
-                                <p className="text-sm font-medium">{employee?.policy_name || 'Default Policy'}</p>
+                            <div className="flex items-start gap-3">
+                                <FileText className="h-5 w-5 text-gray-400 mt-0.5" />
+                                <div>
+                                    <p className="text-xs text-muted-foreground uppercase tracking-wide">Policy</p>
+                                    <p className="text-sm font-medium text-gray-900">
+                                        {employee?.policy_name || 'Default Policy'}
+                                    </p>
+                                </div>
                             </div>
-                            <div>
-                                <p className="text-xs text-muted-foreground">Joined</p>
-                                <p className="text-sm font-medium">
-                                    {employee?.joined_at ? format(new Date(employee.joined_at), 'dd MMM yyyy') : '-'}
-                                </p>
+                            <div className="flex items-start gap-3">
+                                <Calendar className="h-5 w-5 text-gray-400 mt-0.5" />
+                                <div>
+                                    <p className="text-xs text-muted-foreground uppercase tracking-wide">Joined</p>
+                                    <p className="text-sm font-medium text-gray-900">
+                                        {employee?.joined_at 
+                                            ? format(new Date(employee.joined_at), 'MMMM d, yyyy')
+                                            : <span className="text-gray-400 italic">Not available</span>
+                                        }
+                                    </p>
+                                </div>
                             </div>
                         </CardContent>
                     </Card>
@@ -121,11 +168,14 @@ export default function EmployeeDetailPage() {
 
                     {/* Recent Activity Tab */}
                     <TabsContent value="activity" className="space-y-6">
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>Recent Activity</CardTitle>
+                        <Card className="shadow-md">
+                            <CardHeader className="border-b bg-gray-50">
+                                <CardTitle className="flex items-center gap-2">
+                                    <Calendar className="h-4 w-4" />
+                                    Recent Activity
+                                </CardTitle>
                             </CardHeader>
-                            <CardContent>
+                            <CardContent className="p-6">
                                 <EmployeeRecentActivity employeeId={employeeId} />
                             </CardContent>
                         </Card>

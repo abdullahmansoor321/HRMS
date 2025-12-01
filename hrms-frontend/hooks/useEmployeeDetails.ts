@@ -41,7 +41,7 @@ export function useEmployeeDetails(employeeId: number | null) {
                     left_at,
                     is_active,
                     Departments (department_name),
-                    JobTitles (title),
+                    JobTitles (title_name),
                     Policies (policy_name)
                 `)
                 .eq('employee_id', employeeId)
@@ -63,7 +63,7 @@ export function useEmployeeDetails(employeeId: number | null) {
             return {
                 ...data,
                 department_name: dept?.department_name || null,
-                job_title: jobTitle?.title || null,
+                job_title: jobTitle?.title_name || null,
                 policy_name: policy?.policy_name || null,
             } as EmployeeDetails
         },
