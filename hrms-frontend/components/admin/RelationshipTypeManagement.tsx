@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useRelationshipTypes, RelationshipType } from '@/hooks/useRelationshipTypes'
 import {
     Dialog,
@@ -46,27 +46,27 @@ export function RelationshipTypeManagement() {
         type: RelationshipType | null
     }>({ open: false, type: null })
 
-    const [formData, setFormData] = useState({
-        type_name: '',
-        description: '',
-        used_for_attendance: false,
-    })
-
-    useEffect(() => {
+    const initialFormData = useMemo(() => {
         if (editingType) {
-            setFormData({
+            return {
                 type_name: editingType.type_name,
                 description: editingType.description || '',
                 used_for_attendance: editingType.used_for_attendance,
-            })
-        } else {
-            setFormData({
-                type_name: '',
-                description: '',
-                used_for_attendance: false,
-            })
+            }
         }
-    }, [editingType, formOpen])
+        return {
+            type_name: '',
+            description: '',
+            used_for_attendance: false,
+        }
+    }, [editingType])
+
+    const [formData, setFormData] = useState(initialFormData)
+
+    // Reset form when dialog opens/closes or editing type changes
+    useEffect(() => {
+        setFormData(initialFormData)
+    }, [initialFormData, formOpen])
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
@@ -353,11 +353,11 @@ export function RelationshipTypeManagement() {
                                 }
                             >
                                 {createRelationshipType.isPending ||
-                                updateRelationshipType.isPending
+                                    updateRelationshipType.isPending
                                     ? 'Saving...'
                                     : editingType
-                                    ? 'Update Type'
-                                    : 'Create Type'}
+                                        ? 'Update Type'
+                                        : 'Create Type'}
                             </Button>
                         </DialogFooter>
                     </form>

@@ -17,7 +17,7 @@ export interface Database {
                     email: string
                     job_title_id: number | null
                     joined_at: string | null
-                    department_id: number | null
+                    team_id: number | null
                     policy_override_id: number | null
                     is_active: boolean
                     created_at: string
@@ -29,7 +29,7 @@ export interface Database {
                     email: string
                     job_title_id?: number | null
                     joined_at?: string | null
-                    department_id?: number | null
+                    team_id?: number | null
                     policy_override_id?: number | null
                     is_active?: boolean
                     created_at?: string
@@ -41,7 +41,7 @@ export interface Database {
                     email?: string
                     job_title_id?: number | null
                     joined_at?: string | null
-                    department_id?: number | null
+                    team_id?: number | null
                     policy_override_id?: number | null
                     is_active?: boolean
                     created_at?: string
@@ -122,10 +122,10 @@ export interface Database {
                     updated_at: string
                 }
             }
-            Departments: {
+            Teams: {
                 Row: {
-                    department_id: number
-                    department_name: string
+                    team_id: number
+                    team_name: string
                     default_policy_id: number | null
                     created_at: string
                     updated_at: string
@@ -183,8 +183,8 @@ export interface Database {
                 }
             }
         }
-        Views: {}
-        Functions: {}
-        Enums: {}
+        Views: Record<string, never>
+        Functions: Record<string, never>
+        Enums: Record<string, never>
     }
 }

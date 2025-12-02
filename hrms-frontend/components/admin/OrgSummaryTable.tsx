@@ -28,11 +28,11 @@ import {
 export function OrgSummaryTable() {
     const [startDate, setStartDate] = useState<Date>(subDays(new Date(), 30))
     const [endDate, setEndDate] = useState<Date>(new Date())
-    const [departmentFilter, setDepartmentFilter] = useState<string>('all')
+    const [teamFilter, setTeamFilter] = useState<string>('all')
 
     const {
         summaries,
-        departments,
+        teams,
         isLoading,
         refetch
     } = useAllEmployeesSummary(startDate, endDate)
@@ -48,9 +48,9 @@ export function OrgSummaryTable() {
         refetch()
     }
 
-    const filteredSummaries: EmployeeSummary[] = departmentFilter === 'all'
+    const filteredSummaries: EmployeeSummary[] = teamFilter === 'all'
         ? summaries
-        : summaries.filter((s: EmployeeSummary) => s.department_name === departmentFilter)
+        : summaries.filter((s: EmployeeSummary) => s.team_name === teamFilter)
 
     const handleExportToSheet = () => {
         if (!filteredSummaries || filteredSummaries.length === 0) {
@@ -59,10 +59,10 @@ export function OrgSummaryTable() {
         }
 
         // Create CSV content
-        const headers = ['Employee', 'Department', 'Hours Logged', 'Total Violations', 'Total Leaves']
+        const headers = ['Employee', 'Team', 'Hours Logged', 'Total Violations', 'Total Leaves']
         const rows: string[][] = filteredSummaries.map((s: EmployeeSummary) => [
             s.name,
-            s.department_name || 'No Department',
+            s.team_name || 'No Team',
             formatHours(s.total_worked_hours),
             formatHours(s.total_violation_hours),
             s.leave_days.toString()
@@ -129,22 +129,22 @@ export function OrgSummaryTable() {
                                 className="w-full sm:w-auto text-xs md:text-sm"
                             />
                         </div>
-                        <Select value={departmentFilter} onValueChange={setDepartmentFilter}>
+                        <Select value={teamFilter} onValueChange={setTeamFilter}>
                             <SelectTrigger className="w-full sm:w-[180px] text-xs md:text-sm">
                                 <Filter className="h-3 w-3 md:h-4 md:w-4 mr-2" />
-                                <SelectValue placeholder="All Departments" />
+                                <SelectValue placeholder="All Teams" />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="all">All Departments</SelectItem>
-                                {departments.map((dept: string) => (
-                                    <SelectItem key={dept} value={dept}>
-                                        {dept}
+                                <SelectItem value="all">All Teams</SelectItem>
+                                {teams.map((team: string) => (
+                                    <SelectItem key={team} value={team}>
+                                        {team}
                                     </SelectItem>
                                 ))}
                             </SelectContent>
                         </Select>
                         <div className="flex gap-2">
-                            <Button size="sm" onClick={handleApply} className="bg-indigo-600 hover:bg-indigo-700 flex-1 sm:flex-initial text-xs md:text-sm">
+                            <Button size="sm" onClick={handleApply} className="bg-blue-600 hover:bg-blue-700 flex-1 sm:flex-initial text-xs md:text-sm">
                                 Apply
                             </Button>
                             <Button size="sm" variant="outline" onClick={handleExportToSheet} className="flex-1 sm:flex-initial text-xs md:text-sm">
@@ -163,7 +163,7 @@ export function OrgSummaryTable() {
                             <Users className="h-6 w-6 md:h-8 md:w-8 text-gray-400" />
                         </div>
                         <p className="text-base md:text-lg font-medium text-gray-900">No employees found</p>
-                        <p className="text-xs md:text-sm text-gray-500 mt-1 text-center px-4">Adjust date range or department filter</p>
+                        <p className="text-xs md:text-sm text-gray-500 mt-1 text-center px-4">Adjust date range or team filter</p>
                     </div>
                 ) : (
                     <div className="overflow-x-auto rounded-lg border">
@@ -171,7 +171,7 @@ export function OrgSummaryTable() {
                             <TableHeader>
                                 <TableRow className="bg-gray-50">
                                     <TableHead className="font-semibold text-xs md:text-sm whitespace-nowrap">Employee</TableHead>
-                                    <TableHead className="font-semibold text-xs md:text-sm whitespace-nowrap hidden sm:table-cell">Department</TableHead>
+                                    <TableHead className="font-semibold text-xs md:text-sm whitespace-nowrap hidden sm:table-cell">Team</TableHead>
                                     <TableHead className="text-right font-semibold text-xs md:text-sm whitespace-nowrap">Hours</TableHead>
                                     <TableHead className="text-right font-semibold text-xs md:text-sm whitespace-nowrap">Violations</TableHead>
                                     <TableHead className="text-right font-semibold text-xs md:text-sm whitespace-nowrap hidden md:table-cell">Leaves</TableHead>
@@ -184,11 +184,11 @@ export function OrgSummaryTable() {
                                             <div>
                                                 <p className="font-medium text-gray-900">{employee.name || 'Unknown'}</p>
                                                 <p className="text-[10px] md:text-xs text-gray-500">{employee.job_title || 'No Title'}</p>
-                                                <p className="text-[10px] text-gray-500 sm:hidden">{employee.department_name || 'No Dept'}</p>
+                                                <p className="text-[10px] text-gray-500 sm:hidden">{employee.team_name || 'No Team'}</p>
                                             </div>
                                         </TableCell>
                                         <TableCell className="text-xs md:text-sm hidden sm:table-cell">
-                                            <span className="text-gray-700">{employee.department_name || 'No Department'}</span>
+                                            <span className="text-gray-700">{employee.team_name || 'No Team'}</span>
                                         </TableCell>
                                         <TableCell className="text-right text-xs md:text-sm">
                                             <span className="font-semibold text-gray-900">{formatHours(employee.total_worked_hours)}</span>

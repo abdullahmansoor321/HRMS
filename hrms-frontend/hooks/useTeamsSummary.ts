@@ -1,27 +1,27 @@
 import { createClient } from '@/lib/supabase/client'
 import { useQuery } from '@tanstack/react-query'
 import { startOfDay, endOfDay, format } from 'date-fns'
-import { DepartmentSummary } from '@/types/api'
+import { TeamSummary, AttendanceEvent } from '@/types/api'
 
-export function useDepartmentSummary(date?: string) {
+export function useTeamSummary(date?: string) {
     const supabase = createClient()
     const targetDate = date ? new Date(date) : new Date()
     const dateStr = format(targetDate, 'yyyy-MM-dd')
 
-    const { data: departments, isLoading, error } = useQuery({
-        queryKey: ['department-summary', dateStr],
+    const { data: teams, isLoading, error } = useQuery({
+        queryKey: ['team-summary', dateStr],
         queryFn: async () => {
-            // 1. Fetch all departments
-            const { data: depts, error: deptError } = await supabase
-                .from('Departments')
-                .select('department_id, department_name')
+            // 1. Fetch all teams
+            const { data: teamList, error: teamError } = await supabase
+                .from('Teams')
+                .select('team_id, team_name')
 
-            if (deptError) throw deptError
+            if (teamError) throw teamError
 
-            // 2. Fetch all active employees with their department
+            // 2. Fetch all active employees with their team
             const { data: employees, error: empError } = await supabase
                 .from('Employees')
-                .select('employee_id, department_id')
+                .select('employee_id, team_id')
                 .eq('is_active', true)
 
             if (empError) throw empError
@@ -32,20 +32,20 @@ export function useDepartmentSummary(date?: string) {
 
             const { data: events, error: eventsError } = await supabase
                 .from('AttendanceEvents')
-                .select('employee_id, event_type, event_timestamp')
+                .select('event_id, employee_id, event_type, event_timestamp')
                 .gte('event_timestamp', start)
                 .lte('event_timestamp', end)
 
             if (eventsError) throw eventsError
 
-            // 4. Aggregate data by department
-            const deptMap = new Map<number, DepartmentSummary>()
+            // 4. Aggregate data by team
+            const teamMap = new Map<number, TeamSummary>()
 
-            // Initialize map with departments
-            depts?.forEach(d => {
-                deptMap.set(d.department_id, {
-                    department_id: d.department_id,
-                    department_name: d.department_name,
+            // Initialize map with teams
+            teamList?.forEach(t => {
+                teamMap.set(t.team_id, {
+                    team_id: t.team_id,
+                    team_name: t.team_name,
                     total_employees: 0,
                     present_today: 0,
                     absent_today: 0,
@@ -55,19 +55,19 @@ export function useDepartmentSummary(date?: string) {
                 })
             })
 
-            // Group employees by department
-            const empDeptMap = new Map<number, number>() // employee_id -> department_id
+            // Group employees by team
+            const empTeamMap = new Map<number, number>() // employee_id -> team_id
             employees?.forEach(e => {
-                if (e.department_id && deptMap.has(e.department_id)) {
-                    const summary = deptMap.get(e.department_id)!
+                if (e.team_id && teamMap.has(e.team_id)) {
+                    const summary = teamMap.get(e.team_id)!
                     summary.total_employees++
-                    empDeptMap.set(e.employee_id, e.department_id)
+                    empTeamMap.set(e.employee_id, e.team_id)
                 }
             })
 
             // Process events to calculate presence and hours
             const presentEmployees = new Set<number>()
-            const empEvents = new Map<number, any[]>()
+            const empEvents = new Map<number, AttendanceEvent[]>()
 
             events?.forEach(e => {
                 if (e.event_type === 'CHECK_IN') {
@@ -82,18 +82,18 @@ export function useDepartmentSummary(date?: string) {
 
             // Update presence counts
             presentEmployees.forEach(empId => {
-                const deptId = empDeptMap.get(empId)
-                if (deptId && deptMap.has(deptId)) {
-                    deptMap.get(deptId)!.present_today++
+                const teamId = empTeamMap.get(empId)
+                if (teamId && teamMap.has(teamId)) {
+                    teamMap.get(teamId)!.present_today++
                 }
             })
 
-            // Calculate hours per employee and aggregate to department
-            const deptHours = new Map<number, { total: number, count: number }>()
+            // Calculate hours per employee and aggregate to team
+            const teamHours = new Map<number, { total: number, count: number }>()
 
             empEvents.forEach((evts, empId) => {
-                const deptId = empDeptMap.get(empId)
-                if (!deptId || !deptMap.has(deptId)) return
+                const teamId = empTeamMap.get(empId)
+                if (!teamId || !teamMap.has(teamId)) return
 
                 // Calculate hours for this employee
                 evts.sort((a, b) => new Date(a.event_timestamp).getTime() - new Date(b.event_timestamp).getTime())
@@ -113,31 +113,31 @@ export function useDepartmentSummary(date?: string) {
                 if (workedMs > 0) {
                     const hours = workedMs / (1000 * 60 * 60)
 
-                    if (!deptHours.has(deptId)) {
-                        deptHours.set(deptId, { total: 0, count: 0 })
+                    if (!teamHours.has(teamId)) {
+                        teamHours.set(teamId, { total: 0, count: 0 })
                     }
-                    const dh = deptHours.get(deptId)!
-                    dh.total += hours
-                    dh.count++
+                    const th = teamHours.get(teamId)!
+                    th.total += hours
+                    th.count++
                 }
             })
 
-            // Finalize department summaries
-            deptMap.forEach(summary => {
+            // Finalize team summaries
+            teamMap.forEach(summary => {
                 summary.absent_today = summary.total_employees - summary.present_today
 
-                const hoursData = deptHours.get(summary.department_id)
+                const hoursData = teamHours.get(summary.team_id)
                 if (hoursData && hoursData.count > 0) {
                     summary.avg_worked_hours = Number((hoursData.total / hoursData.count).toFixed(1))
                 }
             })
 
-            return Array.from(deptMap.values())
+            return Array.from(teamMap.values())
         },
     })
 
     return {
-        departments,
+        teams,
         isLoading,
         error,
     }

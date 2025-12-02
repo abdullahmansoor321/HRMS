@@ -194,7 +194,7 @@ export function ReportingStructureManagement() {
                                     className="p-4 bg-white border rounded-lg hover:shadow-sm transition-shadow"
                                 >
                                     <div className="flex items-center gap-2 mb-3">
-                                        <Users className="h-5 w-5 text-indigo-600" />
+                                        <Users className="h-5 w-5 text-blue-600" />
                                         <div>
                                             <p className="font-medium text-gray-900">{emp.name}</p>
                                             <p className="text-sm text-gray-600">{emp.email}</p>

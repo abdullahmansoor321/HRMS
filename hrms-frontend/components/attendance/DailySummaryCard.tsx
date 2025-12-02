@@ -30,17 +30,25 @@ export function DailySummaryCard({ summary: propSummary, isLoading: propIsLoadin
     return (
         <Card className="h-full shadow-md">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Today's Summary</CardTitle>
+                <CardTitle className="text-sm font-medium">Today&apos;s Summary</CardTitle>
                 {summary && (
                     <Badge
                         variant={
                             summary.status === 'VIOLATION' ? 'destructive' :
                                 summary.status === 'OK' ? 'default' :
-                                    'outline'
+                                    summary.status === 'EXCEPTION_DAY' && summary.worked_hours > 0 ? 'default' :
+                                        'outline'
                         }
-                        className={summary.status === 'OK' ? 'bg-green-500 hover:bg-green-600' : ''}
+                        className={
+                            summary.status === 'OK' ? 'bg-green-500 hover:bg-green-600' :
+                                summary.status === 'EXCEPTION_DAY' && summary.worked_hours > 0 ? 'bg-blue-500 hover:bg-blue-600' : ''
+                        }
                     >
-                        {summary.status === 'EXCEPTION_DAY' ? summary.exception_type || 'Exception' : summary.status}
+                        {summary.status === 'EXCEPTION_DAY' 
+                            ? (summary.worked_hours > 0 
+                                ? `Worked on ${summary.exception_type || 'Exception Day'}` 
+                                : summary.exception_type || 'Exception Day')
+                            : summary.status}
                     </Badge>
                 )}
             </CardHeader>

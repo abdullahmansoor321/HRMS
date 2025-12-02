@@ -7,7 +7,7 @@ export interface TeamMemberSummary {
     employee_id: number
     name: string
     email: string
-    department_name: string
+    team_name: string
     job_title: string
     total_worked_hours: number
     total_required_hours: number
@@ -60,7 +60,7 @@ export function useTeamSummary(startDate?: Date, endDate?: Date) {
                             employee_id: member.employee_id,
                             name: member.name,
                             email: member.email,
-                            department_name: member.department_name,
+                            team_name: member.team_name,
                             job_title: member.job_title,
                             total_worked_hours: 0,
                             total_required_hours: 0,
@@ -82,7 +82,7 @@ export function useTeamSummary(startDate?: Date, endDate?: Date) {
                         employee_id: member.employee_id,
                         name: member.name,
                         email: member.email,
-                        department_name: member.department_name,
+                        team_name: member.team_name,
                         job_title: member.job_title,
                         total_worked_hours: data.total_worked_hours || 0,
                         total_required_hours: data.total_required_hours || 0,
@@ -97,7 +97,7 @@ export function useTeamSummary(startDate?: Date, endDate?: Date) {
                         employee_id: member.employee_id,
                         name: member.name,
                         email: member.email,
-                        department_name: member.department_name,
+                        team_name: member.team_name,
                         job_title: member.job_title,
                         total_worked_hours: 0,
                         total_required_hours: 0,

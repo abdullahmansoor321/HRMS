@@ -120,7 +120,7 @@ export function AdminPendingRequests() {
                                                     {request.Employees.name}
                                                 </p>
                                                 <Badge variant="outline">
-                                                    {request.Employees.Departments?.department_name || 'No Department'}
+                                                    {request.Employees.Teams?.team_name || 'No Team'}
                                                 </Badge>
                                             </div>
                                             <p className="text-sm text-gray-600 mb-3">

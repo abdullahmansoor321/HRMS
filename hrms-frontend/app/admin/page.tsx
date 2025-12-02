@@ -7,9 +7,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { OrgSummaryCards } from '@/components/admin/OrgSummaryCards'
 import { OrgSummaryTable } from '@/components/admin/OrgSummaryTable'
-import { DepartmentTable } from '@/components/admin/DepartmentTable'
+import { TeamTable } from '@/components/admin/TeamTable'
 import { EmployeeList } from '@/components/admin/EmployeeList'
-import { DepartmentManagement } from '@/components/admin/DepartmentManagement'
+import { TeamManagement } from '@/components/admin/TeamManagement'
 import { PolicyManagement } from '@/components/admin/PolicyManagement'
 import { ExceptionDaysManagement } from '@/components/admin/ExceptionDaysManagement'
 import { JobTitleManagement } from '@/components/admin/JobTitleManagement'
@@ -23,6 +23,7 @@ import { AttendanceSummaryTable } from '@/components/attendance/AttendanceSummar
 import { RecentActivityList } from '@/components/attendance/RecentActivityList'
 import { MissingEntryModal } from '@/components/attendance/MissingEntryModal'
 import { MyRequestsHistory } from '@/components/attendance/MyRequestsHistory'
+import { cn } from '@/lib/utils'
 import {
     LayoutDashboard,
     Users,
@@ -37,271 +38,297 @@ import {
     LogOut,
     Settings,
     Clock,
+    ChevronLeft,
+    ChevronRight,
+    Menu,
+    X,
 } from 'lucide-react'
 import { useState } from 'react'
+
+// Navigation items configuration
+const mainNavItems = [
+    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+    { id: 'my-attendance', label: 'My Attendance', icon: Clock },
+    { id: 'employees', label: 'Employees', icon: Users },
+    { id: 'teams', label: 'Teams', icon: Building2 },
+    { id: 'job-titles', label: 'Job Titles', icon: Briefcase },
+    { id: 'policies', label: 'Policies', icon: FileText },
+    { id: 'exceptions', label: 'Exception Days', icon: Calendar },
+]
+
+const accessControlItems = [
+    { id: 'roles', label: 'Roles', icon: Shield },
+    { id: 'assign-roles', label: 'Assign Roles', icon: UserCheck },
+    { id: 'relationship-types', label: 'Relationship Types', icon: GitBranch },
+    { id: 'reporting', label: 'Org Structure', icon: Network },
+]
 
 function AdminDashboardContent() {
     const { profile, signOut, isLoading } = useAuth()
     const [activeTab, setActiveTab] = useState('overview')
+    const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+    const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
     if (isLoading) {
         return (
             <div className="min-h-screen flex items-center justify-center bg-gray-50">
                 <div className="text-center">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto mb-4"></div>
+                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
                     <p className="text-gray-600">Loading...</p>
                 </div>
             </div>
         )
     }
 
+    const handleNavClick = (id: string) => {
+        setActiveTab(id)
+        setMobileMenuOpen(false)
+    }
+
+    const NavItem = ({ item, collapsed }: { item: typeof mainNavItems[0], collapsed: boolean }) => {
+        const Icon = item.icon
+        const isActive = activeTab === item.id
+        
+        return (
+            <button
+                onClick={() => handleNavClick(item.id)}
+                className={cn(
+                    "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200",
+                    isActive 
+                        ? "bg-blue-100 text-blue-700 shadow-sm" 
+                        : "text-gray-600 hover:bg-gray-100 hover:text-gray-900",
+                    collapsed && "justify-center px-2"
+                )}
+                title={collapsed ? item.label : undefined}
+            >
+                <Icon className={cn("h-5 w-5 flex-shrink-0", isActive && "text-blue-600")} />
+                {!collapsed && <span>{item.label}</span>}
+            </button>
+        )
+    }
+
     return (
-        <div className="min-h-screen bg-gray-50">
-            {/* Header */}
-            <header className="bg-white shadow-sm border-b">
-                <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-3 md:py-4">
-                    <div className="flex flex-col sm:flex-row sm:justify-between gap-3 sm:gap-4">
-                        <div className="flex items-center gap-3 md:gap-4">
-                            <div className="h-9 w-9 md:h-10 md:w-10 bg-indigo-600 rounded-lg flex items-center justify-center flex-shrink-0">
-                                <Settings className="h-5 w-5 md:h-6 md:w-6 text-white" />
-                            </div>
-                            <div>
-                                <h1 className="text-lg md:text-xl font-bold text-gray-900">
-                                    Admin Dashboard
-                                </h1>
-                                <p className="text-xs md:text-sm text-gray-600">
-                                    Welcome back, {profile?.name}
-                                </p>
-                            </div>
+        <div className="min-h-screen bg-gray-50 flex">
+            {/* Mobile Menu Overlay */}
+            {mobileMenuOpen && (
+                <div 
+                    className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+                    onClick={() => setMobileMenuOpen(false)}
+                />
+            )}
+
+            {/* Sidebar */}
+            <aside className={cn(
+                "fixed lg:sticky top-0 left-0 z-50 h-screen bg-white border-r shadow-sm flex flex-col transition-all duration-300",
+                sidebarCollapsed ? "w-[72px]" : "w-64",
+                mobileMenuOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+            )}>
+                {/* Sidebar Header */}
+                <div className={cn(
+                    "flex items-center gap-3 p-4 border-b",
+                    sidebarCollapsed && "justify-center"
+                )}>
+                    <div className="h-10 w-10 bg-blue-600 rounded-lg flex items-center justify-center flex-shrink-0">
+                        <Settings className="h-6 w-6 text-white" />
+                    </div>
+                    {!sidebarCollapsed && (
+                        <div className="overflow-hidden">
+                            <h1 className="font-bold text-gray-900 truncate">Admin Panel</h1>
+                            <p className="text-xs text-gray-500 truncate">HRMS Dashboard</p>
                         </div>
-                        <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
-                            <span className="text-xs md:text-sm text-gray-500 hidden lg:block">
+                    )}
+                    {/* Mobile Close Button */}
+                    <button 
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="lg:hidden ml-auto p-1 hover:bg-gray-100 rounded"
+                    >
+                        <X className="h-5 w-5" />
+                    </button>
+                </div>
+
+                {/* Navigation */}
+                <nav className="flex-1 overflow-y-auto p-3 space-y-6">
+                    {/* Main Navigation */}
+                    <div className="space-y-1">
+                        {!sidebarCollapsed && (
+                            <p className="px-3 text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">
+                                Main
+                            </p>
+                        )}
+                        {mainNavItems.map(item => (
+                            <NavItem key={item.id} item={item} collapsed={sidebarCollapsed} />
+                        ))}
+                    </div>
+
+                    {/* Divider */}
+                    <div className="border-t" />
+
+                    {/* Access Control */}
+                    <div className="space-y-1">
+                        {!sidebarCollapsed && (
+                            <p className="px-3 text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">
+                                Access Control
+                            </p>
+                        )}
+                        {accessControlItems.map(item => (
+                            <NavItem key={item.id} item={item} collapsed={sidebarCollapsed} />
+                        ))}
+                    </div>
+                </nav>
+
+                {/* Sidebar Footer */}
+                <div className="border-t p-3">
+                    {/* Collapse Toggle (Desktop Only) */}
+                    <button
+                        onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+                        className="hidden lg:flex w-full items-center justify-center gap-2 px-3 py-2 text-sm text-gray-500 hover:bg-gray-100 rounded-lg transition-colors"
+                    >
+                        {sidebarCollapsed ? (
+                            <ChevronRight className="h-5 w-5" />
+                        ) : (
+                            <>
+                                <ChevronLeft className="h-5 w-5" />
+                                <span>Collapse</span>
+                            </>
+                        )}
+                    </button>
+                </div>
+            </aside>
+
+            {/* Main Content Area */}
+            <div className="flex-1 flex flex-col min-h-screen">
+                {/* Top Header */}
+                <header className="sticky top-0 z-30 bg-white shadow-sm border-b">
+                    <div className="px-4 lg:px-6 py-3 flex items-center justify-between gap-4">
+                        {/* Mobile Menu Button */}
+                        <button
+                            onClick={() => setMobileMenuOpen(true)}
+                            className="lg:hidden p-2 -ml-2 hover:bg-gray-100 rounded-lg"
+                        >
+                            <Menu className="h-5 w-5" />
+                        </button>
+
+                        {/* Welcome Message */}
+                        <div className="flex-1 min-w-0">
+                            <h2 className="text-lg font-semibold text-gray-900 truncate">
+                                Welcome back, {profile?.name}
+                            </h2>
+                            <p className="text-sm text-gray-500 hidden sm:block">
                                 {new Date().toLocaleDateString('en-US', {
                                     weekday: 'long',
                                     year: 'numeric',
                                     month: 'long',
                                     day: 'numeric',
                                 })}
-                            </span>
+                            </p>
+                        </div>
+
+                        {/* Actions */}
+                        <div className="flex items-center gap-2 sm:gap-3">
                             <MissingEntryModal />
-                            <Button onClick={signOut} variant="outline" size="sm" className="text-xs md:text-sm">
-                                <LogOut className="mr-1 md:mr-2 h-3 w-3 md:h-4 md:w-4" />
-                                <span className="hidden xs:inline">Sign Out</span>
-                                <span className="xs:hidden">Exit</span>
+                            <Button onClick={signOut} variant="outline" size="sm">
+                                <LogOut className="mr-2 h-4 w-4" />
+                                <span className="hidden sm:inline">Sign Out</span>
+                                <span className="sm:hidden">Exit</span>
                             </Button>
                         </div>
                     </div>
-                </div>
-            </header>
+                </header>
 
-            {/* Main Content */}
-            <main className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8 py-4 md:py-6">
-                <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-                    {/* Navigation Tabs */}
-                    <div className="bg-white rounded-lg shadow-sm border p-1 overflow-x-auto">
-                        <TabsList className="inline-flex w-full min-w-max lg:grid lg:grid-cols-7 gap-1 bg-transparent h-auto">
-                            <TabsTrigger
-                                value="overview"
-                                className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 md:px-4 py-2 text-xs sm:text-sm data-[state=active]:bg-indigo-50 data-[state=active]:text-indigo-700 whitespace-nowrap"
-                            >
-                                <LayoutDashboard className="h-3 w-3 sm:h-4 sm:w-4" />
-                                <span>Overview</span>
-                            </TabsTrigger>
-                            <TabsTrigger
-                                value="my-attendance"
-                                className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 md:px-4 py-2 text-xs sm:text-sm data-[state=active]:bg-indigo-50 data-[state=active]:text-indigo-700 whitespace-nowrap"
-                            >
-                                <Clock className="h-3 w-3 sm:h-4 sm:w-4" />
-                                <span className="hidden xs:inline">My </span><span>Attendance</span>
-                            </TabsTrigger>
-                            <TabsTrigger
-                                value="employees"
-                                className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 md:px-4 py-2 text-xs sm:text-sm data-[state=active]:bg-indigo-50 data-[state=active]:text-indigo-700 whitespace-nowrap"
-                            >
-                                <Users className="h-3 w-3 sm:h-4 sm:w-4" />
-                                <span>Employees</span>
-                            </TabsTrigger>
-                            <TabsTrigger
-                                value="departments"
-                                className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 md:px-4 py-2 text-xs sm:text-sm data-[state=active]:bg-indigo-50 data-[state=active]:text-indigo-700 whitespace-nowrap"
-                            >
-                                <Building2 className="h-3 w-3 sm:h-4 sm:w-4" />
-                                <span>Departments</span>
-                            </TabsTrigger>
-                            <TabsTrigger
-                                value="job-titles"
-                                className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 md:px-4 py-2 text-xs sm:text-sm data-[state=active]:bg-indigo-50 data-[state=active]:text-indigo-700 whitespace-nowrap"
-                            >
-                                <Briefcase className="h-3 w-3 sm:h-4 sm:w-4" />
-                                <span className="hidden sm:inline">Job </span><span>Titles</span>
-                            </TabsTrigger>
-                            <TabsTrigger
-                                value="policies"
-                                className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 md:px-4 py-2 text-xs sm:text-sm data-[state=active]:bg-indigo-50 data-[state=active]:text-indigo-700 whitespace-nowrap"
-                            >
-                                <FileText className="h-3 w-3 sm:h-4 sm:w-4" />
-                                <span>Policies</span>
-                            </TabsTrigger>
-                            <TabsTrigger
-                                value="exceptions"
-                                className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 md:px-4 py-2 text-xs sm:text-sm data-[state=active]:bg-indigo-50 data-[state=active]:text-indigo-700 whitespace-nowrap"
-                            >
-                                <Calendar className="h-3 w-3 sm:h-4 sm:w-4" />
-                                <span className="hidden sm:inline">Exception </span><span>Days</span>
-                            </TabsTrigger>
-                        </TabsList>
-                    </div>
-
-                    {/* Secondary Navigation for Access Control */}
-                    <div className="bg-white rounded-lg shadow-sm border p-1 overflow-x-auto">
-                        <TabsList className="inline-flex w-full min-w-max md:grid md:grid-cols-4 gap-1 bg-transparent h-auto">
-                            <TabsTrigger
-                                value="roles"
-                                className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 md:px-4 py-2 text-xs sm:text-sm data-[state=active]:bg-indigo-50 data-[state=active]:text-indigo-700 whitespace-nowrap"
-                            >
-                                <Shield className="h-3 w-3 sm:h-4 sm:w-4" />
-                                <span>Roles</span>
-                            </TabsTrigger>
-                            <TabsTrigger
-                                value="assign-roles"
-                                className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 md:px-4 py-2 text-xs sm:text-sm data-[state=active]:bg-indigo-50 data-[state=active]:text-indigo-700 whitespace-nowrap"
-                            >
-                                <UserCheck className="h-3 w-3 sm:h-4 sm:w-4" />
-                                <span>Assign Roles</span>
-                            </TabsTrigger>
-                            <TabsTrigger
-                                value="relationship-types"
-                                className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 md:px-4 py-2 text-xs sm:text-sm data-[state=active]:bg-indigo-50 data-[state=active]:text-indigo-700 whitespace-nowrap"
-                            >
-                                <GitBranch className="h-3 w-3 sm:h-4 sm:w-4" />
-                                <span className="hidden sm:inline">Relationship </span><span>Types</span>
-                            </TabsTrigger>
-                            <TabsTrigger
-                                value="reporting"
-                                className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 md:px-4 py-2 text-xs sm:text-sm data-[state=active]:bg-indigo-50 data-[state=active]:text-indigo-700 whitespace-nowrap"
-                            >
-                                <Network className="h-3 w-3 sm:h-4 sm:w-4" />
-                                <span className="hidden sm:inline">Org </span><span>Structure</span>
-                            </TabsTrigger>
-                        </TabsList>
-                    </div>
-
-                    {/* Tab Contents */}
-
+                {/* Page Content */}
+                <main className="flex-1 p-4 lg:p-6 overflow-auto">
                     {/* Overview Tab */}
-                    <TabsContent value="overview" className="space-y-6">
-                        <div>
-                            <h2 className="text-lg font-semibold text-gray-900 mb-4">
-                                Today's Overview
-                            </h2>
-                            <OrgSummaryCards />
-                        </div>
-
-                        <div>
+                    {activeTab === 'overview' && (
+                        <div className="space-y-6">
+                            <div>
+                                <h2 className="text-lg font-semibold text-gray-900 mb-4">
+                                    Today&apos;s Overview
+                                </h2>
+                                <OrgSummaryCards />
+                            </div>
                             <OrgSummaryTable />
+                            <TeamTable />
                         </div>
+                    )}
 
-                        <div>
-                            <DepartmentTable />
-                        </div>
-                    </TabsContent>
-
-                    {/* My Attendance Tab - Admin's personal attendance */}
-                    <TabsContent value="my-attendance" className="space-y-6">
-                        {/* Today's Overview */}
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                            <div className="md:col-span-1">
-                                <AttendanceWidget />
+                    {/* My Attendance Tab */}
+                    {activeTab === 'my-attendance' && (
+                        <div className="space-y-6">
+                            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                                <div className="lg:col-span-1">
+                                    <AttendanceWidget />
+                                </div>
+                                <div className="lg:col-span-2">
+                                    <DailySummaryCard />
+                                </div>
                             </div>
-                            <div className="md:col-span-2">
-                                <DailySummaryCard />
-                            </div>
+
+                            <Tabs defaultValue="history" className="space-y-4">
+                                <TabsList className="bg-white border">
+                                    <TabsTrigger value="history">Attendance History</TabsTrigger>
+                                    <TabsTrigger value="activity">Recent Activity</TabsTrigger>
+                                    <TabsTrigger value="my-requests">My Requests</TabsTrigger>
+                                </TabsList>
+
+                                <TabsContent value="history">
+                                    <AttendanceSummaryTable />
+                                </TabsContent>
+
+                                <TabsContent value="activity">
+                                    <Card>
+                                        <CardHeader>
+                                            <CardTitle>Recent Activity</CardTitle>
+                                        </CardHeader>
+                                        <CardContent>
+                                            <RecentActivityList limit={10} />
+                                        </CardContent>
+                                    </Card>
+                                </TabsContent>
+
+                                <TabsContent value="my-requests">
+                                    <MyRequestsHistory />
+                                </TabsContent>
+                            </Tabs>
                         </div>
-
-                        {/* Attendance History & My Requests Sub-tabs */}
-                        <Tabs defaultValue="history" className="space-y-4">
-                            <TabsList className="bg-white border">
-                                <TabsTrigger value="history">Attendance History</TabsTrigger>
-                                <TabsTrigger value="activity">Recent Activity</TabsTrigger>
-                                <TabsTrigger value="my-requests">My Requests</TabsTrigger>
-                            </TabsList>
-
-                            <TabsContent value="history">
-                                <AttendanceSummaryTable />
-                            </TabsContent>
-
-                            <TabsContent value="activity">
-                                <Card>
-                                    <CardHeader>
-                                        <CardTitle>Recent Activity</CardTitle>
-                                    </CardHeader>
-                                    <CardContent>
-                                        <RecentActivityList limit={10} />
-                                    </CardContent>
-                                </Card>
-                            </TabsContent>
-
-                            <TabsContent value="my-requests">
-                                <MyRequestsHistory />
-                            </TabsContent>
-                        </Tabs>
-                    </TabsContent>
+                    )}
 
                     {/* Employees Tab */}
-                    <TabsContent value="employees">
-                        <EmployeeList />
-                    </TabsContent>
+                    {activeTab === 'employees' && <EmployeeList />}
 
-                    {/* Departments Tab */}
-                    <TabsContent value="departments">
-                        <DepartmentManagement />
-                    </TabsContent>
+                    {/* Teams Tab */}
+                    {activeTab === 'teams' && <TeamManagement />}
 
                     {/* Job Titles Tab */}
-                    <TabsContent value="job-titles">
-                        <JobTitleManagement />
-                    </TabsContent>
+                    {activeTab === 'job-titles' && <JobTitleManagement />}
 
                     {/* Policies Tab */}
-                    <TabsContent value="policies">
-                        <PolicyManagement />
-                    </TabsContent>
+                    {activeTab === 'policies' && <PolicyManagement />}
 
                     {/* Exception Days Tab */}
-                    <TabsContent value="exceptions">
-                        <ExceptionDaysManagement />
-                    </TabsContent>
+                    {activeTab === 'exceptions' && <ExceptionDaysManagement />}
 
-                    {/* Roles Tab - NEW */}
-                    <TabsContent value="roles">
-                        <RoleManagement />
-                    </TabsContent>
+                    {/* Roles Tab */}
+                    {activeTab === 'roles' && <RoleManagement />}
 
                     {/* Assign Roles Tab */}
-                    <TabsContent value="assign-roles">
-                        <AssignRoleManagement />
-                    </TabsContent>
+                    {activeTab === 'assign-roles' && <AssignRoleManagement />}
 
-                    {/* Relationship Types Tab - NEW */}
-                    <TabsContent value="relationship-types">
-                        <RelationshipTypeManagement />
-                    </TabsContent>
+                    {/* Relationship Types Tab */}
+                    {activeTab === 'relationship-types' && <RelationshipTypeManagement />}
 
                     {/* Reporting Structure Tab */}
-                    <TabsContent value="reporting">
-                        <ReportingStructureManagement />
-                    </TabsContent>
-                </Tabs>
-            </main>
+                    {activeTab === 'reporting' && <ReportingStructureManagement />}
+                </main>
 
-            {/* Footer */}
-            <footer className="border-t bg-white mt-8">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-                    <p className="text-center text-sm text-gray-500">
-                        ARY Tech HRMS - Attendance Management System
-                    </p>
-                </div>
-            </footer>
+                {/* Footer */}
+                <footer className="border-t bg-white mt-auto">
+                    <div className="px-4 lg:px-6 py-4">
+                        <p className="text-center text-sm text-gray-500">
+                            ARY Tech HRMS - Attendance Management System
+                        </p>
+                    </div>
+                </footer>
+            </div>
         </div>
     )
 }

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useExceptionDays } from '@/hooks/useExceptionDays'
 import {
     Dialog,
@@ -32,27 +32,27 @@ interface ExceptionDayFormProps {
 export function ExceptionDayForm({ open, onOpenChange, exceptionDay }: ExceptionDayFormProps) {
     const { createException, updateException } = useExceptionDays()
 
-    const [formData, setFormData] = useState({
-        event_date: '',
-        day_type: 'HOLIDAY' as 'HOLIDAY' | 'WEEKEND' | 'OFF_DAY' | 'HALF_DAY',
-        description: '',
-    })
-
-    useEffect(() => {
+    const initialFormData = useMemo(() => {
         if (exceptionDay) {
-            setFormData({
+            return {
                 event_date: exceptionDay.event_date,
                 day_type: exceptionDay.day_type,
                 description: exceptionDay.description || '',
-            })
-        } else {
-            setFormData({
-                event_date: '',
-                day_type: 'HOLIDAY',
-                description: '',
-            })
+            }
         }
-    }, [exceptionDay, open])
+        return {
+            event_date: '',
+            day_type: 'HOLIDAY' as 'HOLIDAY' | 'WEEKEND' | 'OFF_DAY' | 'HALF_DAY',
+            description: '',
+        }
+    }, [exceptionDay])
+
+    const [formData, setFormData] = useState(initialFormData)
+
+    // Reset form when dialog opens/closes or exception day changes
+    useEffect(() => {
+        setFormData(initialFormData)
+    }, [initialFormData, open])
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()

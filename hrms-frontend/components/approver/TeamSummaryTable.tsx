@@ -100,7 +100,7 @@ export function TeamSummaryTable() {
                                 className="w-auto"
                             />
                         </div>
-                        <Button size="sm" onClick={handleApply} className="bg-indigo-600 hover:bg-indigo-700">
+                        <Button size="sm" onClick={handleApply} className="bg-blue-600 hover:bg-blue-700">
                             Show
                         </Button>
                     </div>
@@ -109,12 +109,12 @@ export function TeamSummaryTable() {
             <CardContent className="p-6">
                 {/* Team Totals */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
-                    <div className="bg-indigo-50 rounded-lg p-4 border border-indigo-100">
+                    <div className="bg-blue-50 rounded-lg p-4 border border-blue-100">
                         <div className="flex items-center gap-2 mb-2">
-                            <Users className="h-4 w-4 text-indigo-600" />
-                            <p className="text-xs text-indigo-600 font-medium uppercase tracking-wide">Team Size</p>
+                            <Users className="h-4 w-4 text-blue-600" />
+                            <p className="text-xs text-blue-600 font-medium uppercase tracking-wide">Team Size</p>
                         </div>
-                        <p className="text-2xl font-bold text-indigo-700">{teamTotals.teamSize}</p>
+                        <p className="text-2xl font-bold text-blue-700">{teamTotals.teamSize}</p>
                     </div>
                     <div className="bg-green-50 rounded-lg p-4 border border-green-100">
                         <div className="flex items-center gap-2 mb-2">
@@ -154,7 +154,7 @@ export function TeamSummaryTable() {
                             <TableHeader>
                                 <TableRow className="bg-gray-50">
                                     <TableHead className="font-semibold">Employee</TableHead>
-                                    <TableHead className="font-semibold">Department</TableHead>
+                                    <TableHead className="font-semibold">Team</TableHead>
                                     <TableHead className="text-right font-semibold">Hours Logged</TableHead>
                                     <TableHead className="text-right font-semibold">Violations</TableHead>
                                     <TableHead className="text-right font-semibold">Exceptions</TableHead>
@@ -165,12 +165,12 @@ export function TeamSummaryTable() {
                                 {summaries.map((member) => (
                                     <TableRow 
                                         key={member.employee_id}
-                                        className="cursor-pointer hover:bg-indigo-50 transition-colors"
+                                        className="cursor-pointer hover:bg-blue-50 transition-colors"
                                         onClick={() => handleEmployeeClick(member.employee_id)}
                                     >
                                         <TableCell>
                                             <div className="flex items-center gap-3">
-                                                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-sm">
+                                                <div className="w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center shadow-sm">
                                                     <span className="text-white font-semibold text-sm">
                                                         {getInitials(member.name)}
                                                     </span>
@@ -182,7 +182,7 @@ export function TeamSummaryTable() {
                                             </div>
                                         </TableCell>
                                         <TableCell>
-                                            <span className="text-gray-700">{member.department_name || 'No Department'}</span>
+                                            <span className="text-gray-700">{member.team_name || 'No Team'}</span>
                                         </TableCell>
                                         <TableCell className="text-right">
                                             <span className="font-semibold text-gray-900">{formatHours(member.total_worked_hours)}</span>
@@ -209,7 +209,7 @@ export function TeamSummaryTable() {
                                             <Button 
                                                 variant="ghost" 
                                                 size="sm"
-                                                className="text-indigo-600 hover:text-indigo-800 hover:bg-indigo-100"
+                                                className="text-blue-600 hover:text-blue-800 hover:bg-blue-100"
                                                 onClick={(e) => {
                                                     e.stopPropagation()
                                                     handleEmployeeClick(member.employee_id)

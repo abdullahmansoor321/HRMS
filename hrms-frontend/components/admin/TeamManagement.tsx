@@ -1,12 +1,12 @@
 'use client'
 
 import { useState } from 'react'
-import { useDepartments, DepartmentWithStats } from '@/hooks/useDepartments'
+import { useTeams, TeamWithStats } from '@/hooks/useTeams'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
-import { DepartmentForm } from './DepartmentForm'
+import { TeamForm } from './TeamForm'
 import {
     AlertDialog,
     AlertDialogAction,
@@ -19,46 +19,46 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Building2, Plus, Edit, Trash2 } from 'lucide-react'
 
-export function DepartmentManagement() {
-    const { departments, isLoading, error, deleteDepartment } = useDepartments()
+export function TeamManagement() {
+    const { teams, isLoading, error, deleteTeam } = useTeams()
     const [formOpen, setFormOpen] = useState(false)
-    const [editingDepartment, setEditingDepartment] = useState<DepartmentWithStats | null>(null)
+    const [editingTeam, setEditingTeam] = useState<TeamWithStats | null>(null)
     const [deleteDialog, setDeleteDialog] = useState<{
         open: boolean
-        department: DepartmentWithStats | null
-    }>({ open: false, department: null })
+        team: TeamWithStats | null
+    }>({ open: false, team: null })
 
-    const handleEdit = (department: DepartmentWithStats) => {
-        setEditingDepartment(department)
+    const handleEdit = (team: TeamWithStats) => {
+        setEditingTeam(team)
         setFormOpen(true)
     }
 
     const handleAdd = () => {
-        setEditingDepartment(null)
+        setEditingTeam(null)
         setFormOpen(true)
     }
 
     const handleDelete = async () => {
-        if (deleteDialog.department) {
-            await deleteDepartment.mutateAsync(deleteDialog.department.department_id)
-            setDeleteDialog({ open: false, department: null })
+        if (deleteDialog.team) {
+            await deleteTeam.mutateAsync(deleteDialog.team.team_id)
+            setDeleteDialog({ open: false, team: null })
         }
     }
 
-    const canDelete = (dept: DepartmentWithStats) => {
-        return (dept.employee_count || 0) === 0
+    const canDelete = (team: TeamWithStats) => {
+        return (team.employee_count || 0) === 0
     }
 
     if (error) {
         return (
             <Card>
                 <CardHeader>
-                    <CardTitle>Department Management</CardTitle>
+                    <CardTitle>Team Management</CardTitle>
                 </CardHeader>
                 <CardContent>
                     <div className="text-center py-8">
                         <p className="text-sm text-red-600">
-                            Failed to load departments. Please check your permissions and try again.
+                            Failed to load teams. Please check your permissions and try again.
                         </p>
                         <p className="text-xs text-gray-500 mt-2">
                             {error instanceof Error ? error.message : 'Unknown error'}
@@ -73,7 +73,7 @@ export function DepartmentManagement() {
         return (
             <Card>
                 <CardHeader>
-                    <CardTitle>Department Management</CardTitle>
+                    <CardTitle>Team Management</CardTitle>
                 </CardHeader>
                 <CardContent>
                     <div className="space-y-3">
@@ -92,41 +92,41 @@ export function DepartmentManagement() {
                 <CardHeader>
                     <div className="flex items-center justify-between">
                         <div>
-                            <CardTitle>Department Management</CardTitle>
+                            <CardTitle>Team Management</CardTitle>
                             <CardDescription>
-                                Manage organizational departments and their attendance policies ({departments?.length || 0} total)
+                                Manage organizational teams and their attendance policies ({teams?.length || 0} total)
                             </CardDescription>
                         </div>
                         <Button onClick={handleAdd}>
                             <Plus className="mr-2 h-4 w-4" />
-                            Add Department
+                            Add Team
                         </Button>
                     </div>
                 </CardHeader>
                 <CardContent>
-                    {departments && departments.length > 0 ? (
+                    {teams && teams.length > 0 ? (
                         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                            {departments.map((department) => (
-                                <Card key={department.department_id} className="hover:shadow-md transition-shadow">
+                            {teams.map((team) => (
+                                <Card key={team.team_id} className="hover:shadow-md transition-shadow">
                                     <CardHeader className="pb-3">
                                         <div className="flex items-start justify-between">
                                             <div className="flex items-center gap-2">
                                                 <Building2 className="h-5 w-5 text-blue-600" />
-                                                <CardTitle className="text-lg">{department.department_name}</CardTitle>
+                                                <CardTitle className="text-lg">{team.team_name}</CardTitle>
                                             </div>
                                         </div>
                                     </CardHeader>
                                     <CardContent className="space-y-3">
                                         <div className="flex items-center justify-between text-sm">
                                             <span className="text-gray-600">Employees:</span>
-                                            <Badge variant="outline">{department.employee_count || 0}</Badge>
+                                            <Badge variant="outline">{team.employee_count || 0}</Badge>
                                         </div>
 
-                                        {department.AttendancePolicies && (
+                                        {team.AttendancePolicies && (
                                             <div className="flex items-center justify-between text-sm">
                                                 <span className="text-gray-600">Default Policy:</span>
                                                 <Badge variant="secondary" className="text-xs">
-                                                    {department.AttendancePolicies.policy_name}
+                                                    {team.AttendancePolicies.policy_name}
                                                 </Badge>
                                             </div>
                                         )}
@@ -135,7 +135,7 @@ export function DepartmentManagement() {
                                             <Button
                                                 variant="outline"
                                                 size="sm"
-                                                onClick={() => handleEdit(department)}
+                                                onClick={() => handleEdit(team)}
                                                 className="flex-1"
                                             >
                                                 <Edit className="mr-1 h-3 w-3" />
@@ -144,15 +144,15 @@ export function DepartmentManagement() {
                                             <Button
                                                 variant="outline"
                                                 size="sm"
-                                                disabled={!canDelete(department)}
-                                                onClick={() => setDeleteDialog({ open: true, department })}
+                                                disabled={!canDelete(team)}
+                                                onClick={() => setDeleteDialog({ open: true, team })}
                                                 className="text-red-600 hover:text-red-700 hover:bg-red-50"
                                             >
                                                 <Trash2 className="h-3 w-3" />
                                             </Button>
                                         </div>
 
-                                        {!canDelete(department) && (
+                                        {!canDelete(team) && (
                                             <p className="text-xs text-amber-600">
                                                 Cannot delete: Has active employees
                                             </p>
@@ -164,17 +164,17 @@ export function DepartmentManagement() {
                     ) : (
                         <div className="text-center py-12">
                             <Building2 className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                            <p className="text-sm text-gray-500">No departments yet. Create your first department!</p>
+                            <p className="text-sm text-gray-500">No teams yet. Create your first team!</p>
                             <Button onClick={handleAdd} className="mt-4">
                                 <Plus className="mr-2 h-4 w-4" />
-                                Add Department
+                                Add Team
                             </Button>
                         </div>
                     )}
                 </CardContent>
             </Card>
 
-            <DepartmentForm open={formOpen} onOpenChange={setFormOpen} department={editingDepartment} />
+            <TeamForm open={formOpen} onOpenChange={setFormOpen} team={editingTeam} />
 
             <AlertDialog
                 open={deleteDialog.open}
@@ -182,9 +182,9 @@ export function DepartmentManagement() {
             >
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Delete Department</AlertDialogTitle>
+                        <AlertDialogTitle>Delete Team</AlertDialogTitle>
                         <AlertDialogDescription>
-                            Are you sure you want to delete <strong>{deleteDialog.department?.department_name}</strong>?
+                            Are you sure you want to delete team <strong>{deleteDialog.team?.team_name}</strong>?
                             This action cannot be undone.
                         </AlertDialogDescription>
                     </AlertDialogHeader>

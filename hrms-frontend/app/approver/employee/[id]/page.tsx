@@ -63,7 +63,7 @@ export default function EmployeeDetailPage() {
                                 Back to Team
                             </Button>
                             <div className="flex items-center gap-4">
-                                <div className="w-16 h-16 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg">
+                                <div className="w-16 h-16 rounded-full bg-blue-600 flex items-center justify-center shadow-lg">
                                     <span className="text-white font-bold text-xl">
                                         {getInitials(employee?.name)}
                                     </span>
@@ -74,17 +74,17 @@ export default function EmployeeDetailPage() {
                                     </h1>
                                     <p className="text-sm text-gray-600 flex items-center gap-2">
                                         <Briefcase className="h-4 w-4" />
-                                        {employee?.job_title || 'No Job Title'} 
+                                        {employee?.job_title || 'No Job Title'}
                                         <span className="text-gray-300">•</span>
                                         <Building2 className="h-4 w-4" />
-                                        {employee?.department_name || 'No Department'}
+                                        {employee?.team_name || 'No Team'}
                                     </p>
                                 </div>
                             </div>
                         </div>
                         <div className="flex items-center gap-2">
-                            <Badge 
-                                variant={employee?.is_active ? 'default' : 'secondary'} 
+                            <Badge
+                                variant={employee?.is_active ? 'default' : 'secondary'}
                                 className={`${employee?.is_active ? 'bg-green-500 hover:bg-green-600' : 'bg-gray-400'} px-3 py-1`}
                             >
                                 {employee?.is_active ? '● Active' : '○ Inactive'}
@@ -138,7 +138,7 @@ export default function EmployeeDetailPage() {
                                 <div>
                                     <p className="text-xs text-muted-foreground uppercase tracking-wide">Joined</p>
                                     <p className="text-sm font-medium text-gray-900">
-                                        {employee?.joined_at 
+                                        {employee?.joined_at
                                             ? format(new Date(employee.joined_at), 'MMMM d, yyyy')
                                             : <span className="text-gray-400 italic">Not available</span>
                                         }

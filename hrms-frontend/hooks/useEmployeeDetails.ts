@@ -6,14 +6,14 @@ export interface EmployeeDetails {
     name: string
     email: string
     contact_no: string | null
-    department_id: number | null
+    team_id: number | null
     job_title_id: number | null
     policy_id: number | null
     policy_override_id: number | null
     joined_at: string
     left_at: string | null
     is_active: boolean
-    department_name: string | null
+    team_name: string | null
     job_title: string | null
     policy_name: string | null
 }
@@ -33,14 +33,14 @@ export function useEmployeeDetails(employeeId: number | null) {
                     name,
                     email,
                     contact_no,
-                    department_id,
+                    team_id,
                     job_title_id,
                     policy_id,
                     policy_override_id,
                     joined_at,
                     left_at,
                     is_active,
-                    Departments (department_name),
+                    Teams (team_name),
                     JobTitles (title_name),
                     Policies (policy_name)
                 `)
@@ -50,9 +50,9 @@ export function useEmployeeDetails(employeeId: number | null) {
             if (error) throw error
 
             // Transform the data - handle potential array results from Supabase
-            const dept = Array.isArray(data.Departments) 
-                ? data.Departments[0] 
-                : data.Departments
+            const team = Array.isArray(data.Teams) 
+                ? data.Teams[0] 
+                : data.Teams
             const jobTitle = Array.isArray(data.JobTitles) 
                 ? data.JobTitles[0] 
                 : data.JobTitles
@@ -62,7 +62,7 @@ export function useEmployeeDetails(employeeId: number | null) {
 
             return {
                 ...data,
-                department_name: dept?.department_name || null,
+                team_name: team?.team_name || null,
                 job_title: jobTitle?.title_name || null,
                 policy_name: policy?.policy_name || null,
             } as EmployeeDetails

@@ -71,6 +71,10 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
             case 'NO_ATTENDANCE':
                 return 'No Attendance'
             case 'EXCEPTION_DAY':
+                // Show "Worked on HOLIDAY" if employee worked on exception day
+                if (item.worked_hours > 0) {
+                    return `Worked on ${item.exception_type || 'Exception Day'}`
+                }
                 return item.exception_type || 'Exception'
             default:
                 return ''
@@ -89,6 +93,14 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
             case 'NO_ATTENDANCE':
                 return <Badge variant="outline">{label}</Badge>
             case 'EXCEPTION_DAY':
+                // Blue badge for worked on exception day (compensatory hours)
+                if (item.worked_hours > 0) {
+                    return (
+                        <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100">
+                            {label}
+                        </Badge>
+                    )
+                }
                 return (
                     <Badge variant="secondary">
                         {label}
@@ -231,14 +243,14 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
                                             </div>
                                         </TableCell>
                                         <TableCell>
-                                            {day.status === 'LEAVE' || day.status === 'EXCEPTION_DAY' || day.status === 'NO_ATTENDANCE' ? (
+                                            {(day.status === 'LEAVE' || day.status === 'NO_ATTENDANCE' || (day.status === 'EXCEPTION_DAY' && !day.first_check_in)) ? (
                                                 <span className="text-muted-foreground">-</span>
                                             ) : (
                                                 <span>{displayIn}</span>
                                             )}
                                         </TableCell>
                                         <TableCell>
-                                            {day.status === 'LEAVE' || day.status === 'EXCEPTION_DAY' || day.status === 'NO_ATTENDANCE' ? (
+                                            {(day.status === 'LEAVE' || day.status === 'NO_ATTENDANCE' || (day.status === 'EXCEPTION_DAY' && !day.first_check_in)) ? (
                                                 <span className="text-muted-foreground">-</span>
                                             ) : (
                                                 <div className="flex items-center gap-1">
@@ -255,8 +267,8 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
                                             )}
                                         </TableCell>
                                         <TableCell className="text-right">
-                                            <span className={`font-medium ${day.status === 'VIOLATION' ? 'text-red-600' : ''}`}>
-                                                {day.status === 'LEAVE' || day.status === 'EXCEPTION_DAY' ? '-' : formatHours(day.worked_hours)}
+                                            <span className={`font-medium ${day.status === 'VIOLATION' ? 'text-red-600' : day.status === 'EXCEPTION_DAY' && day.worked_hours > 0 ? 'text-blue-600' : ''}`}>
+                                                {day.status === 'LEAVE' || (day.status === 'EXCEPTION_DAY' && day.worked_hours === 0) ? '-' : formatHours(day.worked_hours)}
                                             </span>
                                         </TableCell>
                                         <TableCell className="text-right text-muted-foreground">
@@ -264,16 +276,24 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
                                         </TableCell>
                                         <TableCell>
                                             {day.status === 'LEAVE' ? (
-                                                <span className="text-muted-foreground">Leave</span>
+                                                <Badge variant="secondary">Leave</Badge>
                                             ) : day.status === 'EXCEPTION_DAY' ? (
-                                                <span className="text-muted-foreground">{day.exception_type || 'Holiday'}</span>
+                                                day.worked_hours > 0 ? (
+                                                    <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100">
+                                                        Worked on {day.exception_type || 'Holiday'}
+                                                    </Badge>
+                                                ) : (
+                                                    <Badge variant="secondary">{day.exception_type || 'Holiday'}</Badge>
+                                                )
                                             ) : day.status === 'VIOLATION' ? (
                                                 <Badge variant="destructive" className="text-xs">
-                                                    {day.violation_hours ? `-${formatHours(day.violation_hours)}` : 'Violation'}
+                                                    -{formatHours(day.violation_hours)}
                                                 </Badge>
-                                            ) : day.notes && day.notes.trim().toLowerCase() !== statusLabel.toLowerCase() ? (
-                                                <span className="text-xs text-muted-foreground">{day.notes}</span>
-                                            ) : null}
+                                            ) : day.status === 'NO_ATTENDANCE' ? (
+                                                <Badge variant="outline">No Attendance</Badge>
+                                            ) : (
+                                                <Badge className="bg-green-100 text-green-700 hover:bg-green-100">OK</Badge>
+                                            )}
                                         </TableCell>
                                     </TableRow>
                                     {/* Expanded sessions row */}

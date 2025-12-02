@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useJobTitleManagement, JobTitle } from '@/hooks/useJobTitleManagement'
 import {
     Dialog,
@@ -37,27 +37,27 @@ export function JobTitleManagement() {
         jobTitle: JobTitle | null
     }>({ open: false, jobTitle: null })
 
-    const [formData, setFormData] = useState({
-        title_name: '',
-        title_code: '',
-        level: '',
-    })
-
-    useEffect(() => {
+    const initialFormData = useMemo(() => {
         if (editingJobTitle) {
-            setFormData({
+            return {
                 title_name: editingJobTitle.title_name,
                 title_code: editingJobTitle.title_code,
                 level: editingJobTitle.level?.toString() || '',
-            })
-        } else {
-            setFormData({
-                title_name: '',
-                title_code: '',
-                level: '',
-            })
+            }
         }
-    }, [editingJobTitle, formOpen])
+        return {
+            title_name: '',
+            title_code: '',
+            level: '',
+        }
+    }, [editingJobTitle])
+
+    const [formData, setFormData] = useState(initialFormData)
+
+    // Reset form when dialog opens/closes or editing job title changes
+    useEffect(() => {
+        setFormData(initialFormData)
+    }, [initialFormData, formOpen])
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
@@ -162,7 +162,7 @@ export function JobTitleManagement() {
                                         <CardHeader className="pb-3">
                                             <div className="flex items-start justify-between">
                                                 <div className="flex items-center gap-2">
-                                                    <Briefcase className="h-5 w-5 text-purple-600" />
+                                                    <Briefcase className="h-5 w-5 text-blue-600" />
                                                     <CardTitle className="text-base">{jobTitle.title_name}</CardTitle>
                                                 </div>
                                             </div>

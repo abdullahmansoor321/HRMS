@@ -33,10 +33,10 @@ export function OrgSummaryCards() {
             color: 'bg-blue-50 text-blue-600',
         },
         {
-            title: 'Total Departments',
-            value: summary.total_departments,
+            title: 'Total Teams',
+            value: summary.total_teams,
             icon: '🏢',
-            color: 'bg-purple-50 text-purple-600',
+            color: 'bg-teal-50 text-teal-600',
         },
         {
             title: 'Present Today',
@@ -72,7 +72,7 @@ export function OrgSummaryCards() {
             title: 'Avg Worked Hours',
             value: `${summary.avg_worked_hours.toFixed(1)}h`,
             icon: '📊',
-            color: 'bg-indigo-50 text-indigo-600',
+            color: 'bg-blue-50 text-blue-600',
         },
     ]
 

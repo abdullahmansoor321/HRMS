@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { usePolicyManagement } from '@/hooks/usePolicyManagement'
 import {
     Dialog,
@@ -25,33 +25,31 @@ interface PolicyFormProps {
 export function PolicyForm({ open, onOpenChange, policy }: PolicyFormProps) {
     const { createPolicy, updatePolicy } = usePolicyManagement()
 
-    const [formData, setFormData] = useState({
-        policy_name: '',
-        base_required_hours: '8',
-        core_hours_start: '',
-        core_hours_end: '',
-        is_global_default: false,
-    })
-
-    useEffect(() => {
+    const initialFormData = useMemo(() => {
         if (policy) {
-            setFormData({
+            return {
                 policy_name: policy.policy_name,
                 base_required_hours: policy.base_required_hours.toString(),
                 core_hours_start: policy.core_hours_start || '',
                 core_hours_end: policy.core_hours_end || '',
                 is_global_default: policy.is_global_default,
-            })
-        } else {
-            setFormData({
-                policy_name: '',
-                base_required_hours: '8',
-                core_hours_start: '',
-                core_hours_end: '',
-                is_global_default: false,
-            })
+            }
         }
-    }, [policy, open])
+        return {
+            policy_name: '',
+            base_required_hours: '8',
+            core_hours_start: '',
+            core_hours_end: '',
+            is_global_default: false,
+        }
+    }, [policy])
+
+    const [formData, setFormData] = useState(initialFormData)
+
+    // Reset form when dialog opens/closes or policy changes
+    useEffect(() => {
+        setFormData(initialFormData)
+    }, [initialFormData, open])
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()

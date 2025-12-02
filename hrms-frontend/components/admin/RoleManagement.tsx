@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useRoles, Role } from '@/hooks/useRoles'
 import {
     Dialog,
@@ -38,24 +38,25 @@ export function RoleManagement() {
         role: null,
     })
 
-    const [formData, setFormData] = useState({
-        role_name: '',
-        description: '',
-    })
-
-    useEffect(() => {
+    const initialFormData = useMemo(() => {
         if (editingRole) {
-            setFormData({
+            return {
                 role_name: editingRole.role_name,
                 description: editingRole.description || '',
-            })
-        } else {
-            setFormData({
-                role_name: '',
-                description: '',
-            })
+            }
         }
-    }, [editingRole, formOpen])
+        return {
+            role_name: '',
+            description: '',
+        }
+    }, [editingRole])
+
+    const [formData, setFormData] = useState(initialFormData)
+
+    // Reset form when dialog opens/closes or editing role changes
+    useEffect(() => {
+        setFormData(initialFormData)
+    }, [initialFormData, formOpen])
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
@@ -168,7 +169,7 @@ export function RoleManagement() {
                                     <CardHeader className="pb-3">
                                         <div className="flex items-start justify-between gap-2">
                                             <div className="flex items-center gap-2 min-w-0">
-                                                <Shield className="h-4 w-4 md:h-5 md:w-5 text-indigo-600 flex-shrink-0" />
+                                                <Shield className="h-4 w-4 md:h-5 md:w-5 text-blue-600 flex-shrink-0" />
                                                 <CardTitle className="text-sm md:text-base truncate">{role.role_name}</CardTitle>
                                             </div>
                                             <Badge variant="outline" className={`${getRoleColor(role.role_name)} text-[10px] md:text-xs whitespace-nowrap flex-shrink-0`}>

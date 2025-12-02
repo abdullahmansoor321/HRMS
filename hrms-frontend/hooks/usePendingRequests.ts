@@ -17,8 +17,8 @@ export interface PendingRequest {
     Employees: {
         name: string
         email: string
-        Departments: {
-            department_name: string
+        Teams: {
+            team_name: string
         } | null
     }
 }
@@ -37,7 +37,7 @@ export function usePendingRequests() {
                     Employees (
                         name,
                         email,
-                        Departments (department_name)
+                        Teams (team_name)
                     )
                 `)
                 .eq('status', 'PENDING')

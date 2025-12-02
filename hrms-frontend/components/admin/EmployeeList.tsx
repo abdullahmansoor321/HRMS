@@ -51,7 +51,7 @@ export function EmployeeList() {
         (emp) =>
             emp.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
             emp.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            emp.Departments?.department_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            emp.Teams?.team_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
             emp.JobTitles?.title_name.toLowerCase().includes(searchTerm.toLowerCase())
     )
 
@@ -132,7 +132,7 @@ export function EmployeeList() {
                                             <th className="text-left py-2 md:py-3 px-2 md:px-4 font-medium text-gray-700 whitespace-nowrap">Name</th>
                                             <th className="text-left py-2 md:py-3 px-2 md:px-4 font-medium text-gray-700 whitespace-nowrap hidden sm:table-cell">Email</th>
                                             <th className="text-left py-2 md:py-3 px-2 md:px-4 font-medium text-gray-700 whitespace-nowrap">Job Title</th>
-                                            <th className="text-left py-2 md:py-3 px-2 md:px-4 font-medium text-gray-700 whitespace-nowrap hidden md:table-cell">Department</th>
+                                            <th className="text-left py-2 md:py-3 px-2 md:px-4 font-medium text-gray-700 whitespace-nowrap hidden md:table-cell">Team</th>
                                             <th className="text-center py-2 md:py-3 px-2 md:px-4 font-medium text-gray-700 whitespace-nowrap hidden lg:table-cell">Status</th>
                                             <th className="text-right py-2 md:py-3 px-2 md:px-4 font-medium text-gray-700 whitespace-nowrap">Actions</th>
                                         </tr>
@@ -146,7 +146,7 @@ export function EmployeeList() {
                                                 <td className="py-2 md:py-3 px-2 md:px-4">
                                                     <div className="font-medium text-gray-900">{employee.name}</div>
                                                     <div className="text-[10px] text-gray-500 sm:hidden">{employee.email}</div>
-                                                    <div className="text-[10px] text-gray-500 md:hidden">{employee.Departments?.department_name || '-'}</div>
+                                                    <div className="text-[10px] text-gray-500 md:hidden">{employee.Teams?.team_name || '-'}</div>
                                                 </td>
                                                 <td className="py-2 md:py-3 px-2 md:px-4 text-gray-600 hidden sm:table-cell">{employee.email}</td>
                                                 <td className="py-2 md:py-3 px-2 md:px-4">
@@ -157,7 +157,7 @@ export function EmployeeList() {
                                                     )}
                                                 </td>
                                                 <td className="py-2 md:py-3 px-2 md:px-4 text-gray-600 hidden md:table-cell">
-                                                    {employee.Departments?.department_name || '-'}
+                                                    {employee.Teams?.team_name || '-'}
                                                 </td>
                                                 <td className="py-2 md:py-3 px-2 md:px-4 text-center hidden lg:table-cell">
                                                     {employee.is_active ? (

@@ -1,7 +1,7 @@
 import { createClient } from '@/lib/supabase/client'
 import { useQuery } from '@tanstack/react-query'
 import { startOfDay, endOfDay, format } from 'date-fns'
-import { OrganizationSummary } from '@/types/api'
+import { OrganizationSummary, AttendanceEvent } from '@/types/api'
 
 export function useOrgSummary(date?: string) {
     const supabase = createClient()
@@ -19,12 +19,12 @@ export function useOrgSummary(date?: string) {
 
             if (empError) throw empError
 
-            // 2. Fetch total departments count
-            const { count: totalDepartments, error: deptError } = await supabase
-                .from('Departments')
+            // 2. Fetch total teams count
+            const { count: totalTeams, error: teamError } = await supabase
+                .from('Teams')
                 .select('*', { count: 'exact', head: true })
 
-            if (deptError) throw deptError
+            if (teamError) throw teamError
 
             // 3. Fetch today's attendance events
             const start = startOfDay(targetDate).toISOString()
@@ -32,7 +32,7 @@ export function useOrgSummary(date?: string) {
 
             const { data: events, error: eventsError } = await supabase
                 .from('AttendanceEvents')
-                .select('employee_id, event_type, event_timestamp')
+                .select('event_id, employee_id, event_type, event_timestamp')
                 .gte('event_timestamp', start)
                 .lte('event_timestamp', end)
 
@@ -50,7 +50,7 @@ export function useOrgSummary(date?: string) {
 
             // Calculate worked hours (simplified approximation for summary)
             // Group events by employee
-            const employeeEvents = new Map<number, any[]>()
+            const employeeEvents = new Map<number, AttendanceEvent[]>()
             events?.forEach(e => {
                 if (!employeeEvents.has(e.employee_id)) {
                     employeeEvents.set(e.employee_id, [])
@@ -93,7 +93,7 @@ export function useOrgSummary(date?: string) {
 
             return {
                 total_employees: totalEmployees || 0,
-                total_departments: totalDepartments || 0,
+                total_teams: totalTeams || 0,
                 present_today: presentToday,
                 absent_today: absentToday,
                 late_arrivals: 0, // Requires policy check per employee

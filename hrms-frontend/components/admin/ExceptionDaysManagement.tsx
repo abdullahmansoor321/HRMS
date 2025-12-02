@@ -113,7 +113,7 @@ export function ExceptionDaysManagement() {
         )
     }
 
-    const groupedDays = exceptionDays ? groupByMonth(exceptionDays) : new Map()
+    const groupedDays: Map<string, ExceptionDay[]> = exceptionDays ? groupByMonth(exceptionDays) : new Map()
 
     return (
         <>
@@ -125,6 +125,9 @@ export function ExceptionDaysManagement() {
                             <CardDescription>
                                 Manage holidays, weekends, and other non-working days ({exceptionDays?.length || 0} total)
                             </CardDescription>
+                            <p className="text-xs text-blue-600 mt-1">
+                                ℹ️ Note: Saturday and Sunday are automatically treated as weekends by the system.
+                            </p>
                         </div>
                         <Button onClick={handleAdd}>
                             <Plus className="mr-2 h-4 w-4" />

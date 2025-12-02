@@ -5,7 +5,7 @@ export type Employee = Database['public']['Tables']['Employees']['Row']
 export type AttendanceEvent = Database['public']['Tables']['AttendanceEvents']['Row']
 export type MissingEntryRequest = Database['public']['Tables']['MissingEntryRequests']['Row']
 export type AttendancePolicy = Database['public']['Tables']['AttendancePolicies']['Row']
-export type Department = Database['public']['Tables']['Departments']['Row']
+export type Team = Database['public']['Tables']['Teams']['Row']
 export type JobTitle = Database['public']['Tables']['JobTitles']['Row']
 export type Role = Database['public']['Tables']['Roles']['Row']
 
@@ -14,7 +14,7 @@ export type Role = Database['public']['Tables']['Roles']['Row']
 export interface AuthMeResponse extends Employee {
     roles: string[]
     JobTitles: JobTitle | null
-    Departments: Department | null
+    Teams: Team | null
 }
 
 export interface DailySummaryResponse {
@@ -49,7 +49,7 @@ export interface AggregateSummaryResponse {
 
 export interface OrganizationSummary {
     total_employees: number
-    total_departments: number
+    total_teams: number
     present_today: number
     absent_today: number
     late_arrivals: number
@@ -58,9 +58,9 @@ export interface OrganizationSummary {
     avg_worked_hours: number
 }
 
-export interface DepartmentSummary {
-    department_id: number
-    department_name: string
+export interface TeamSummary {
+    team_id: number
+    team_name: string
     total_employees: number
     present_today: number
     absent_today: number
@@ -84,13 +84,9 @@ export interface PendingRequest extends MissingEntryRequest {
 }
 
 // Form types
-export interface CheckInRequest {
-    // No body needed - uses auth context
-}
-
-export interface CheckOutRequest {
-    // No body needed - uses auth context
-}
+// Empty request types - no body needed, uses auth context
+export type CheckInRequest = Record<string, never>
+export type CheckOutRequest = Record<string, never>
 
 export interface DailySummaryRequest {
     date: string // YYYY-MM-DD

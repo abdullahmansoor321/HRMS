@@ -6,7 +6,7 @@ export interface EmployeeSummary {
     employee_id: number
     name: string
     email: string
-    department_name: string
+    team_name: string
     job_title: string
     total_worked_hours: number
     total_required_hours: number
@@ -21,14 +21,14 @@ interface EmployeeRow {
     employee_id: number
     name: string | null
     email: string | null
-    Departments: { department_name: string }[] | { department_name: string } | null
+    Teams: { team_name: string }[] | { team_name: string } | null
     JobTitles: { title_name: string }[] | { title_name: string } | null
 }
 
-function getDepartmentName(dept: EmployeeRow['Departments']): string {
-    if (!dept) return ''
-    if (Array.isArray(dept)) return dept[0]?.department_name || ''
-    return dept.department_name || ''
+function getTeamName(team: EmployeeRow['Teams']): string {
+    if (!team) return ''
+    if (Array.isArray(team)) return team[0]?.team_name || ''
+    return team.team_name || ''
 }
 
 function getJobTitle(job: EmployeeRow['JobTitles']): string {
@@ -39,11 +39,11 @@ function getJobTitle(job: EmployeeRow['JobTitles']): string {
 
 export function useAllEmployeesSummary(startDate?: Date, endDate?: Date) {
     const supabase = createClient()
-    
+
     // Default to last 30 days if not specified
     const defaultEndDate = new Date()
     const defaultStartDate = subDays(defaultEndDate, 30)
-    
+
     const start = startDate ? format(startDate, 'yyyy-MM-dd') : format(defaultStartDate, 'yyyy-MM-dd')
     const end = endDate ? format(endDate, 'yyyy-MM-dd') : format(defaultEndDate, 'yyyy-MM-dd')
 
@@ -52,10 +52,10 @@ export function useAllEmployeesSummary(startDate?: Date, endDate?: Date) {
         queryFn: async () => {
             // Get session first to ensure we're authenticated
             const { data: { session } } = await supabase.auth.getSession()
-            
+
             if (!session) {
-                console.warn('No session found for all-employees-summary query')
-                return { summaries: [], departments: [] }
+                // No session - return empty data
+                return { summaries: [], teams: [] }
             }
 
             // 1. Fetch all active employees (admin should see all via RLS)
@@ -65,7 +65,7 @@ export function useAllEmployeesSummary(startDate?: Date, endDate?: Date) {
                     employee_id,
                     name,
                     email,
-                    Departments (department_name),
+                    Teams (team_name),
                     JobTitles (title_name)
                 `)
                 .eq('is_active', true)
@@ -75,15 +75,15 @@ export function useAllEmployeesSummary(startDate?: Date, endDate?: Date) {
                 console.error('Error fetching employees:', empError)
                 throw empError
             }
-            
-            console.log('Fetched employees for org summary:', employees?.length || 0)
+
+            // Fetched employees successfully
 
             function createDefaultSummary(employee: EmployeeRow): EmployeeSummary {
                 return {
                     employee_id: employee.employee_id,
                     name: employee.name || '',
                     email: employee.email || '',
-                    department_name: getDepartmentName(employee.Departments),
+                    team_name: getTeamName(employee.Teams),
                     job_title: getJobTitle(employee.JobTitles),
                     total_worked_hours: 0,
                     total_required_hours: 0,
@@ -120,7 +120,7 @@ export function useAllEmployeesSummary(startDate?: Date, endDate?: Date) {
                     }
 
                     const data = await response.json()
-                    
+
                     // Count leave days and exception days
                     const leaveDays = data.days?.filter(
                         (d: { status: string }) => d.status === 'LEAVE'
@@ -134,7 +134,7 @@ export function useAllEmployeesSummary(startDate?: Date, endDate?: Date) {
                         employee_id: employee.employee_id,
                         name: employee.name || '',
                         email: employee.email || '',
-                        department_name: getDepartmentName(employee.Departments),
+                        team_name: getTeamName(employee.Teams),
                         job_title: getJobTitle(employee.JobTitles),
                         total_worked_hours: data.total_worked_hours || 0,
                         total_required_hours: data.total_required_hours || 0,
@@ -151,17 +151,17 @@ export function useAllEmployeesSummary(startDate?: Date, endDate?: Date) {
             })
 
             const summaries = await Promise.all(summaryPromises)
-            
-            // Extract unique departments for filtering
-            const departments = [...new Set(summaries.map(s => s.department_name).filter(Boolean))]
 
-            return { summaries, departments }
+            // Extract unique teams for filtering
+            const teams = [...new Set(summaries.map(s => s.team_name).filter(Boolean))]
+
+            return { summaries, teams }
         },
     })
 
     return {
         summaries: data?.summaries || [],
-        departments: data?.departments || [],
+        teams: data?.teams || [],
         isLoading,
         error,
         refetch,

@@ -1,7 +1,7 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { useDepartments } from '@/hooks/useDepartments'
+import { useState, useEffect, useMemo } from 'react'
+import { useTeams } from '@/hooks/useTeams'
 import { usePolicies } from '@/hooks/usePolicies'
 import {
     Dialog,
@@ -21,78 +21,79 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select'
-import { DepartmentWithStats } from '@/hooks/useDepartments'
+import { TeamWithStats } from '@/hooks/useTeams'
 
-interface DepartmentFormProps {
+interface TeamFormProps {
     open: boolean
     onOpenChange: (open: boolean) => void
-    department?: DepartmentWithStats | null
+    team?: TeamWithStats | null
 }
 
-export function DepartmentForm({ open, onOpenChange, department }: DepartmentFormProps) {
-    const { createDepartment, updateDepartment } = useDepartments()
+export function TeamForm({ open, onOpenChange, team }: TeamFormProps) {
+    const { createTeam, updateTeam } = useTeams()
     const { policies } = usePolicies()
 
-    const [formData, setFormData] = useState({
-        department_name: '',
-        default_policy_id: '',
-    })
-
-    useEffect(() => {
-        if (department) {
-            setFormData({
-                department_name: department.department_name,
-                default_policy_id: department.default_policy_id?.toString() || '',
-            })
-        } else {
-            setFormData({
-                department_name: '',
-                default_policy_id: '',
-            })
+    const initialFormData = useMemo(() => {
+        if (team) {
+            return {
+                team_name: team.team_name,
+                default_policy_id: team.default_policy_id?.toString() || '',
+            }
         }
-    }, [department, open])
+        return {
+            team_name: '',
+            default_policy_id: '',
+        }
+    }, [team])
+
+    const [formData, setFormData] = useState(initialFormData)
+
+    // Reset form when dialog opens/closes or team changes
+    useEffect(() => {
+        setFormData(initialFormData)
+    }, [initialFormData, open])
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
 
         const payload = {
-            department_name: formData.department_name,
+            team_name: formData.team_name,
             default_policy_id: formData.default_policy_id ? parseInt(formData.default_policy_id) : null,
         }
 
-        if (department) {
-            await updateDepartment.mutateAsync({
-                department_id: department.department_id,
+        if (team) {
+            await updateTeam.mutateAsync({
+                team_id: team.team_id,
                 ...payload,
             })
         } else {
-            await createDepartment.mutateAsync(payload)
+            await createTeam.mutateAsync(payload)
         }
 
         onOpenChange(false)
     }
 
-    const isLoading = createDepartment.isPending || updateDepartment.isPending
+    const isLoading = createTeam.isPending || updateTeam.isPending
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="sm:max-w-[425px]">
                 <DialogHeader>
-                    <DialogTitle>{department ? 'Edit Department' : 'Add New Department'}</DialogTitle>
+                    <DialogTitle>{team ? 'Edit Team' : 'Add New Team'}</DialogTitle>
                     <DialogDescription>
-                        {department
-                            ? 'Update department information and default attendance policy.'
-                            : 'Create a new department. You can assign a default attendance policy.'}
+                        {team
+                            ? 'Update team information and default attendance policy.'
+                            : 'Create a new team. You can assign a default attendance policy.'}
                     </DialogDescription>
                 </DialogHeader>
 
                 <form onSubmit={handleSubmit} className="space-y-4">
                     <div className="space-y-2">
-                        <Label htmlFor="department_name">Department Name *</Label>
+                        <Label htmlFor="team_name">Team Name *</Label>
                         <Input
-                            id="department_name"
-                            value={formData.department_name}
-                            onChange={(e) => setFormData({ ...formData, department_name: e.target.value })}
+                            id="team_name"
+                            value={formData.team_name}
+                            onChange={(e) => setFormData({ ...formData, team_name: e.target.value })}
                             placeholder="e.g., Engineering, Sales, HR"
                             required
                         />
@@ -117,7 +118,7 @@ export function DepartmentForm({ open, onOpenChange, department }: DepartmentFor
                             </SelectContent>
                         </Select>
                         <p className="text-xs text-gray-500">
-                            Employees in this department will inherit this policy unless they have individual overrides.
+                            Employees in this team will inherit this policy unless they have individual overrides.
                             {formData.default_policy_id && (
                                 <Button
                                     type="button"
@@ -137,7 +138,7 @@ export function DepartmentForm({ open, onOpenChange, department }: DepartmentFor
                             Cancel
                         </Button>
                         <Button type="submit" disabled={isLoading}>
-                            {isLoading ? 'Saving...' : department ? 'Update Department' : 'Create Department'}
+                            {isLoading ? 'Saving...' : team ? 'Update Team' : 'Create Team'}
                         </Button>
                     </DialogFooter>
                 </form>

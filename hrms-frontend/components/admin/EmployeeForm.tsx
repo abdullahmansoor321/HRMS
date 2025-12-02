@@ -1,9 +1,9 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useEmployees } from '@/hooks/useEmployees'
 import { useJobTitles } from '@/hooks/useJobTitles'
-import { useDepartmentsData } from '@/hooks/useDepartmentsData'
+import { useTeamsData } from '@/hooks/useTeamsData'
 import { usePolicies } from '@/hooks/usePolicies'
 import {
     Dialog,
@@ -35,45 +35,40 @@ interface EmployeeFormProps {
 export function EmployeeForm({ open, onOpenChange, employee }: EmployeeFormProps) {
     const { createEmployee, updateEmployee } = useEmployees()
     const { jobTitles } = useJobTitles()
-    const { departments } = useDepartmentsData()
+    const { teams } = useTeamsData()
     const { policies } = usePolicies()
 
-    const [formData, setFormData] = useState({
-        name: '',
-        email: '',
-        job_title_id: '',
-        department_id: '',
-        joined_at: '',
-        contact_no: '',
-        policy_override_id: '',
-        is_active: true,
-    })
-
-    useEffect(() => {
+    const initialFormData = useMemo(() => {
         if (employee) {
-            setFormData({
+            return {
                 name: employee.name,
                 email: employee.email,
                 job_title_id: employee.job_title_id?.toString() || '',
-                department_id: employee.department_id?.toString() || '',
+                team_id: employee.team_id?.toString() || '',
                 joined_at: employee.joined_at || '',
-                contact_no: (employee as any).contact_no || '',
-                policy_override_id: employee.policy_override_id?.toString() || '',
+                contact_no: 'contact_no' in employee ? (employee as EmployeeWithRelations & { contact_no?: string }).contact_no || '' : '',
+                policy_override_id: employee.policy_override_id?.toString() || 'default',
                 is_active: employee.is_active,
-            })
-        } else {
-            setFormData({
-                name: '',
-                email: '',
-                job_title_id: '',
-                department_id: '',
-                joined_at: new Date().toISOString().split('T')[0],
-                contact_no: '',
-                policy_override_id: '',
-                is_active: true,
-            })
+            }
         }
-    }, [employee, open])
+        return {
+            name: '',
+            email: '',
+            job_title_id: '',
+            team_id: '',
+            joined_at: new Date().toISOString().split('T')[0],
+            contact_no: '',
+            policy_override_id: 'default',
+            is_active: true,
+        }
+    }, [employee])
+
+    const [formData, setFormData] = useState(initialFormData)
+
+    // Reset form when dialog opens/closes or employee changes
+    useEffect(() => {
+        setFormData(initialFormData)
+    }, [initialFormData, open])
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
@@ -82,10 +77,10 @@ export function EmployeeForm({ open, onOpenChange, employee }: EmployeeFormProps
             name: formData.name,
             email: formData.email,
             job_title_id: formData.job_title_id ? parseInt(formData.job_title_id) : null,
-            department_id: formData.department_id ? parseInt(formData.department_id) : null,
+            team_id: formData.team_id ? parseInt(formData.team_id) : null,
             joined_at: formData.joined_at || undefined,
             contact_no: formData.contact_no || null,
-            policy_override_id: formData.policy_override_id ? parseInt(formData.policy_override_id) : null,
+            policy_override_id: (formData.policy_override_id && formData.policy_override_id !== 'default') ? parseInt(formData.policy_override_id) : null,
             is_active: formData.is_active,
         }
 
@@ -124,7 +119,7 @@ export function EmployeeForm({ open, onOpenChange, employee }: EmployeeFormProps
                         <h3 className="text-sm font-medium text-gray-700 border-b pb-2">
                             Basic Information
                         </h3>
-                        
+
                         <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-2">
                                 <Label htmlFor="name">Full Name *</Label>
@@ -191,18 +186,18 @@ export function EmployeeForm({ open, onOpenChange, employee }: EmployeeFormProps
                             </div>
 
                             <div className="space-y-2">
-                                <Label htmlFor="department">Department</Label>
+                                <Label htmlFor="team">Team</Label>
                                 <Select
-                                    value={formData.department_id}
-                                    onValueChange={(value) => setFormData({ ...formData, department_id: value })}
+                                    value={formData.team_id}
+                                    onValueChange={(value) => setFormData({ ...formData, team_id: value })}
                                 >
                                     <SelectTrigger>
-                                        <SelectValue placeholder="Select department" />
+                                        <SelectValue placeholder="Select team" />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        {departments?.map((dept) => (
-                                            <SelectItem key={dept.department_id} value={dept.department_id.toString()}>
-                                                {dept.department_name}
+                                        {teams?.map((team) => (
+                                            <SelectItem key={team.team_id} value={team.team_id.toString()}>
+                                                {team.team_name}
                                             </SelectItem>
                                         ))}
                                     </SelectContent>
@@ -230,14 +225,14 @@ export function EmployeeForm({ open, onOpenChange, employee }: EmployeeFormProps
                         <div className="space-y-2">
                             <Label htmlFor="policy_override">Policy Override</Label>
                             <Select
-                                value={formData.policy_override_id}
+                                value={formData.policy_override_id || 'default'}
                                 onValueChange={(value) => setFormData({ ...formData, policy_override_id: value })}
                             >
                                 <SelectTrigger>
-                                    <SelectValue placeholder="Use department default policy" />
+                                    <SelectValue placeholder="Use team default policy" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="">Use Department Default</SelectItem>
+                                    <SelectItem value="default">Use Team Default</SelectItem>
                                     {activePolicies.map((policy) => (
                                         <SelectItem key={policy.policy_id} value={policy.policy_id.toString()}>
                                             {policy.policy_name} ({policy.base_required_hours}h/day)
@@ -246,7 +241,7 @@ export function EmployeeForm({ open, onOpenChange, employee }: EmployeeFormProps
                                 </SelectContent>
                             </Select>
                             <p className="text-xs text-gray-500">
-                                Override the department's default attendance policy for this employee.
+                                Override the team&apos;s default attendance policy for this employee.
                             </p>
                         </div>
 

@@ -2,7 +2,7 @@
 
 import { createClient } from '@/lib/supabase/client'
 import { AuthMeResponse } from '@/types/api'
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { User } from '@supabase/supabase-js'
 
@@ -54,6 +54,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         })
 
         return () => subscription.unsubscribe()
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [supabase, router])
 
     const fetchProfile = async (retryCount = 0) => {
@@ -67,7 +68,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             }
 
             const url = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/auth-me`
-            
+
             let response
             try {
                 response = await fetch(url, {
@@ -90,7 +91,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             }
 
             const data: AuthMeResponse = await response.json()
-            
+
             // Validate roles exist
             if (!data.roles || data.roles.length === 0) {
                 console.warn('[Auth] No roles found in profile, retrying...')
@@ -100,7 +101,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                     return  // Don't set loading to false yet
                 }
             }
-            
+
             setProfile(data)
             setIsLoading(false)
         } catch (error) {

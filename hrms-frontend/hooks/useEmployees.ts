@@ -10,7 +10,7 @@ export interface EmployeeWithRelations {
     joined_at: string | null
     left_at: string | null
     contact_no: string | null
-    department_id: number | null
+    team_id: number | null
     policy_override_id: number | null
     is_active: boolean
     created_at: string
@@ -20,8 +20,8 @@ export interface EmployeeWithRelations {
         title_code: string
         level: number | null
     } | null
-    Departments: {
-        department_name: string
+    Teams: {
+        team_name: string
     } | null
     AttendancePolicies: {
         policy_name: string
@@ -33,7 +33,7 @@ export interface CreateEmployeePayload {
     name: string
     email: string
     job_title_id: number | null
-    department_id: number | null
+    team_id: number | null
     policy_override_id?: number | null
     joined_at?: string
     contact_no?: string | null
@@ -44,7 +44,7 @@ export interface UpdateEmployeePayload {
     name?: string
     email?: string
     job_title_id?: number | null
-    department_id?: number | null
+    team_id?: number | null
     policy_override_id?: number | null
     is_active?: boolean
     contact_no?: string | null
@@ -63,7 +63,7 @@ export function useEmployees() {
                 .select(`
                     *,
                     JobTitles (title_name, title_code, level),
-                    Departments (department_name),
+                    Teams (team_name),
                     AttendancePolicies:AttendancePolicies!Employees_policy_override_id_fkey (policy_name, base_required_hours)
                 `)
                 .order('name', { ascending: true })

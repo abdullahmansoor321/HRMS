@@ -5,7 +5,7 @@ export interface TeamMember {
     employee_id: number
     name: string
     email: string
-    department_name: string
+    team_name: string
     job_title: string
 }
 

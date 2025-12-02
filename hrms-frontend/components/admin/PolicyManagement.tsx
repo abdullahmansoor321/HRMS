@@ -120,7 +120,7 @@ export function PolicyManagement() {
                                         <CardHeader className="pb-3">
                                             <div className="flex items-start justify-between">
                                                 <div className="flex items-center gap-2">
-                                                    <FileText className="h-5 w-5 text-indigo-600" />
+                                                    <FileText className="h-5 w-5 text-blue-600" />
                                                     <div>
                                                         <CardTitle className="text-lg flex items-center gap-2">
                                                             {policy.policy_name}
@@ -231,7 +231,7 @@ export function PolicyManagement() {
                         <AlertDialogTitle>Deactivate Policy</AlertDialogTitle>
                         <AlertDialogDescription>
                             Are you sure you want to deactivate <strong>{deactivateDialog.policy?.policy_name}</strong>?
-                            This policy will no longer be available for assignment to new employees or departments.
+                            This policy will no longer be available for assignment to new employees or teams.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>

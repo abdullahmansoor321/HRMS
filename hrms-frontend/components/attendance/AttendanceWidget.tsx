@@ -44,9 +44,9 @@ export function AttendanceWidget() {
             updateDuration() // Initial call
             const timer = setInterval(updateDuration, 1000)
             return () => clearInterval(timer)
-        } else {
-            setDuration('00:00:00')
         }
+        // Only reset duration when effect cleans up or dependencies change
+        return () => setDuration('00:00:00')
     }, [isCheckedIn, latestEvent])
 
     if (isLoading) {
@@ -56,7 +56,7 @@ export function AttendanceWidget() {
     return (
         <Card className="w-full shadow-md">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Today's Attendance</CardTitle>
+                <CardTitle className="text-sm font-medium">Today&apos;s Attendance</CardTitle>
                 <Badge variant={isCheckedIn ? 'default' : 'secondary'} className={isCheckedIn ? 'bg-green-500 hover:bg-green-600' : ''}>
                     {isCheckedIn ? 'Checked In' : 'Checked Out'}
                 </Badge>
@@ -86,7 +86,7 @@ export function AttendanceWidget() {
                     ) : (
                         <Button
                             size="lg"
-                            className="w-full sm:w-auto min-w-[150px] bg-indigo-600 hover:bg-indigo-700"
+                            className="w-full sm:w-auto min-w-[150px] bg-blue-600 hover:bg-blue-700"
                             onClick={() => checkIn()}
                             disabled={isCheckingIn}
                         >
