@@ -1,0 +1,26 @@
+# Documentation files to exclude
+Comprehensive*.md
+ARY*.md
+ERD*.md
+Edge*.md
+Test*.md
+*.pdf
+
+# Keep specific docs
+!DEMO_FLOW_GUIDE.md
+!README.md
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor directories
+.vscode/
+.idea/
+
+# Logs
+*.log
+
+# Temporary
+*.tmp
+temp/

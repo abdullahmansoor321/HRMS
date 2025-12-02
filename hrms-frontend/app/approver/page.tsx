@@ -427,7 +427,7 @@ function ApproverDashboardContent() {
                                                             <UserCircle className="h-5 w-5 text-gray-500" />
                                                         </div>
                                                         <div>
-                                                            <p className="font-medium text-gray-900">{request.employee_name}</p>
+                                                            <p className="font-medium text-gray-900">{request.employee?.name || request.employee_name || 'Unknown'}</p>
                                                             <p className="text-xs text-gray-500">
                                                                 {format(new Date(request.date_of_entry), 'dd MMM')} • {request.entry_type === 'CHECK_IN' ? 'Check In' : 'Check Out'}
                                                             </p>
@@ -615,7 +615,7 @@ function ApproverDashboardContent() {
                                                                     </Badge>
                                                                 )}
                                                             </TableCell>
-                                                            <TableCell className="text-right text-gray-600">{member.exception_days}</TableCell>
+                                                            <TableCell className="text-right text-gray-600">{member.leave_days}</TableCell>
                                                             <TableCell className="text-right">
                                                                 <Button
                                                                     variant="ghost"
@@ -715,7 +715,7 @@ function ApproverDashboardContent() {
                                                                     <div className="h-9 w-9 bg-gray-100 rounded-full flex items-center justify-center">
                                                                         <UserCircle className="h-5 w-5 text-gray-400" />
                                                                     </div>
-                                                                    <span className="font-medium">{request.employee_name || 'Unknown'}</span>
+                                                                    <span className="font-medium">{request.employee?.name || request.employee_name || 'Unknown'}</span>
                                                                 </div>
                                                             </TableCell>
                                                             <TableCell>
@@ -734,7 +734,7 @@ function ApproverDashboardContent() {
                                                             <TableCell>
                                                                 <div className="flex items-center gap-2">
                                                                     <Clock className="h-4 w-4 text-gray-400" />
-                                                                    <span className="font-mono">{format(new Date(request.proposed_time), 'HH:mm')}</span>
+                                                                    <span className="font-mono">{format(new Date(request.proposed_time), 'hh:mm a')}</span>
                                                                 </div>
                                                             </TableCell>
                                                             <TableCell className="max-w-[200px]">

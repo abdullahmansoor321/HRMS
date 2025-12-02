@@ -10,6 +10,7 @@ interface AuthContextType {
     user: User | null
     profile: AuthMeResponse | null
     isLoading: boolean
+    noEmployeeProfile: boolean
     isEmployee: boolean
     isApprover: boolean
     isAdmin: boolean
@@ -22,6 +23,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [user, setUser] = useState<User | null>(null)
     const [profile, setProfile] = useState<AuthMeResponse | null>(null)
     const [isLoading, setIsLoading] = useState(true)
+    const [noEmployeeProfile, setNoEmployeeProfile] = useState(false)
     const supabase = createClient()
     const router = useRouter()
 
@@ -87,8 +89,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             if (!response.ok) {
                 const errorText = await response.text()
                 console.error('[Auth] Profile fetch failed:', response.status, errorText)
+                
+                // Check if it's a 404 - user authenticated but no employee profile
+                if (response.status === 404) {
+                    setNoEmployeeProfile(true)
+                    setProfile(null)
+                    setIsLoading(false)
+                    return
+                }
+                
                 throw new Error(`Failed to fetch profile: ${response.status} - ${errorText}`)
             }
+
+            // Success - reset noEmployeeProfile flag
+            setNoEmployeeProfile(false)
 
             const data: AuthMeResponse = await response.json()
 
@@ -129,6 +143,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 user,
                 profile,
                 isLoading,
+                noEmployeeProfile,
                 isEmployee,
                 isApprover,
                 isAdmin,

@@ -29,7 +29,7 @@ export interface DailySummaryResponse {
     base_required_hours: number
     effective_required_hours: number
     violation_hours: number
-    status: 'OK' | 'VIOLATION' | 'NO_ATTENDANCE' | 'EXCEPTION_DAY' | 'LEAVE'
+    status: 'OK' | 'VIOLATION' | 'NO_ATTENDANCE' | 'EXCEPTION_DAY' | 'LEAVE' | 'WEEKEND'
     exception_type?: 'HOLIDAY' | 'WEEKEND' | 'OFF_DAY' | 'HALF_DAY' | null
     notes?: string | null
     sessions?: { check_in: string, check_out: string, hours: number }[]

@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react'
 import { format, differenceInSeconds } from 'date-fns'
 
 export function AttendanceWidget() {
-    const { isCheckedIn, checkIn, checkOut, isCheckingIn, isCheckingOut, isLoading, todayEvents, latestEvent } = useAttendance()
+    const { isCheckedIn, checkIn, checkOut, isCheckingIn, isCheckingOut, isLoading, todayEvents, latestEvent, checkInTime } = useAttendance()
     const [currentTime, setCurrentTime] = useState(new Date())
     const [duration, setDuration] = useState('00:00:00')
     const [mounted, setMounted] = useState(false)
@@ -25,12 +25,20 @@ export function AttendanceWidget() {
 
     // Update duration timer if checked in
     useEffect(() => {
-        if (isCheckedIn && latestEvent) {
-            const startTime = new Date(latestEvent.event_timestamp)
-
+        // Use checkInTime (immediate) or fall back to latestEvent timestamp
+        const startTime = checkInTime || (latestEvent?.event_type === 'CHECK_IN' ? new Date(latestEvent.event_timestamp) : null)
+        
+        if (isCheckedIn && startTime) {
             const updateDuration = () => {
                 const now = new Date()
                 const diff = differenceInSeconds(now, startTime)
+                
+                // Only show positive durations (prevent negative values)
+                if (diff < 0) {
+                    setDuration('00:00:00')
+                    return
+                }
+                
                 const hours = Math.floor(diff / 3600)
                 const minutes = Math.floor((diff % 3600) / 60)
                 const seconds = diff % 60
@@ -44,10 +52,11 @@ export function AttendanceWidget() {
             updateDuration() // Initial call
             const timer = setInterval(updateDuration, 1000)
             return () => clearInterval(timer)
+        } else {
+            // Reset duration when not checked in
+            setDuration('00:00:00')
         }
-        // Only reset duration when effect cleans up or dependencies change
-        return () => setDuration('00:00:00')
-    }, [isCheckedIn, latestEvent])
+    }, [isCheckedIn, latestEvent, checkInTime])
 
     if (isLoading) {
         return <Skeleton className="h-[200px] w-full rounded-xl" />
@@ -66,7 +75,7 @@ export function AttendanceWidget() {
                     {mounted ? format(currentTime, 'hh:mm:ss a') : '--:--:-- --'}
                 </div>
 
-                {isCheckedIn && mounted && (
+                {isCheckedIn && mounted && (checkInTime || latestEvent?.event_type === 'CHECK_IN') && (
                     <div className="text-center text-sm text-muted-foreground mb-4">
                         Duration: <span className="font-mono font-medium text-foreground">{duration}</span>
                     </div>

@@ -4,7 +4,11 @@ import { useQuery } from '@tanstack/react-query'
 export interface MissingEntryRequest {
     request_id: number
     employee_id: number
-    employee_name: string
+    employee_name?: string
+    employee?: {
+        name: string
+        email: string
+    }
     date_of_entry: string
     entry_type: 'CHECK_IN' | 'CHECK_OUT'
     proposed_time: string

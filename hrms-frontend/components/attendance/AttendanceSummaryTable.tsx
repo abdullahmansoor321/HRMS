@@ -70,6 +70,12 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
                 return 'Violation'
             case 'NO_ATTENDANCE':
                 return 'No Attendance'
+            case 'WEEKEND':
+                // Show "Weekend Work" if employee worked on weekend
+                if (item.worked_hours > 0) {
+                    return 'Weekend Work'
+                }
+                return 'Weekend'
             case 'EXCEPTION_DAY':
                 // Show "Worked on HOLIDAY" if employee worked on exception day
                 if (item.worked_hours > 0) {
@@ -92,6 +98,20 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
                 return <Badge variant="destructive">{label}</Badge>
             case 'NO_ATTENDANCE':
                 return <Badge variant="outline">{label}</Badge>
+            case 'WEEKEND':
+                // Blue badge for worked on weekend (compensatory hours)
+                if (item.worked_hours > 0) {
+                    return (
+                        <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100">
+                            {label}
+                        </Badge>
+                    )
+                }
+                return (
+                    <Badge variant="secondary">
+                        {label}
+                    </Badge>
+                )
             case 'EXCEPTION_DAY':
                 // Blue badge for worked on exception day (compensatory hours)
                 if (item.worked_hours > 0) {
@@ -229,6 +249,8 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
                                                 ? 'bg-yellow-50 hover:bg-yellow-100'
                                                 : day.status === 'EXCEPTION_DAY'
                                                 ? 'bg-blue-50 hover:bg-blue-100'
+                                                : day.status === 'WEEKEND'
+                                                ? 'bg-gray-50 hover:bg-gray-100'
                                                 : ''}
                                             ${hasMultipleSessions ? 'cursor-pointer' : ''}
                                         `}
@@ -243,14 +265,14 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
                                             </div>
                                         </TableCell>
                                         <TableCell>
-                                            {(day.status === 'LEAVE' || day.status === 'NO_ATTENDANCE' || (day.status === 'EXCEPTION_DAY' && !day.first_check_in)) ? (
+                                            {(day.status === 'LEAVE' || day.status === 'NO_ATTENDANCE' || (day.status === 'WEEKEND' && !day.first_check_in) || (day.status === 'EXCEPTION_DAY' && !day.first_check_in)) ? (
                                                 <span className="text-muted-foreground">-</span>
                                             ) : (
                                                 <span>{displayIn}</span>
                                             )}
                                         </TableCell>
                                         <TableCell>
-                                            {(day.status === 'LEAVE' || day.status === 'NO_ATTENDANCE' || (day.status === 'EXCEPTION_DAY' && !day.first_check_in)) ? (
+                                            {(day.status === 'LEAVE' || day.status === 'NO_ATTENDANCE' || (day.status === 'WEEKEND' && !day.first_check_in) || (day.status === 'EXCEPTION_DAY' && !day.first_check_in)) ? (
                                                 <span className="text-muted-foreground">-</span>
                                             ) : (
                                                 <div className="flex items-center gap-1">
@@ -267,16 +289,24 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
                                             )}
                                         </TableCell>
                                         <TableCell className="text-right">
-                                            <span className={`font-medium ${day.status === 'VIOLATION' ? 'text-red-600' : day.status === 'EXCEPTION_DAY' && day.worked_hours > 0 ? 'text-blue-600' : ''}`}>
-                                                {day.status === 'LEAVE' || (day.status === 'EXCEPTION_DAY' && day.worked_hours === 0) ? '-' : formatHours(day.worked_hours)}
+                                            <span className={`font-medium ${day.status === 'VIOLATION' ? 'text-red-600' : (day.status === 'WEEKEND' || day.status === 'EXCEPTION_DAY') && day.worked_hours > 0 ? 'text-blue-600' : ''}`}>
+                                                {day.status === 'LEAVE' || (day.status === 'WEEKEND' && day.worked_hours === 0) || (day.status === 'EXCEPTION_DAY' && day.worked_hours === 0) ? '-' : formatHours(day.worked_hours)}
                                             </span>
                                         </TableCell>
                                         <TableCell className="text-right text-muted-foreground">
-                                            {day.status === 'LEAVE' || day.status === 'EXCEPTION_DAY' ? '-' : formatHours(day.effective_required_hours)}
+                                            {day.status === 'LEAVE' || day.status === 'WEEKEND' || day.status === 'EXCEPTION_DAY' ? '-' : formatHours(day.effective_required_hours)}
                                         </TableCell>
                                         <TableCell>
                                             {day.status === 'LEAVE' ? (
                                                 <Badge variant="secondary">Leave</Badge>
+                                            ) : day.status === 'WEEKEND' ? (
+                                                day.worked_hours > 0 ? (
+                                                    <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100">
+                                                        Weekend Work
+                                                    </Badge>
+                                                ) : (
+                                                    <Badge variant="secondary">Weekend</Badge>
+                                                )
                                             ) : day.status === 'EXCEPTION_DAY' ? (
                                                 day.worked_hours > 0 ? (
                                                     <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100">

@@ -3,12 +3,16 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { format } from 'date-fns'
 import { toast } from 'sonner'
 import { useAuth } from '@/contexts/AuthContext'
+import { useState } from 'react'
 
 export function useAttendance() {
     const supabase = createClient()
     const queryClient = useQueryClient()
     const { profile } = useAuth()
     const today = format(new Date(), 'yyyy-MM-dd')
+    
+    // Track the check-in time immediately after checking in
+    const [checkInTime, setCheckInTime] = useState<Date | null>(null)
 
     // Fetch today's events for the list/log
     const { data: todayEvents, isLoading: isLoadingToday } = useQuery({
@@ -30,9 +34,10 @@ export function useAttendance() {
         enabled: !!profile?.employee_id,
     })
 
-    // Fetch the very last event to determine current status (Check In/Out)
+    // Fetch TODAY's last event to determine current status (Check In/Out)
+    // Only today's events matter for determining if currently checked in
     const { data: latestEvent, isLoading: isLoadingLatest } = useQuery({
-        queryKey: ['attendance', 'latest', profile?.employee_id],
+        queryKey: ['attendance', 'latest', today, profile?.employee_id],
         queryFn: async () => {
             if (!profile?.employee_id) return null
 
@@ -40,6 +45,8 @@ export function useAttendance() {
                 .from('AttendanceEvents')
                 .select('*')
                 .eq('employee_id', profile.employee_id)
+                .gte('event_timestamp', `${today}T00:00:00`)
+                .lt('event_timestamp', `${today}T23:59:59`)
                 .order('event_timestamp', { ascending: false })
                 .limit(1)
                 .maybeSingle()
@@ -71,6 +78,8 @@ export function useAttendance() {
             return response.json()
         },
         onSuccess: (data) => {
+            // Set check-in time immediately for instant timer start
+            setCheckInTime(new Date())
             toast.success('Checked in successfully', {
                 description: 'Your attendance has been recorded'
             })
@@ -104,6 +113,8 @@ export function useAttendance() {
             return response.json()
         },
         onSuccess: (data) => {
+            // Clear check-in time when checking out
+            setCheckInTime(null)
             toast.success('Checked out successfully', {
                 description: 'Your attendance has been recorded'
             })
@@ -122,6 +133,7 @@ export function useAttendance() {
     return {
         todayEvents,
         latestEvent,
+        checkInTime,
         isLoading: isLoadingToday || isLoadingLatest,
         isCheckedIn,
         checkIn: checkInMutation.mutate,

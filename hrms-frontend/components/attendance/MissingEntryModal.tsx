@@ -46,7 +46,9 @@ export function MissingEntryModal() {
             return
         }
 
-        const proposedTime = selectedDate.toISOString()
+        // Format as local timestamp string (YYYY-MM-DD HH:MM:SS)
+        // Don't use toISOString() as that converts to UTC
+        const proposedTime = `${date} ${time}:00`
 
         submitRequest(
             {

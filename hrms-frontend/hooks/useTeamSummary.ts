@@ -14,6 +14,7 @@ export interface TeamMemberSummary {
     total_violation_hours: number
     total_compensatory_hours: number
     net_violation_hours: number
+    leave_days: number
     exception_days: number
 }
 
@@ -67,11 +68,17 @@ export function useTeamSummary(startDate?: Date, endDate?: Date) {
                             total_violation_hours: 0,
                             total_compensatory_hours: 0,
                             net_violation_hours: 0,
+                            leave_days: 0,
                             exception_days: 0,
                         } as TeamMemberSummary
                     }
 
                     const data = await response.json()
+                    
+                    // Count leave days (status LEAVE)
+                    const leaveDays = data.days?.filter(
+                        (d: { status: string }) => d.status === 'LEAVE'
+                    ).length || 0
                     
                     // Count exception days
                     const exceptionDays = data.days?.filter(
@@ -89,6 +96,7 @@ export function useTeamSummary(startDate?: Date, endDate?: Date) {
                         total_violation_hours: data.total_violation_hours || 0,
                         total_compensatory_hours: data.total_compensatory_hours || 0,
                         net_violation_hours: data.net_violation_hours || 0,
+                        leave_days: leaveDays,
                         exception_days: exceptionDays,
                     } as TeamMemberSummary
                 } catch (err) {
@@ -104,6 +112,7 @@ export function useTeamSummary(startDate?: Date, endDate?: Date) {
                         total_violation_hours: 0,
                         total_compensatory_hours: 0,
                         net_violation_hours: 0,
+                        leave_days: 0,
                         exception_days: 0,
                     } as TeamMemberSummary
                 }

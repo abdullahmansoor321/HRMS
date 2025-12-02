@@ -36,19 +36,26 @@ export function DailySummaryCard({ summary: propSummary, isLoading: propIsLoadin
                         variant={
                             summary.status === 'VIOLATION' ? 'destructive' :
                                 summary.status === 'OK' ? 'default' :
-                                    summary.status === 'EXCEPTION_DAY' && summary.worked_hours > 0 ? 'default' :
-                                        'outline'
+                                    summary.status === 'WEEKEND' && summary.worked_hours > 0 ? 'default' :
+                                        summary.status === 'EXCEPTION_DAY' && summary.worked_hours > 0 ? 'default' :
+                                            'outline'
                         }
                         className={
                             summary.status === 'OK' ? 'bg-green-500 hover:bg-green-600' :
-                                summary.status === 'EXCEPTION_DAY' && summary.worked_hours > 0 ? 'bg-blue-500 hover:bg-blue-600' : ''
+                                summary.status === 'WEEKEND' && summary.worked_hours > 0 ? 'bg-blue-500 hover:bg-blue-600' :
+                                    summary.status === 'WEEKEND' ? 'bg-gray-100 text-gray-600' :
+                                        summary.status === 'EXCEPTION_DAY' && summary.worked_hours > 0 ? 'bg-blue-500 hover:bg-blue-600' : ''
                         }
                     >
-                        {summary.status === 'EXCEPTION_DAY' 
+                        {summary.status === 'WEEKEND'
                             ? (summary.worked_hours > 0 
-                                ? `Worked on ${summary.exception_type || 'Exception Day'}` 
-                                : summary.exception_type || 'Exception Day')
-                            : summary.status}
+                                ? 'Weekend Work' 
+                                : 'Weekend')
+                            : summary.status === 'EXCEPTION_DAY' 
+                                ? (summary.worked_hours > 0 
+                                    ? `Worked on ${summary.exception_type || 'Exception Day'}` 
+                                    : summary.exception_type || 'Exception Day')
+                                : summary.status}
                     </Badge>
                 )}
             </CardHeader>
