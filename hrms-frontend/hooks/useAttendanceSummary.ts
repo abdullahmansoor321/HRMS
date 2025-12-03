@@ -16,7 +16,8 @@ export interface DailySummaryItem {
     status: 'OK' | 'VIOLATION' | 'NO_ATTENDANCE' | 'EXCEPTION_DAY' | 'LEAVE' | 'WEEKEND'
     exception_type?: 'HOLIDAY' | 'WEEKEND' | 'OFF_DAY' | 'HALF_DAY' | null
     notes?: string | null
-    sessions?: { check_in: string, check_out: string, hours: number }[]
+    sessions?: { check_in: string, check_out: string | null, hours: number | null, is_orphan?: boolean }[]
+    has_orphan_checkin?: boolean
 }
 
 export interface AggregateSummary {

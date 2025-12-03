@@ -1,13 +1,30 @@
 'use client'
 
+import { useState } from 'react'
 import { useMyRequests, type MyMissingEntryRequest } from '@/hooks/useMyRequests'
+import { EditMissingEntryModal } from './EditMissingEntryModal'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { format } from 'date-fns'
 
 export function MyRequestsHistory() {
     const { requests, pendingCount, isLoading } = useMyRequests()
+    const [editingRequest, setEditingRequest] = useState<MyMissingEntryRequest | null>(null)
+    const [editModalOpen, setEditModalOpen] = useState(false)
+
+    const handleEditClick = (request: MyMissingEntryRequest) => {
+        setEditingRequest(request)
+        setEditModalOpen(true)
+    }
+
+    const handleEditModalClose = (open: boolean) => {
+        setEditModalOpen(open)
+        if (!open) {
+            setEditingRequest(null)
+        }
+    }
 
     if (isLoading) {
         return (
@@ -88,18 +105,40 @@ export function MyRequestsHistory() {
                                         </p>
                                     </div>
                                 </div>
-                                <div className="flex flex-col items-end gap-1">
-                                    {getStatusBadge(request.status)}
-                                    {request.reviewed_at && (
-                                        <p className="text-xs text-gray-400">
-                                            {format(new Date(request.reviewed_at), 'dd MMM')}
-                                        </p>
+                                <div className="flex items-center gap-3">
+                                    {request.status === 'PENDING' && (
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() => handleEditClick(request)}
+                                            className="text-gray-600 hover:text-gray-900"
+                                        >
+                                            <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                            </svg>
+                                            Edit
+                                        </Button>
                                     )}
+                                    <div className="flex flex-col items-end gap-1">
+                                        {getStatusBadge(request.status)}
+                                        {request.reviewed_at && (
+                                            <p className="text-xs text-gray-400">
+                                                {format(new Date(request.reviewed_at), 'dd MMM')}
+                                            </p>
+                                        )}
+                                    </div>
                                 </div>
                             </div>
                         ))}
                     </div>
                 )}
+
+                {/* Edit Modal */}
+                <EditMissingEntryModal
+                    request={editingRequest}
+                    open={editModalOpen}
+                    onOpenChange={handleEditModalClose}
+                />
             </CardContent>
         </Card>
     )

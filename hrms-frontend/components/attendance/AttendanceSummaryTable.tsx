@@ -337,11 +337,21 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
                                                             ? (new Date(session.check_out).getTime() - new Date(session.check_in).getTime()) / (1000 * 60 * 60)
                                                             : 0
                                                         return (
-                                                            <div key={idx} className="flex items-center gap-4 text-sm py-1 px-3 bg-white rounded border">
+                                                            <div key={idx} className={`flex items-center gap-4 text-sm py-1 px-3 bg-white rounded border ${session.is_orphan ? 'border-orange-300 bg-orange-50' : ''}`}>
                                                                 <span className="text-gray-500 font-medium w-20">Session {idx + 1}</span>
                                                                 <span className="text-green-600">In: {formatTime(session.check_in)}</span>
-                                                                <span className="text-red-600">Out: {formatTime(session.check_out)}</span>
-                                                                <span className="text-gray-600 ml-auto">{formatHours(sessionDuration)}</span>
+                                                                {session.is_orphan ? (
+                                                                    <span className="text-orange-600 font-medium">Out: Missing</span>
+                                                                ) : (
+                                                                    <span className="text-red-600">Out: {formatTime(session.check_out)}</span>
+                                                                )}
+                                                                <span className="text-gray-600 ml-auto">
+                                                                    {session.is_orphan ? (
+                                                                        <Badge variant="outline" className="text-orange-600 border-orange-300">Pending</Badge>
+                                                                    ) : (
+                                                                        formatHours(sessionDuration)
+                                                                    )}
+                                                                </span>
                                                             </div>
                                                         )
                                                     })}

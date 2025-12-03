@@ -40,6 +40,7 @@ import {
     X,
     Building2,
     Briefcase,
+    Search,
 } from 'lucide-react'
 import {
     Table,
@@ -82,7 +83,22 @@ function ApproverDashboardContent() {
     // Selected employee for detailed view
     const [selectedEmployeeId, setSelectedEmployeeId] = useState<string>('')
 
+    // Search state
+    const [searchTerm, setSearchTerm] = useState('')
+
     const { summaries, isLoading: summaryLoading, refetch } = useTeamSummary(startDate, endDate)
+
+    // Filter team members by search term
+    const filteredTeam = team?.filter(member => 
+        member.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        member.email?.toLowerCase().includes(searchTerm.toLowerCase())
+    ) || []
+
+    // Filter summaries by search term
+    const filteredSummaries = summaries?.filter(member =>
+        member.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        member.email?.toLowerCase().includes(searchTerm.toLowerCase())
+    ) || []
 
     const pendingRequests = requests?.filter(req => req.status === 'PENDING') || []
 
@@ -362,40 +378,6 @@ function ApproverDashboardContent() {
                                     </CardContent>
                                 </Card>
 
-                                {/* Total Hours */}
-                                <Card className="bg-white shadow-sm">
-                                    <CardContent className="p-4">
-                                        <div className="flex items-center justify-between">
-                                            <div>
-                                                <p className="text-sm font-medium text-gray-500">Team Hours (30d)</p>
-                                                <p className="text-2xl font-bold text-gray-900">
-                                                    {formatHours(summaries?.reduce((acc, s) => acc + s.total_worked_hours, 0) || 0)}
-                                                </p>
-                                            </div>
-                                            <div className="h-12 w-12 bg-green-100 rounded-full flex items-center justify-center">
-                                                <Clock className="h-6 w-6 text-green-600" />
-                                            </div>
-                                        </div>
-                                    </CardContent>
-                                </Card>
-
-                                {/* Violations */}
-                                <Card className="bg-white shadow-sm">
-                                    <CardContent className="p-4">
-                                        <div className="flex items-center justify-between">
-                                            <div>
-                                                <p className="text-sm font-medium text-gray-500">Violations (30d)</p>
-                                                <p className={cn("text-2xl font-bold", 
-                                                    (summaries?.reduce((acc, s) => acc + s.total_violation_hours, 0) || 0) > 0 ? "text-red-600" : "text-gray-900")}>
-                                                    {formatHours(summaries?.reduce((acc, s) => acc + s.total_violation_hours, 0) || 0)}
-                                                </p>
-                                            </div>
-                                            <div className="h-12 w-12 bg-red-100 rounded-full flex items-center justify-center">
-                                                <AlertTriangle className="h-6 w-6 text-red-600" />
-                                            </div>
-                                        </div>
-                                    </CardContent>
-                                </Card>
                             </div>
 
                             {/* Pending Requests Quick View */}
@@ -556,6 +538,34 @@ function ApproverDashboardContent() {
                                         </div>
                                     </div>
                                 </CardHeader>
+
+                                {/* Search Bar */}
+                                <div className="px-6 pb-4">
+                                    <div className="relative">
+                                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                                        <Input
+                                            type="text"
+                                            placeholder="Search by employee name or email..."
+                                            value={searchTerm}
+                                            onChange={(e) => setSearchTerm(e.target.value)}
+                                            className="w-full sm:w-80 pl-10 pr-10 h-10 bg-gray-50 border-gray-200 focus:bg-white transition-colors"
+                                        />
+                                        {searchTerm && (
+                                            <button
+                                                onClick={() => setSearchTerm('')}
+                                                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+                                            >
+                                                <X className="h-4 w-4" />
+                                            </button>
+                                        )}
+                                    </div>
+                                    {searchTerm && filteredSummaries && (
+                                        <p className="text-xs text-gray-500 mt-2">
+                                            Showing {filteredSummaries.length} of {summaries?.length || 0} team members
+                                        </p>
+                                    )}
+                                </div>
+
                                 <CardContent className="p-0">
                                     {summaryLoading ? (
                                         <div className="p-6 space-y-3">
@@ -563,11 +573,11 @@ function ApproverDashboardContent() {
                                             <Skeleton className="h-12 w-full" />
                                             <Skeleton className="h-12 w-full" />
                                         </div>
-                                    ) : !summaries || summaries.length === 0 ? (
+                                    ) : !filteredSummaries || filteredSummaries.length === 0 ? (
                                         <div className="p-12 text-center">
                                             <Users className="h-16 w-16 text-gray-300 mx-auto mb-4" />
                                             <p className="text-lg font-medium text-gray-900">No team members found</p>
-                                            <p className="text-sm text-gray-500 mt-1">Team members will appear here once assigned</p>
+                                            <p className="text-sm text-gray-500 mt-1">{searchTerm ? 'Try a different search term' : 'Team members will appear here once assigned'}</p>
                                         </div>
                                     ) : (
                                         <div className="overflow-x-auto">
@@ -582,7 +592,7 @@ function ApproverDashboardContent() {
                                                     </TableRow>
                                                 </TableHeader>
                                                 <TableBody>
-                                                    {summaries.map((member) => (
+                                                    {filteredSummaries.map((member) => (
                                                         <TableRow
                                                             key={member.employee_id}
                                                             className={cn(
