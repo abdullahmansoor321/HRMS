@@ -93,9 +93,9 @@ export function useTeamSummary(startDate?: Date, endDate?: Date) {
 
                     const data = await response.json()
                     
-                    // Count leave days (status LEAVE)
+                    // Count leave days (API may use NO_ATTENDANCE or LEAVE for non-attendance days)
                     const leaveDays = data.days?.filter(
-                        (d: { status: string }) => d.status === 'LEAVE'
+                        (d: { status: string }) => d.status === 'NO_ATTENDANCE' || d.status === 'LEAVE'
                     ).length || 0
                     
                     // Count exception days

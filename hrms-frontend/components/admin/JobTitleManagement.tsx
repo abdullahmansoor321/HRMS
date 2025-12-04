@@ -26,10 +26,30 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { Briefcase, Plus, Edit, Trash2 } from 'lucide-react'
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { Briefcase, Plus, Edit, Trash2, MoreVertical, Search, XCircle, Layers } from 'lucide-react'
+import { cn } from '@/lib/utils'
+
+// Level colors - higher level = more senior
+const getLevelStyle = (level: number | null) => {
+    if (!level) return { bg: 'bg-slate-100', text: 'text-slate-600', bar: 'bg-slate-400' }
+
+    if (level >= 5) return { bg: 'bg-amber-100', text: 'text-amber-700', bar: 'bg-amber-500' }
+    if (level >= 4) return { bg: 'bg-purple-100', text: 'text-purple-700', bar: 'bg-purple-500' }
+    if (level >= 3) return { bg: 'bg-blue-100', text: 'text-blue-700', bar: 'bg-blue-500' }
+    if (level >= 2) return { bg: 'bg-emerald-100', text: 'text-emerald-700', bar: 'bg-emerald-500' }
+    return { bg: 'bg-slate-100', text: 'text-slate-600', bar: 'bg-slate-400' }
+}
 
 export function JobTitleManagement() {
     const { jobTitles, isLoading, error, createJobTitle, updateJobTitle, deactivateJobTitle } = useJobTitleManagement()
+    const [searchTerm, setSearchTerm] = useState('')
     const [formOpen, setFormOpen] = useState(false)
     const [editingJobTitle, setEditingJobTitle] = useState<JobTitle | null>(null)
     const [deactivateDialog, setDeactivateDialog] = useState<{
@@ -54,7 +74,6 @@ export function JobTitleManagement() {
 
     const [formData, setFormData] = useState(initialFormData)
 
-    // Reset form when dialog opens/closes or editing job title changes
     useEffect(() => {
         setFormData(initialFormData)
     }, [initialFormData, formOpen])
@@ -98,16 +117,27 @@ export function JobTitleManagement() {
         }
     }
 
+    const filteredJobTitles = jobTitles?.filter(jt =>
+        jt.title_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        jt.title_code.toLowerCase().includes(searchTerm.toLowerCase())
+    )
+
+    const activeJobTitles = filteredJobTitles?.filter((jt) => jt.is_active) || []
+    const inactiveJobTitles = filteredJobTitles?.filter((jt) => !jt.is_active) || []
+
+    // Sort active by level (descending)
+    const sortedActiveJobTitles = [...activeJobTitles].sort((a, b) =>
+        (b.level || 0) - (a.level || 0)
+    )
+
     if (error) {
         return (
-            <Card>
-                <CardHeader>
-                    <CardTitle>Job Title Management</CardTitle>
-                </CardHeader>
-                <CardContent>
+            <Card className="border-red-200 bg-red-50">
+                <CardContent className="pt-6">
                     <div className="text-center py-8">
-                        <p className="text-sm text-red-600">Failed to load job titles.</p>
-                        <p className="text-xs text-gray-500 mt-2">
+                        <XCircle className="h-12 w-12 text-red-400 mx-auto mb-4" />
+                        <p className="text-sm text-red-600 font-medium">Failed to load job titles</p>
+                        <p className="text-xs text-red-500 mt-2">
                             {error instanceof Error ? error.message : 'Unknown error'}
                         </p>
                     </div>
@@ -118,107 +148,160 @@ export function JobTitleManagement() {
 
     if (isLoading) {
         return (
-            <Card>
+            <Card className="border-slate-200">
                 <CardHeader>
-                    <CardTitle>Job Title Management</CardTitle>
+                    <div className="flex items-center gap-3">
+                        <Skeleton className="h-10 w-10 rounded-xl" />
+                        <div className="space-y-2">
+                            <Skeleton className="h-5 w-40" />
+                            <Skeleton className="h-4 w-60" />
+                        </div>
+                    </div>
                 </CardHeader>
                 <CardContent>
                     <div className="grid gap-4 md:grid-cols-3">
-                        <Skeleton className="h-24 w-full" />
-                        <Skeleton className="h-24 w-full" />
-                        <Skeleton className="h-24 w-full" />
+                        <Skeleton className="h-28 rounded-xl" />
+                        <Skeleton className="h-28 rounded-xl" />
+                        <Skeleton className="h-28 rounded-xl" />
                     </div>
                 </CardContent>
             </Card>
         )
     }
 
-    const activeJobTitles = jobTitles?.filter((jt) => jt.is_active) || []
-    const inactiveJobTitles = jobTitles?.filter((jt) => !jt.is_active) || []
-
     return (
         <>
-            <Card>
-                <CardHeader>
-                    <div className="flex items-center justify-between">
-                        <div>
-                            <CardTitle>Job Title Management</CardTitle>
-                            <CardDescription>
-                                Manage job titles and organizational levels ({activeJobTitles.length} active)
-                            </CardDescription>
+            <Card className="border-slate-200 shadow-sm">
+                <CardHeader className="pb-4">
+                    <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                        <div className="flex items-center gap-3">
+                            <div className="h-11 w-11 bg-gradient-to-br from-amber-500 to-orange-600 rounded-xl flex items-center justify-center shadow-lg shadow-amber-500/20">
+                                <Briefcase className="h-5 w-5 text-white" />
+                            </div>
+                            <div>
+                                <CardTitle className="text-lg">Job Titles</CardTitle>
+                                <CardDescription className="text-sm">
+                                    {activeJobTitles.length} active titles
+                                </CardDescription>
+                            </div>
                         </div>
-                        <Button onClick={handleAdd}>
+                        <Button onClick={handleAdd} className="bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 shadow-lg shadow-amber-600/25">
                             <Plus className="mr-2 h-4 w-4" />
                             Add Job Title
                         </Button>
                     </div>
                 </CardHeader>
-                <CardContent>
-                    {activeJobTitles.length > 0 ? (
+                <CardContent className="space-y-4">
+                    {/* Search */}
+                    {jobTitles && jobTitles.length > 0 && (
+                        <div className="relative">
+                            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                            <Input
+                                placeholder="Search job titles..."
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                                className="pl-10 bg-slate-50 border-slate-200 focus:bg-white transition-colors"
+                            />
+                        </div>
+                    )}
+
+                    {sortedActiveJobTitles.length > 0 ? (
                         <div className="space-y-6">
-                            <div className="grid gap-4 md:grid-cols-3">
-                                {activeJobTitles.map((jobTitle) => (
-                                    <Card key={jobTitle.job_title_id} className="hover:shadow-md transition-shadow">
-                                        <CardHeader className="pb-3">
-                                            <div className="flex items-start justify-between">
-                                                <div className="flex items-center gap-2">
-                                                    <Briefcase className="h-5 w-5 text-blue-600" />
-                                                    <CardTitle className="text-base">{jobTitle.title_name}</CardTitle>
+                            {/* Active Job Titles Grid */}
+                            <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+                                {sortedActiveJobTitles.map((jobTitle) => {
+                                    const levelStyle = getLevelStyle(jobTitle.level)
+
+                                    return (
+                                        <div
+                                            key={jobTitle.job_title_id}
+                                            className="group relative p-4 bg-white border-2 border-slate-200 rounded-xl hover:border-amber-200 hover:shadow-md transition-all duration-200"
+                                        >
+                                            {/* Level indicator bar */}
+                                            <div className={cn(
+                                                "absolute top-0 left-0 right-0 h-1 rounded-t-xl",
+                                                levelStyle.bar
+                                            )} />
+
+                                            <div className="flex items-start justify-between pt-2">
+                                                <div className="flex items-center gap-3">
+                                                    <div className={cn(
+                                                        "h-10 w-10 rounded-xl flex items-center justify-center",
+                                                        levelStyle.bg
+                                                    )}>
+                                                        <Briefcase className={cn("h-5 w-5", levelStyle.text)} />
+                                                    </div>
+                                                    <div>
+                                                        <p className="font-semibold text-slate-900">{jobTitle.title_name}</p>
+                                                        <Badge variant="outline" className="mt-1 font-mono text-xs">
+                                                            {jobTitle.title_code}
+                                                        </Badge>
+                                                    </div>
                                                 </div>
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger asChild>
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="sm"
+                                                            className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                                                        >
+                                                            <MoreVertical className="h-4 w-4" />
+                                                        </Button>
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent align="end" className="w-44">
+                                                        <DropdownMenuItem onClick={() => handleEdit(jobTitle)}>
+                                                            <Edit className="mr-2 h-4 w-4" />
+                                                            Edit Title
+                                                        </DropdownMenuItem>
+                                                        <DropdownMenuSeparator />
+                                                        <DropdownMenuItem
+                                                            onClick={() => setDeactivateDialog({ open: true, jobTitle })}
+                                                            className="text-red-600 focus:text-red-600"
+                                                        >
+                                                            <Trash2 className="mr-2 h-4 w-4" />
+                                                            Deactivate
+                                                        </DropdownMenuItem>
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
                                             </div>
-                                        </CardHeader>
-                                        <CardContent className="space-y-3">
-                                            <div className="flex items-center justify-between text-sm">
-                                                <span className="text-gray-600">Code:</span>
-                                                <Badge variant="outline" className="font-mono">
-                                                    {jobTitle.title_code}
-                                                </Badge>
-                                            </div>
+
                                             {jobTitle.level !== null && (
-                                                <div className="flex items-center justify-between text-sm">
-                                                    <span className="text-gray-600">Level:</span>
-                                                    <Badge variant="secondary">{jobTitle.level}</Badge>
+                                                <div className="mt-3 pt-3 border-t border-slate-100">
+                                                    <div className="flex items-center gap-2">
+                                                        <Layers className="h-4 w-4 text-slate-400" />
+                                                        <span className="text-sm text-slate-600">Level</span>
+                                                        <Badge className={cn("ml-auto", levelStyle.bg, levelStyle.text)}>
+                                                            {jobTitle.level}
+                                                        </Badge>
+                                                    </div>
                                                 </div>
                                             )}
-
-                                            <div className="flex items-center gap-2 pt-2 border-t">
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onClick={() => handleEdit(jobTitle)}
-                                                    className="flex-1"
-                                                >
-                                                    <Edit className="mr-1 h-3 w-3" />
-                                                    Edit
-                                                </Button>
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onClick={() => setDeactivateDialog({ open: true, jobTitle })}
-                                                    className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                                                >
-                                                    <Trash2 className="h-3 w-3" />
-                                                </Button>
-                                            </div>
-                                        </CardContent>
-                                    </Card>
-                                ))}
+                                        </div>
+                                    )
+                                })}
                             </div>
 
+                            {/* Inactive Job Titles */}
                             {inactiveJobTitles.length > 0 && (
-                                <div>
-                                    <h3 className="text-sm font-medium text-gray-500 mb-3">Inactive Job Titles</h3>
-                                    <div className="space-y-2">
+                                <div className="space-y-3">
+                                    <h3 className="text-sm font-medium text-slate-500 flex items-center gap-2">
+                                        <XCircle className="h-4 w-4" />
+                                        Inactive Titles ({inactiveJobTitles.length})
+                                    </h3>
+                                    <div className="grid gap-2 md:grid-cols-2 lg:grid-cols-3">
                                         {inactiveJobTitles.map((jobTitle) => (
                                             <div
                                                 key={jobTitle.job_title_id}
-                                                className="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
+                                                className="flex items-center justify-between p-3 bg-slate-50 border border-slate-200 rounded-lg"
                                             >
-                                                <div>
-                                                    <p className="font-medium text-gray-900">{jobTitle.title_name}</p>
-                                                    <p className="text-xs text-gray-500">{jobTitle.title_code}</p>
+                                                <div className="flex items-center gap-2">
+                                                    <Briefcase className="h-4 w-4 text-slate-400" />
+                                                    <div>
+                                                        <p className="text-sm font-medium text-slate-600">{jobTitle.title_name}</p>
+                                                        <p className="text-xs text-slate-400">{jobTitle.title_code}</p>
+                                                    </div>
                                                 </div>
-                                                <Badge variant="secondary">Inactive</Badge>
+                                                <Badge variant="secondary" className="text-xs">Inactive</Badge>
                                             </div>
                                         ))}
                                     </div>
@@ -227,21 +310,38 @@ export function JobTitleManagement() {
                         </div>
                     ) : (
                         <div className="text-center py-12">
-                            <Briefcase className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                            <p className="text-sm text-gray-500">No job titles yet. Create your first job title!</p>
-                            <Button onClick={handleAdd} className="mt-4">
-                                <Plus className="mr-2 h-4 w-4" />
-                                Add Job Title
-                            </Button>
+                            <div className="h-16 w-16 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                                <Briefcase className="h-8 w-8 text-slate-400" />
+                            </div>
+                            <p className="text-slate-600 font-medium">
+                                {searchTerm ? 'No job titles match your search' : 'No job titles yet'}
+                            </p>
+                            <p className="text-sm text-slate-500 mt-1">
+                                {searchTerm
+                                    ? 'Try a different search term'
+                                    : 'Create job titles to define organizational hierarchy'}
+                            </p>
+                            {!searchTerm && (
+                                <Button onClick={handleAdd} className="mt-4">
+                                    <Plus className="mr-2 h-4 w-4" />
+                                    Add Job Title
+                                </Button>
+                            )}
                         </div>
                     )}
                 </CardContent>
             </Card>
 
+            {/* Create/Edit Dialog */}
             <Dialog open={formOpen} onOpenChange={setFormOpen}>
-                <DialogContent className="sm:max-w-[425px]">
+                <DialogContent className="sm:max-w-md">
                     <DialogHeader>
-                        <DialogTitle>{editingJobTitle ? 'Edit Job Title' : 'Add New Job Title'}</DialogTitle>
+                        <div className="flex items-center gap-3 mb-2">
+                            <div className="h-10 w-10 bg-amber-100 rounded-xl flex items-center justify-center">
+                                <Briefcase className="h-5 w-5 text-amber-600" />
+                            </div>
+                            <DialogTitle>{editingJobTitle ? 'Edit Job Title' : 'Add New Job Title'}</DialogTitle>
+                        </div>
                         <DialogDescription>
                             {editingJobTitle
                                 ? 'Update job title information.'
@@ -258,6 +358,7 @@ export function JobTitleManagement() {
                                 onChange={(e) => setFormData({ ...formData, title_name: e.target.value })}
                                 placeholder="e.g., Software Engineer, HR Manager"
                                 required
+                                className="bg-slate-50 focus:bg-white"
                             />
                         </div>
 
@@ -269,6 +370,7 @@ export function JobTitleManagement() {
                                 onChange={(e) => setFormData({ ...formData, title_code: e.target.value })}
                                 placeholder="e.g., SE, HRM"
                                 required
+                                className="bg-slate-50 focus:bg-white font-mono"
                             />
                         </div>
 
@@ -281,17 +383,21 @@ export function JobTitleManagement() {
                                 value={formData.level}
                                 onChange={(e) => setFormData({ ...formData, level: e.target.value })}
                                 placeholder="e.g., 1, 2, 3"
+                                className="bg-slate-50 focus:bg-white"
                             />
-                            <p className="text-xs text-gray-500">Hierarchy level (1=lowest, higher=more senior)</p>
+                            <p className="text-xs text-slate-500">
+                                Higher number = more senior position
+                            </p>
                         </div>
 
-                        <DialogFooter>
-                            <Button type="button" variant="outline" onClick={() => setFormOpen(false)}>
+                        <DialogFooter className="gap-2 sm:gap-0">
+                            <Button type="button" variant="outline" onClick={() => setFormOpen(false)} className="rounded-lg">
                                 Cancel
                             </Button>
                             <Button
                                 type="submit"
                                 disabled={createJobTitle.isPending || updateJobTitle.isPending}
+                                className="bg-amber-600 hover:bg-amber-700 rounded-lg"
                             >
                                 {createJobTitle.isPending || updateJobTitle.isPending
                                     ? 'Saving...'
@@ -304,22 +410,28 @@ export function JobTitleManagement() {
                 </DialogContent>
             </Dialog>
 
+            {/* Deactivate Confirmation */}
             <AlertDialog
                 open={deactivateDialog.open}
                 onOpenChange={(open) => setDeactivateDialog({ ...deactivateDialog, open })}
             >
-                <AlertDialogContent>
+                <AlertDialogContent className="max-w-md">
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Deactivate Job Title</AlertDialogTitle>
-                        <AlertDialogDescription>
+                        <div className="flex items-center gap-3 mb-2">
+                            <div className="h-10 w-10 bg-red-100 rounded-xl flex items-center justify-center">
+                                <Trash2 className="h-5 w-5 text-red-600" />
+                            </div>
+                            <AlertDialogTitle>Deactivate Job Title</AlertDialogTitle>
+                        </div>
+                        <AlertDialogDescription className="text-left">
                             Are you sure you want to deactivate{' '}
-                            <strong>{deactivateDialog.jobTitle?.title_name}</strong>? It will no longer be available for
-                            new employees.
+                            <strong className="text-slate-900">{deactivateDialog.jobTitle?.title_name}</strong>?
+                            It will no longer be available for new employees.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleDeactivate} className="bg-red-600 hover:bg-red-700">
+                        <AlertDialogCancel className="rounded-lg">Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleDeactivate} className="bg-red-600 hover:bg-red-700 rounded-lg">
                             Deactivate
                         </AlertDialogAction>
                     </AlertDialogFooter>

@@ -3,12 +3,13 @@
 import { useState } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import { ProtectedRoute } from '@/components/ProtectedRoute'
-import { AttendanceWidget } from '@/components/attendance/AttendanceWidget'
+import { AttendanceDashboardCard } from '@/components/attendance/AttendanceDashboardCard'
 import { DailySummaryCard } from '@/components/attendance/DailySummaryCard'
 import { RecentActivityList } from '@/components/attendance/RecentActivityList'
 import { MissingEntryModal } from '@/components/attendance/MissingEntryModal'
 import { AttendanceSummaryTable } from '@/components/attendance/AttendanceSummaryTable'
 import { MyRequestsHistory } from '@/components/attendance/MyRequestsHistory'
+import { MyMonthlyStats } from '@/components/attendance/MyMonthlyStats'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -26,7 +27,29 @@ import {
     X,
     Building2,
     Briefcase,
+    HelpCircle,
+    CheckCircle,
+    AlertTriangle,
 } from 'lucide-react'
+
+// Tab descriptions for user guidance
+const tabDescriptions: Record<string, { title: string; description: string; color: string }> = {
+    'overview': {
+        title: 'Welcome to Your Dashboard',
+        description: 'Check in/out for the day, view your daily attendance summary, and track your recent activity. Use the "Request Missing Entry" button if you forgot to check in or out.',
+        color: 'blue'
+    },
+    'attendance': {
+        title: 'Your Attendance History',
+        description: 'View your complete attendance records over any date range. This includes daily worked hours, violations, and leave days. Use the date picker to analyze specific periods.',
+        color: 'green'
+    },
+    'requests': {
+        title: 'Missing Entry Requests',
+        description: 'Track all your missing entry requests here. You can see pending requests awaiting approval, approved entries, and any rejected requests with reasons.',
+        color: 'amber'
+    },
+}
 
 // Navigation items
 const navItems = [
@@ -60,14 +83,14 @@ function EmployeeDashboardContent() {
     const NavItem = ({ item, collapsed }: { item: typeof navItems[0], collapsed: boolean }) => {
         const Icon = item.icon
         const isActive = activeTab === item.id
-        
+
         return (
             <button
                 onClick={() => handleNavClick(item.id)}
                 className={cn(
                     "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200",
-                    isActive 
-                        ? "bg-blue-100 text-blue-700 shadow-sm" 
+                    isActive
+                        ? "bg-blue-100 text-blue-700 shadow-sm"
                         : "text-gray-600 hover:bg-gray-100 hover:text-gray-900",
                     collapsed && "justify-center px-2"
                 )}
@@ -83,7 +106,7 @@ function EmployeeDashboardContent() {
         <div className="min-h-screen bg-gray-50 flex">
             {/* Mobile Menu Overlay */}
             {mobileMenuOpen && (
-                <div 
+                <div
                     className="fixed inset-0 bg-black/50 z-40 lg:hidden"
                     onClick={() => setMobileMenuOpen(false)}
                 />
@@ -110,7 +133,7 @@ function EmployeeDashboardContent() {
                         </div>
                     )}
                     {/* Mobile Close Button */}
-                    <button 
+                    <button
                         onClick={() => setMobileMenuOpen(false)}
                         className="lg:hidden ml-auto p-1 hover:bg-gray-100 rounded"
                     >
@@ -212,18 +235,61 @@ function EmployeeDashboardContent() {
 
                 {/* Page Content */}
                 <main className="flex-1 p-4 lg:p-6 overflow-auto">
+                    {/* Tab Description Card */}
+                    {tabDescriptions[activeTab] && (
+                        <div className={cn(
+                            "mb-6 p-4 rounded-lg border",
+                            tabDescriptions[activeTab].color === 'blue' && "bg-blue-50 border-blue-200",
+                            tabDescriptions[activeTab].color === 'green' && "bg-green-50 border-green-200",
+                            tabDescriptions[activeTab].color === 'amber' && "bg-amber-50 border-amber-200",
+                        )}>
+                            <div className="flex items-start gap-3">
+                                <div className={cn(
+                                    "p-2 rounded-lg",
+                                    tabDescriptions[activeTab].color === 'blue' && "bg-blue-100",
+                                    tabDescriptions[activeTab].color === 'green' && "bg-green-100",
+                                    tabDescriptions[activeTab].color === 'amber' && "bg-amber-100",
+                                )}>
+                                    <HelpCircle className={cn(
+                                        "h-5 w-5",
+                                        tabDescriptions[activeTab].color === 'blue' && "text-blue-600",
+                                        tabDescriptions[activeTab].color === 'green' && "text-green-600",
+                                        tabDescriptions[activeTab].color === 'amber' && "text-amber-600",
+                                    )} />
+                                </div>
+                                <div>
+                                    <h3 className={cn(
+                                        "font-semibold",
+                                        tabDescriptions[activeTab].color === 'blue' && "text-blue-900",
+                                        tabDescriptions[activeTab].color === 'green' && "text-green-900",
+                                        tabDescriptions[activeTab].color === 'amber' && "text-amber-900",
+                                    )}>{tabDescriptions[activeTab].title}</h3>
+                                    <p className={cn(
+                                        "text-sm mt-1",
+                                        tabDescriptions[activeTab].color === 'blue' && "text-blue-700",
+                                        tabDescriptions[activeTab].color === 'green' && "text-green-700",
+                                        tabDescriptions[activeTab].color === 'amber' && "text-amber-700",
+                                    )}>{tabDescriptions[activeTab].description}</p>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
                     {/* Dashboard Overview */}
                     {activeTab === 'overview' && (
                         <div className="space-y-6">
-                            {/* Today's Overview - Widget + Summary side by side */}
-                            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                            {/* Today's Overview - Dashboard + Summary side by side */}
+                            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
                                 <div className="lg:col-span-1">
-                                    <AttendanceWidget />
+                                    <AttendanceDashboardCard />
                                 </div>
                                 <div className="lg:col-span-2">
                                     <DailySummaryCard />
                                 </div>
                             </div>
+
+                            {/* Monthly Stats Overview */}
+                            <MyMonthlyStats />
 
                             {/* Tabs for History, Activity, Requests */}
                             <Tabs defaultValue="activity" className="space-y-4">

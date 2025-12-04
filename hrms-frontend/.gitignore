@@ -43,7 +43,9 @@ next-env.d.ts
 # Documentation & Build Plans (exclude all except README)
 *.md
 !README.md
-!ENV_SETUP.md
+
+# Environment setup docs (contains sensitive info)
+ENV_SETUP.md
 
 # AI/Agent artifacts and planning files
 .gemini/

@@ -66,6 +66,8 @@ export function useAttendance() {
     // Check In Mutation
     const checkInMutation = useMutation({
         mutationFn: async () => {
+            // Capture check-in time BEFORE the API call to avoid network delay affecting displayed time
+            const clickTime = new Date()
             const { data: { session } } = await supabase.auth.getSession()
             const response = await fetch(
                 `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/attendance-check-in`,
@@ -73,7 +75,11 @@ export function useAttendance() {
                     method: 'POST',
                     headers: {
                         Authorization: `Bearer ${session?.access_token}`,
+                        'Content-Type': 'application/json',
                     },
+                    body: JSON.stringify({
+                        client_timestamp: clickTime.toISOString()
+                    })
                 }
             )
 
@@ -81,11 +87,13 @@ export function useAttendance() {
                 const error = await response.json()
                 throw new Error(error.message || 'Failed to check in')
             }
-            return response.json()
+            const result = await response.json()
+            // Return both the result and the captured click time
+            return { ...result, _clickTime: clickTime }
         },
         onSuccess: (data) => {
-            // Set check-in time immediately for instant timer start
-            setCheckInTime(new Date())
+            // Use the click time captured before API call, not current time
+            setCheckInTime(data._clickTime || new Date())
             toast.success('Checked in successfully', {
                 description: 'Your attendance has been recorded'
             })
@@ -102,6 +110,8 @@ export function useAttendance() {
     // Check Out Mutation
     const checkOutMutation = useMutation({
         mutationFn: async () => {
+            // Capture check-out time BEFORE the API call
+            const clickTime = new Date()
             const { data: { session } } = await supabase.auth.getSession()
             const response = await fetch(
                 `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/attendance-check-out`,
@@ -109,7 +119,11 @@ export function useAttendance() {
                     method: 'POST',
                     headers: {
                         Authorization: `Bearer ${session?.access_token}`,
+                        'Content-Type': 'application/json',
                     },
+                    body: JSON.stringify({
+                        client_timestamp: clickTime.toISOString()
+                    })
                 }
             )
 

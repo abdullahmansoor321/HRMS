@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Input } from '@/components/ui/input'
 import { TeamForm } from './TeamForm'
 import {
     AlertDialog,
@@ -17,10 +18,41 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { Building2, Plus, Edit, Trash2 } from 'lucide-react'
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { Building2, Plus, Edit, Trash2, Users, MoreVertical, FileText, Search, XCircle } from 'lucide-react'
+import { cn } from '@/lib/utils'
+
+// Team color palette
+const teamColors = [
+    { bg: 'bg-blue-100', text: 'text-blue-700', border: 'border-blue-200', accent: 'bg-blue-500' },
+    { bg: 'bg-indigo-100', text: 'text-indigo-700', border: 'border-indigo-200', accent: 'bg-indigo-500' },
+    { bg: 'bg-purple-100', text: 'text-purple-700', border: 'border-purple-200', accent: 'bg-purple-500' },
+    { bg: 'bg-pink-100', text: 'text-pink-700', border: 'border-pink-200', accent: 'bg-pink-500' },
+    { bg: 'bg-red-100', text: 'text-red-700', border: 'border-red-200', accent: 'bg-red-500' },
+    { bg: 'bg-orange-100', text: 'text-orange-700', border: 'border-orange-200', accent: 'bg-orange-500' },
+    { bg: 'bg-amber-100', text: 'text-amber-700', border: 'border-amber-200', accent: 'bg-amber-500' },
+    { bg: 'bg-emerald-100', text: 'text-emerald-700', border: 'border-emerald-200', accent: 'bg-emerald-500' },
+    { bg: 'bg-teal-100', text: 'text-teal-700', border: 'border-teal-200', accent: 'bg-teal-500' },
+    { bg: 'bg-cyan-100', text: 'text-cyan-700', border: 'border-cyan-200', accent: 'bg-cyan-500' },
+]
+
+const getTeamColor = (teamName: string) => {
+    let hash = 0
+    for (let i = 0; i < teamName.length; i++) {
+        hash = teamName.charCodeAt(i) + ((hash << 5) - hash)
+    }
+    return teamColors[Math.abs(hash) % teamColors.length]
+}
 
 export function TeamManagement() {
     const { teams, isLoading, error, deleteTeam } = useTeams()
+    const [searchTerm, setSearchTerm] = useState('')
     const [formOpen, setFormOpen] = useState(false)
     const [editingTeam, setEditingTeam] = useState<TeamWithStats | null>(null)
     const [deleteDialog, setDeleteDialog] = useState<{
@@ -49,19 +81,22 @@ export function TeamManagement() {
         return (team.employee_count || 0) === 0
     }
 
+    const filteredTeams = teams?.filter(team =>
+        team.team_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        team.AttendancePolicies?.policy_name.toLowerCase().includes(searchTerm.toLowerCase())
+    )
+
+    const totalEmployees = teams?.reduce((acc, t) => acc + (t.employee_count || 0), 0) || 0
+
     if (error) {
         return (
-            <Card>
-                <CardHeader>
-                    <CardTitle>Team Management</CardTitle>
-                </CardHeader>
-                <CardContent>
+            <Card className="border-red-200 bg-red-50">
+                <CardContent className="pt-6">
                     <div className="text-center py-8">
-                        <p className="text-sm text-red-600">
-                            Failed to load teams. Please check your permissions and try again.
-                        </p>
-                        <p className="text-xs text-gray-500 mt-2">
-                            {error instanceof Error ? error.message : 'Unknown error'}
+                        <XCircle className="h-12 w-12 text-red-400 mx-auto mb-4" />
+                        <p className="text-sm text-red-600 font-medium">Failed to load teams</p>
+                        <p className="text-xs text-red-500 mt-2">
+                            {error instanceof Error ? error.message : 'Please check your permissions and try again.'}
                         </p>
                     </div>
                 </CardContent>
@@ -71,15 +106,21 @@ export function TeamManagement() {
 
     if (isLoading) {
         return (
-            <Card>
+            <Card className="border-slate-200">
                 <CardHeader>
-                    <CardTitle>Team Management</CardTitle>
+                    <div className="flex items-center gap-3">
+                        <Skeleton className="h-10 w-10 rounded-xl" />
+                        <div className="space-y-2">
+                            <Skeleton className="h-5 w-40" />
+                            <Skeleton className="h-4 w-60" />
+                        </div>
+                    </div>
                 </CardHeader>
                 <CardContent>
-                    <div className="space-y-3">
-                        <Skeleton className="h-24 w-full" />
-                        <Skeleton className="h-24 w-full" />
-                        <Skeleton className="h-24 w-full" />
+                    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                        <Skeleton className="h-40 rounded-xl" />
+                        <Skeleton className="h-40 rounded-xl" />
+                        <Skeleton className="h-40 rounded-xl" />
                     </div>
                 </CardContent>
             </Card>
@@ -88,87 +129,162 @@ export function TeamManagement() {
 
     return (
         <>
-            <Card>
-                <CardHeader>
-                    <div className="flex items-center justify-between">
-                        <div>
-                            <CardTitle>Team Management</CardTitle>
-                            <CardDescription>
-                                Manage organizational teams and their attendance policies ({teams?.length || 0} total)
-                            </CardDescription>
+            <Card className="border-slate-200 shadow-sm">
+                <CardHeader className="pb-4">
+                    <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                        <div className="flex items-center gap-3">
+                            <div className="h-11 w-11 bg-gradient-to-br from-purple-500 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg shadow-purple-500/20">
+                                <Building2 className="h-5 w-5 text-white" />
+                            </div>
+                            <div>
+                                <CardTitle className="text-lg">Teams</CardTitle>
+                                <CardDescription className="text-sm">
+                                    {teams?.length || 0} teams • {totalEmployees} total members
+                                </CardDescription>
+                            </div>
                         </div>
-                        <Button onClick={handleAdd}>
+                        <Button onClick={handleAdd} className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 shadow-lg shadow-purple-600/25">
                             <Plus className="mr-2 h-4 w-4" />
-                            Add Team
+                            Create Team
                         </Button>
                     </div>
                 </CardHeader>
-                <CardContent>
-                    {teams && teams.length > 0 ? (
+                <CardContent className="space-y-4">
+                    {/* Search */}
+                    {teams && teams.length > 0 && (
+                        <div className="relative">
+                            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                            <Input
+                                placeholder="Search teams or policies..."
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                                className="pl-10 bg-slate-50 border-slate-200 focus:bg-white transition-colors"
+                            />
+                        </div>
+                    )}
+
+                    {filteredTeams && filteredTeams.length > 0 ? (
                         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                            {teams.map((team) => (
-                                <Card key={team.team_id} className="hover:shadow-md transition-shadow">
-                                    <CardHeader className="pb-3">
-                                        <div className="flex items-start justify-between">
-                                            <div className="flex items-center gap-2">
-                                                <Building2 className="h-5 w-5 text-blue-600" />
-                                                <CardTitle className="text-lg">{team.team_name}</CardTitle>
-                                            </div>
-                                        </div>
-                                    </CardHeader>
-                                    <CardContent className="space-y-3">
-                                        <div className="flex items-center justify-between text-sm">
-                                            <span className="text-gray-600">Employees:</span>
-                                            <Badge variant="outline">{team.employee_count || 0}</Badge>
-                                        </div>
+                            {filteredTeams.map((team) => {
+                                const colors = getTeamColor(team.team_name)
+                                const memberCount = team.employee_count || 0
 
-                                        {team.AttendancePolicies && (
-                                            <div className="flex items-center justify-between text-sm">
-                                                <span className="text-gray-600">Default Policy:</span>
-                                                <Badge variant="secondary" className="text-xs">
-                                                    {team.AttendancePolicies.policy_name}
-                                                </Badge>
-                                            </div>
+                                return (
+                                    <Card
+                                        key={team.team_id}
+                                        className={cn(
+                                            "group relative overflow-hidden border-2 transition-all duration-200 hover:shadow-lg",
+                                            colors.border
                                         )}
+                                    >
+                                        {/* Color accent bar */}
+                                        <div className={cn("absolute top-0 left-0 right-0 h-1", colors.accent)} />
 
-                                        <div className="flex items-center gap-2 pt-2">
-                                            <Button
-                                                variant="outline"
-                                                size="sm"
-                                                onClick={() => handleEdit(team)}
-                                                className="flex-1"
-                                            >
-                                                <Edit className="mr-1 h-3 w-3" />
-                                                Edit
-                                            </Button>
-                                            <Button
-                                                variant="outline"
-                                                size="sm"
-                                                disabled={!canDelete(team)}
-                                                onClick={() => setDeleteDialog({ open: true, team })}
-                                                className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                                            >
-                                                <Trash2 className="h-3 w-3" />
-                                            </Button>
-                                        </div>
+                                        <CardHeader className="pb-3 pt-5">
+                                            <div className="flex items-start justify-between">
+                                                <div className="flex items-center gap-3">
+                                                    <div className={cn(
+                                                        "h-10 w-10 rounded-xl flex items-center justify-center",
+                                                        colors.bg
+                                                    )}>
+                                                        <Building2 className={cn("h-5 w-5", colors.text)} />
+                                                    </div>
+                                                    <CardTitle className="text-base">{team.team_name}</CardTitle>
+                                                </div>
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger asChild>
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="sm"
+                                                            className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                                                        >
+                                                            <MoreVertical className="h-4 w-4" />
+                                                        </Button>
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent align="end" className="w-44">
+                                                        <DropdownMenuItem onClick={() => handleEdit(team)}>
+                                                            <Edit className="mr-2 h-4 w-4" />
+                                                            Edit Team
+                                                        </DropdownMenuItem>
+                                                        <DropdownMenuSeparator />
+                                                        <DropdownMenuItem
+                                                            onClick={() => setDeleteDialog({ open: true, team })}
+                                                            disabled={!canDelete(team)}
+                                                            className="text-red-600 focus:text-red-600"
+                                                        >
+                                                            <Trash2 className="mr-2 h-4 w-4" />
+                                                            Delete Team
+                                                        </DropdownMenuItem>
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
+                                            </div>
+                                        </CardHeader>
+                                        <CardContent className="space-y-4">
+                                            {/* Stats */}
+                                            <div className="flex items-center gap-4">
+                                                <div className="flex items-center gap-2">
+                                                    <div className={cn(
+                                                        "h-7 w-7 rounded-lg flex items-center justify-center",
+                                                        colors.bg
+                                                    )}>
+                                                        <Users className={cn("h-3.5 w-3.5", colors.text)} />
+                                                    </div>
+                                                    <div>
+                                                        <p className="text-lg font-bold text-slate-900">{memberCount}</p>
+                                                        <p className="text-xs text-slate-500">Members</p>
+                                                    </div>
+                                                </div>
+                                            </div>
 
-                                        {!canDelete(team) && (
-                                            <p className="text-xs text-amber-600">
-                                                Cannot delete: Has active employees
-                                            </p>
-                                        )}
-                                    </CardContent>
-                                </Card>
-                            ))}
+                                            {/* Policy */}
+                                            {team.AttendancePolicies ? (
+                                                <div className="flex items-center gap-2 p-2.5 bg-slate-50 rounded-lg">
+                                                    <FileText className="h-4 w-4 text-slate-400 flex-shrink-0" />
+                                                    <div className="min-w-0 flex-1">
+                                                        <p className="text-xs text-slate-500">Default Policy</p>
+                                                        <p className="text-sm font-medium text-slate-700 truncate">
+                                                            {team.AttendancePolicies.policy_name}
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                            ) : (
+                                                <div className="flex items-center gap-2 p-2.5 bg-amber-50 rounded-lg border border-amber-200">
+                                                    <FileText className="h-4 w-4 text-amber-500 flex-shrink-0" />
+                                                    <p className="text-sm text-amber-700">No policy assigned</p>
+                                                </div>
+                                            )}
+
+                                            {/* Delete Warning */}
+                                            {!canDelete(team) && (
+                                                <p className="text-xs text-slate-500 flex items-center gap-1">
+                                                    <span className="h-1 w-1 rounded-full bg-slate-400" />
+                                                    Remove members before deleting
+                                                </p>
+                                            )}
+                                        </CardContent>
+                                    </Card>
+                                )
+                            })}
                         </div>
                     ) : (
                         <div className="text-center py-12">
-                            <Building2 className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                            <p className="text-sm text-gray-500">No teams yet. Create your first team!</p>
-                            <Button onClick={handleAdd} className="mt-4">
-                                <Plus className="mr-2 h-4 w-4" />
-                                Add Team
-                            </Button>
+                            <div className="h-16 w-16 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                                <Building2 className="h-8 w-8 text-slate-400" />
+                            </div>
+                            <p className="text-slate-600 font-medium">
+                                {searchTerm ? 'No teams match your search' : 'No teams yet'}
+                            </p>
+                            <p className="text-sm text-slate-500 mt-1">
+                                {searchTerm
+                                    ? 'Try a different search term'
+                                    : 'Create your first team to organize your employees'}
+                            </p>
+                            {!searchTerm && (
+                                <Button onClick={handleAdd} className="mt-4">
+                                    <Plus className="mr-2 h-4 w-4" />
+                                    Create Team
+                                </Button>
+                            )}
                         </div>
                     )}
                 </CardContent>
@@ -180,18 +296,23 @@ export function TeamManagement() {
                 open={deleteDialog.open}
                 onOpenChange={(open) => setDeleteDialog({ ...deleteDialog, open })}
             >
-                <AlertDialogContent>
+                <AlertDialogContent className="max-w-md">
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Delete Team</AlertDialogTitle>
-                        <AlertDialogDescription>
-                            Are you sure you want to delete team <strong>{deleteDialog.team?.team_name}</strong>?
+                        <div className="flex items-center gap-3 mb-2">
+                            <div className="h-10 w-10 bg-red-100 rounded-xl flex items-center justify-center">
+                                <Trash2 className="h-5 w-5 text-red-600" />
+                            </div>
+                            <AlertDialogTitle>Delete Team</AlertDialogTitle>
+                        </div>
+                        <AlertDialogDescription className="text-left">
+                            Are you sure you want to delete <strong className="text-slate-900">{deleteDialog.team?.team_name}</strong>?
                             This action cannot be undone.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700">
-                            Delete
+                        <AlertDialogCancel className="rounded-lg">Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700 rounded-lg">
+                            Delete Team
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>

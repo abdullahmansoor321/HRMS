@@ -49,6 +49,7 @@ export function ExceptionDayForm({ open, onOpenChange, exceptionDay }: Exception
     }, [exceptionDay])
 
     const [formData, setFormData] = useState(initialFormData)
+    const [dateError, setDateError] = useState('')
 
     // Reset form when dialog opens/closes or exception day changes
     useEffect(() => {
@@ -57,7 +58,11 @@ export function ExceptionDayForm({ open, onOpenChange, exceptionDay }: Exception
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
-
+        if (!formData.event_date) {
+            setDateError('Please select a date for the exception day')
+            return
+        }
+        setDateError('')
         const payload = {
             event_date: formData.event_date,
             day_type: formData.day_type,
@@ -94,10 +99,14 @@ export function ExceptionDayForm({ open, onOpenChange, exceptionDay }: Exception
                     <div className="space-y-2">
                         <Label htmlFor="event_date">Date *</Label>
                         <DatePicker
-                            date={formData.event_date ? parse(formData.event_date, 'yyyy-MM-dd', new Date()) : undefined}
-                            onSelect={(date) => setFormData({ ...formData, event_date: date ? format(date, 'yyyy-MM-dd') : '' })}
+                            value={formData.event_date ? parse(formData.event_date, 'yyyy-MM-dd', new Date()) : undefined}
+                            onChange={(date) => {
+                                setFormData({ ...formData, event_date: date ? format(date, 'yyyy-MM-dd') : '' })
+                                if (date) setDateError('')
+                            }}
                             placeholder="Select date"
                         />
+                        {dateError && <p className="text-xs text-red-600 mt-1">{dateError}</p>}
                     </div>
 
                     <div className="space-y-2">
@@ -134,11 +143,11 @@ export function ExceptionDayForm({ open, onOpenChange, exceptionDay }: Exception
                         />
                     </div>
 
-                    <DialogFooter>
+                        <DialogFooter>
                         <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                             Cancel
                         </Button>
-                        <Button type="submit" disabled={isLoading}>
+                        <Button type="submit" disabled={isLoading || !formData.event_date}>
                             {isLoading ? 'Saving...' : exceptionDay ? 'Update' : 'Add Exception Day'}
                         </Button>
                     </DialogFooter>

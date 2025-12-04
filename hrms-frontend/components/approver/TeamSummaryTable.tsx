@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
-import { format, subDays } from 'date-fns'
+import { format, startOfWeek } from 'date-fns'
 import { useRouter } from 'next/navigation'
 import { Users, Clock, AlertTriangle, Calendar, ChevronRight, User } from 'lucide-react'
 import {
@@ -21,11 +21,12 @@ import { DateRangePicker } from '@/components/ui/date-range-picker'
 
 export function TeamSummaryTable() {
     const router = useRouter()
-    const [startDate, setStartDate] = useState<Date>(subDays(new Date(), 30))
+    // Default to current week starting from Monday
+    const [startDate, setStartDate] = useState<Date>(startOfWeek(new Date(), { weekStartsOn: 1 }))
     const [endDate, setEndDate] = useState<Date>(new Date())
-    
-    const { 
-        summaries, 
+
+    const {
+        summaries,
         teamTotals,
         isLoading,
         refetch
@@ -149,7 +150,7 @@ export function TeamSummaryTable() {
                             </TableHeader>
                             <TableBody>
                                 {summaries.map((member) => (
-                                    <TableRow 
+                                    <TableRow
                                         key={member.employee_id}
                                         className="cursor-pointer hover:bg-blue-50 transition-colors"
                                         onClick={() => handleEmployeeClick(member.employee_id)}
@@ -192,8 +193,8 @@ export function TeamSummaryTable() {
                                             )}
                                         </TableCell>
                                         <TableCell>
-                                            <Button 
-                                                variant="ghost" 
+                                            <Button
+                                                variant="ghost"
                                                 size="sm"
                                                 className="text-blue-600 hover:text-blue-800 hover:bg-blue-100"
                                                 onClick={(e) => {

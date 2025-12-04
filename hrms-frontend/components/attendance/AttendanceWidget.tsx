@@ -6,12 +6,11 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useEffect, useState } from 'react'
-import { format, differenceInSeconds } from 'date-fns'
+import { format } from 'date-fns'
 
 export function AttendanceWidget() {
     const { isCheckedIn, checkIn, checkOut, isCheckingIn, isCheckingOut, isLoading, todayEvents, latestEvent, checkInTime } = useAttendance()
     const [currentTime, setCurrentTime] = useState(new Date())
-    const [duration, setDuration] = useState('00:00:00')
     const [mounted, setMounted] = useState(false)
 
     // Set mounted state and update clock every second
@@ -23,63 +22,26 @@ export function AttendanceWidget() {
         return () => clearInterval(timer)
     }, [])
 
-    // Update duration timer if checked in
-    useEffect(() => {
-        // Use checkInTime (immediate) or fall back to latestEvent timestamp
-        const startTime = checkInTime || (latestEvent?.event_type === 'CHECK_IN' ? new Date(latestEvent.event_timestamp) : null)
-        
-        if (isCheckedIn && startTime) {
-            const updateDuration = () => {
-                const now = new Date()
-                const diff = differenceInSeconds(now, startTime)
-                
-                // Only show positive durations (prevent negative values)
-                if (diff < 0) {
-                    setDuration('00:00:00')
-                    return
-                }
-                
-                const hours = Math.floor(diff / 3600)
-                const minutes = Math.floor((diff % 3600) / 60)
-                const seconds = diff % 60
-                setDuration(
-                    `${hours.toString().padStart(2, '0')}:${minutes
-                        .toString()
-                        .padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`
-                )
-            }
-
-            updateDuration() // Initial call
-            const timer = setInterval(updateDuration, 1000)
-            return () => clearInterval(timer)
-        } else {
-            // Reset duration when not checked in
-            setDuration('00:00:00')
-        }
-    }, [isCheckedIn, latestEvent, checkInTime])
+    // No live duration displayed here to avoid inconsistencies across UI.
 
     if (isLoading) {
         return <Skeleton className="h-[200px] w-full rounded-xl" />
     }
 
     return (
-        <Card className="w-full shadow-md">
+        <Card className="w-full shadow-md h-full">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Today&apos;s Attendance</CardTitle>
                 <Badge variant={isCheckedIn ? 'default' : 'secondary'} className={isCheckedIn ? 'bg-green-500 hover:bg-green-600' : ''}>
                     {isCheckedIn ? 'Checked In' : 'Checked Out'}
                 </Badge>
             </CardHeader>
-            <CardContent>
+            <CardContent className="flex flex-col justify-between h-full">
                 <div className="text-2xl font-bold text-center py-4">
                     {mounted ? format(currentTime, 'hh:mm:ss a') : '--:--:-- --'}
                 </div>
 
-                {isCheckedIn && mounted && (checkInTime || latestEvent?.event_type === 'CHECK_IN') && (
-                    <div className="text-center text-sm text-muted-foreground mb-4">
-                        Duration: <span className="font-mono font-medium text-foreground">{duration}</span>
-                    </div>
-                )}
+                {/* Duration display removed to avoid inconsistent readings across components */}
 
                 <div className="flex justify-center pt-2">
                     {isCheckedIn ? (
@@ -105,7 +67,7 @@ export function AttendanceWidget() {
                 </div>
 
                 {mounted && (
-                    <div className="mt-4 text-xs text-center text-muted-foreground">
+                    <div className="mt-4 text-xs text-center text-muted-foreground"> 
                         {todayEvents && todayEvents.length > 0 ? (
                             <p>Last activity: {format(new Date(todayEvents[todayEvents.length - 1].event_timestamp), 'hh:mm a')}</p>
                         ) : (

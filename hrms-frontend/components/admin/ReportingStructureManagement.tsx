@@ -35,7 +35,51 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { Network, Trash2, Search, ArrowRight, Clock, Users } from 'lucide-react'
+import {
+    Network,
+    Trash2,
+    Search,
+    ArrowRight,
+    Clock,
+    Users,
+    Plus,
+    XCircle,
+    UserCheck,
+    ChevronRight,
+    Mail
+} from 'lucide-react'
+import { cn } from '@/lib/utils'
+
+// Get initials from name
+const getInitials = (name: string) => {
+    return name
+        .split(' ')
+        .map(n => n[0])
+        .join('')
+        .toUpperCase()
+        .slice(0, 2)
+}
+
+// Generate consistent color from string
+const getColorFromString = (str: string) => {
+    const colors = [
+        'bg-blue-500',
+        'bg-indigo-500',
+        'bg-purple-500',
+        'bg-pink-500',
+        'bg-red-500',
+        'bg-orange-500',
+        'bg-amber-500',
+        'bg-emerald-500',
+        'bg-teal-500',
+        'bg-cyan-500',
+    ]
+    let hash = 0
+    for (let i = 0; i < str.length; i++) {
+        hash = str.charCodeAt(i) + ((hash << 5) - hash)
+    }
+    return colors[Math.abs(hash) % colors.length]
+}
 
 export function ReportingStructureManagement() {
     const { structures, isLoading, error, createStructure, deleteStructure } = useReportingStructure()
@@ -122,33 +166,18 @@ export function ReportingStructureManagement() {
         >
     )
 
-    if (isLoading) {
-        return (
-            <Card>
-                <CardHeader>
-                    <CardTitle>Reporting Structure</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <div className="space-y-3">
-                        <Skeleton className="h-12 w-full" />
-                        <Skeleton className="h-20 w-full" />
-                        <Skeleton className="h-20 w-full" />
-                    </div>
-                </CardContent>
-            </Card>
-        )
-    }
+    // Stats
+    const totalRelationships = structures?.length || 0
+    const uniqueEmployees = Object.keys(groupedByEmployee || {}).length
 
     if (error) {
         return (
-            <Card>
-                <CardHeader>
-                    <CardTitle>Reporting Structure</CardTitle>
-                </CardHeader>
-                <CardContent>
+            <Card className="border-red-200 bg-red-50">
+                <CardContent className="pt-6">
                     <div className="text-center py-8">
-                        <p className="text-sm text-red-600">Failed to load reporting structures.</p>
-                        <p className="text-xs text-gray-500 mt-2">
+                        <XCircle className="h-12 w-12 text-red-400 mx-auto mb-4" />
+                        <p className="text-sm text-red-600 font-medium">Failed to load reporting structures</p>
+                        <p className="text-xs text-red-500 mt-2">
                             {error instanceof Error ? error.message : 'Unknown error'}
                         </p>
                     </div>
@@ -157,32 +186,60 @@ export function ReportingStructureManagement() {
         )
     }
 
+    if (isLoading) {
+        return (
+            <Card className="border-slate-200">
+                <CardHeader>
+                    <div className="flex items-center gap-3">
+                        <Skeleton className="h-10 w-10 rounded-xl" />
+                        <div className="space-y-2">
+                            <Skeleton className="h-5 w-40" />
+                            <Skeleton className="h-4 w-60" />
+                        </div>
+                    </div>
+                </CardHeader>
+                <CardContent>
+                    <div className="space-y-3">
+                        <Skeleton className="h-12 w-full rounded-xl" />
+                        <Skeleton className="h-24 w-full rounded-xl" />
+                        <Skeleton className="h-24 w-full rounded-xl" />
+                    </div>
+                </CardContent>
+            </Card>
+        )
+    }
+
     return (
         <>
-            <Card>
-                <CardHeader>
-                    <div className="flex items-center justify-between">
-                        <div>
-                            <CardTitle>Reporting Structure</CardTitle>
-                            <CardDescription>
-                                Define who reports to whom and for what purpose ({structures?.length || 0} relationships)
-                            </CardDescription>
+            <Card className="border-slate-200 shadow-sm">
+                <CardHeader className="pb-4">
+                    <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                        <div className="flex items-center gap-3">
+                            <div className="h-11 w-11 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                                <Network className="h-5 w-5 text-white" />
+                            </div>
+                            <div>
+                                <CardTitle className="text-lg">Organization Structure</CardTitle>
+                                <CardDescription className="text-sm">
+                                    {totalRelationships} relationships • {uniqueEmployees} employees
+                                </CardDescription>
+                            </div>
                         </div>
-                        <Button onClick={() => setOpen(true)}>
-                            <Network className="mr-2 h-4 w-4" />
+                        <Button onClick={() => setOpen(true)} className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 shadow-lg shadow-indigo-600/25">
+                            <Plus className="mr-2 h-4 w-4" />
                             Add Relationship
                         </Button>
                     </div>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="space-y-4">
                     {/* Search */}
-                    <div className="relative mb-4">
-                        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                    <div className="relative">
+                        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                         <Input
                             placeholder="Search by employee, manager, or relationship type..."
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
-                            className="pl-10"
+                            className="pl-10 bg-slate-50 border-slate-200 focus:bg-white transition-colors"
                         />
                     </div>
 
@@ -191,51 +248,72 @@ export function ReportingStructureManagement() {
                             {Object.values(groupedByEmployee).map((emp) => (
                                 <div
                                     key={emp.employee_id}
-                                    className="p-4 bg-white border rounded-lg hover:shadow-sm transition-shadow"
+                                    className="p-4 bg-white border-2 border-slate-200 rounded-xl hover:border-indigo-200 hover:shadow-md transition-all duration-200"
                                 >
-                                    <div className="flex items-center gap-2 mb-3">
-                                        <Users className="h-5 w-5 text-blue-600" />
+                                    {/* Employee Info */}
+                                    <div className="flex items-center gap-3 mb-4">
+                                        <div className={cn(
+                                            "h-11 w-11 rounded-xl flex items-center justify-center text-white font-semibold text-sm shadow-sm",
+                                            getColorFromString(emp.name)
+                                        )}>
+                                            {getInitials(emp.name)}
+                                        </div>
                                         <div>
-                                            <p className="font-medium text-gray-900">{emp.name}</p>
-                                            <p className="text-sm text-gray-600">{emp.email}</p>
+                                            <p className="font-semibold text-slate-900">{emp.name}</p>
+                                            <p className="text-sm text-slate-500 flex items-center gap-1">
+                                                <Mail className="h-3 w-3" />
+                                                {emp.email}
+                                            </p>
                                         </div>
                                     </div>
 
-                                    <div className="ml-7 space-y-2">
+                                    {/* Reporting Relationships */}
+                                    <div className="ml-4 pl-4 border-l-2 border-slate-200 space-y-2">
+                                        <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-2">
+                                            Reports to
+                                        </p>
                                         {emp.managers.map((mgr) => (
                                             <div
                                                 key={mgr.structure_id}
-                                                className={`flex items-center justify-between p-3 rounded-lg ${
+                                                className={cn(
+                                                    "group flex items-center justify-between p-3 rounded-xl transition-colors",
                                                     mgr.used_for_attendance
-                                                        ? 'bg-blue-50 border border-blue-200'
-                                                        : 'bg-gray-50 border border-gray-200'
-                                                }`}
+                                                        ? "bg-gradient-to-r from-blue-50 to-indigo-50 border-2 border-blue-200"
+                                                        : "bg-slate-50 border-2 border-slate-100"
+                                                )}
                                             >
-                                                <div className="flex items-center gap-2">
-                                                    <ArrowRight className="h-4 w-4 text-gray-400" />
+                                                <div className="flex items-center gap-3">
+                                                    <ChevronRight className="h-4 w-4 text-slate-400" />
+                                                    <div className={cn(
+                                                        "h-9 w-9 rounded-lg flex items-center justify-center text-white font-semibold text-xs",
+                                                        getColorFromString(mgr.manager_name)
+                                                    )}>
+                                                        {getInitials(mgr.manager_name)}
+                                                    </div>
                                                     <div>
-                                                        <div className="flex items-center gap-2">
-                                                            <p className="font-medium text-gray-900">
+                                                        <div className="flex items-center gap-2 flex-wrap">
+                                                            <p className="font-medium text-slate-900">
                                                                 {mgr.manager_name}
                                                             </p>
                                                             <Badge
                                                                 variant="outline"
-                                                                className={
+                                                                className={cn(
+                                                                    "text-xs",
                                                                     mgr.used_for_attendance
-                                                                        ? 'bg-blue-100 text-blue-700 border-blue-300'
-                                                                        : 'bg-gray-100 text-gray-700 border-gray-300'
-                                                                }
+                                                                        ? "bg-blue-100 text-blue-700 border-blue-300"
+                                                                        : "bg-slate-100 text-slate-600 border-slate-200"
+                                                                )}
                                                             >
                                                                 {mgr.relationship_type}
                                                             </Badge>
                                                             {mgr.used_for_attendance && (
-                                                                <Badge className="bg-blue-600">
+                                                                <Badge className="bg-blue-600 text-white text-xs">
                                                                     <Clock className="h-3 w-3 mr-1" />
                                                                     Attendance
                                                                 </Badge>
                                                             )}
                                                         </div>
-                                                        <p className="text-sm text-gray-600">
+                                                        <p className="text-xs text-slate-500">
                                                             {mgr.manager_email}
                                                         </p>
                                                     </div>
@@ -253,7 +331,7 @@ export function ReportingStructureManagement() {
                                                             },
                                                         })
                                                     }
-                                                    className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                                                    className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity text-slate-400 hover:text-red-600 hover:bg-red-50"
                                                 >
                                                     <Trash2 className="h-4 w-4" />
                                                 </Button>
@@ -265,15 +343,22 @@ export function ReportingStructureManagement() {
                         </div>
                     ) : (
                         <div className="text-center py-12">
-                            <Network className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                            <p className="text-sm text-gray-500">
+                            <div className="h-16 w-16 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                                <Network className="h-8 w-8 text-slate-400" />
+                            </div>
+                            <p className="text-slate-600 font-medium">
                                 {searchTerm
-                                    ? 'No structures match your search.'
-                                    : 'No reporting structures yet. Define who reports to whom.'}
+                                    ? 'No structures match your search'
+                                    : 'No reporting structures yet'}
+                            </p>
+                            <p className="text-sm text-slate-500 mt-1">
+                                {searchTerm
+                                    ? 'Try a different search term'
+                                    : 'Define who reports to whom in your organization'}
                             </p>
                             {!searchTerm && (
                                 <Button onClick={() => setOpen(true)} className="mt-4">
-                                    <Network className="mr-2 h-4 w-4" />
+                                    <Plus className="mr-2 h-4 w-4" />
                                     Add First Relationship
                                 </Button>
                             )}
@@ -286,19 +371,24 @@ export function ReportingStructureManagement() {
             <Dialog open={open} onOpenChange={setOpen}>
                 <DialogContent className="sm:max-w-md">
                     <DialogHeader>
-                        <DialogTitle>Create Reporting Relationship</DialogTitle>
+                        <div className="flex items-center gap-3 mb-2">
+                            <div className="h-10 w-10 bg-indigo-100 rounded-xl flex items-center justify-center">
+                                <Network className="h-5 w-5 text-indigo-600" />
+                            </div>
+                            <DialogTitle>Create Reporting Relationship</DialogTitle>
+                        </div>
                         <DialogDescription>
-                            Define a reporting relationship between two employees.
+                            Define who reports to whom in your organization.
                         </DialogDescription>
                     </DialogHeader>
                     <div className="space-y-4">
-                        <div>
+                        <div className="space-y-2">
                             <Label htmlFor="employee">Employee (Who Reports)</Label>
                             <Select
                                 value={selectedEmployeeId}
                                 onValueChange={setSelectedEmployeeId}
                             >
-                                <SelectTrigger>
+                                <SelectTrigger className="bg-slate-50 focus:bg-white">
                                     <SelectValue placeholder="Select an employee" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -309,19 +399,33 @@ export function ReportingStructureManagement() {
                                                 key={emp.employee_id}
                                                 value={emp.employee_id.toString()}
                                             >
-                                                {emp.name} ({emp.email})
+                                                <div className="flex items-center gap-2">
+                                                    <div className={cn(
+                                                        "h-6 w-6 rounded-md flex items-center justify-center text-white text-xs font-semibold",
+                                                        getColorFromString(emp.name)
+                                                    )}>
+                                                        {getInitials(emp.name)}
+                                                    </div>
+                                                    <span>{emp.name}</span>
+                                                </div>
                                             </SelectItem>
                                         ))}
                                 </SelectContent>
                             </Select>
                         </div>
-                        <div>
+                        <div className="flex justify-center">
+                            <div className="flex items-center gap-2 p-2 bg-slate-50 rounded-lg">
+                                <ArrowRight className="h-4 w-4 text-slate-400" />
+                                <span className="text-xs text-slate-500">reports to</span>
+                            </div>
+                        </div>
+                        <div className="space-y-2">
                             <Label htmlFor="manager">Manager (Reports To)</Label>
                             <Select
                                 value={selectedManagerId}
                                 onValueChange={setSelectedManagerId}
                             >
-                                <SelectTrigger>
+                                <SelectTrigger className="bg-slate-50 focus:bg-white">
                                     <SelectValue placeholder="Select a manager" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -332,19 +436,27 @@ export function ReportingStructureManagement() {
                                                 key={emp.employee_id}
                                                 value={emp.employee_id.toString()}
                                             >
-                                                {emp.name} ({emp.email})
+                                                <div className="flex items-center gap-2">
+                                                    <div className={cn(
+                                                        "h-6 w-6 rounded-md flex items-center justify-center text-white text-xs font-semibold",
+                                                        getColorFromString(emp.name)
+                                                    )}>
+                                                        {getInitials(emp.name)}
+                                                    </div>
+                                                    <span>{emp.name}</span>
+                                                </div>
                                             </SelectItem>
                                         ))}
                                 </SelectContent>
                             </Select>
                         </div>
-                        <div>
+                        <div className="space-y-2">
                             <Label htmlFor="relationship_type">Relationship Type</Label>
                             <Select
                                 value={selectedRelationshipTypeId}
                                 onValueChange={setSelectedRelationshipTypeId}
                             >
-                                <SelectTrigger>
+                                <SelectTrigger className="bg-slate-50 focus:bg-white">
                                     <SelectValue placeholder="Select relationship type" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -354,7 +466,7 @@ export function ReportingStructureManagement() {
                                             value={type.relationship_type_id.toString()}
                                         >
                                             <div className="flex items-center gap-2">
-                                                {type.type_name}
+                                                <span>{type.type_name}</span>
                                                 {type.used_for_attendance && (
                                                     <Badge className="bg-blue-600 text-xs">Attendance</Badge>
                                                 )}
@@ -365,8 +477,8 @@ export function ReportingStructureManagement() {
                             </Select>
                         </div>
                     </div>
-                    <DialogFooter>
-                        <Button variant="outline" onClick={() => setOpen(false)}>
+                    <DialogFooter className="gap-2 sm:gap-0">
+                        <Button variant="outline" onClick={() => setOpen(false)} className="rounded-lg">
                             Cancel
                         </Button>
                         <Button
@@ -377,6 +489,7 @@ export function ReportingStructureManagement() {
                                 !selectedRelationshipTypeId ||
                                 createStructure.isPending
                             }
+                            className="bg-indigo-600 hover:bg-indigo-700 rounded-lg"
                         >
                             {createStructure.isPending ? 'Creating...' : 'Create Relationship'}
                         </Button>
@@ -389,20 +502,26 @@ export function ReportingStructureManagement() {
                 open={deleteDialog.open}
                 onOpenChange={(open) => setDeleteDialog({ ...deleteDialog, open })}
             >
-                <AlertDialogContent>
+                <AlertDialogContent className="max-w-md">
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Delete Reporting Relationship</AlertDialogTitle>
-                        <AlertDialogDescription>
-                            Are you sure you want to remove the reporting relationship where{' '}
-                            <strong>{deleteDialog.structure?.employeeName}</strong> reports to{' '}
-                            <strong>{deleteDialog.structure?.managerName}</strong>?
+                        <div className="flex items-center gap-3 mb-2">
+                            <div className="h-10 w-10 bg-red-100 rounded-xl flex items-center justify-center">
+                                <Trash2 className="h-5 w-5 text-red-600" />
+                            </div>
+                            <AlertDialogTitle>Delete Reporting Relationship</AlertDialogTitle>
+                        </div>
+                        <AlertDialogDescription className="text-left">
+                            Are you sure you want to remove the relationship where{' '}
+                            <strong className="text-slate-900">{deleteDialog.structure?.employeeName}</strong>{' '}
+                            reports to{' '}
+                            <strong className="text-slate-900">{deleteDialog.structure?.managerName}</strong>?
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogCancel className="rounded-lg">Cancel</AlertDialogCancel>
                         <AlertDialogAction
                             onClick={handleDelete}
-                            className="bg-red-600 hover:bg-red-700"
+                            className="bg-red-600 hover:bg-red-700 rounded-lg"
                         >
                             Delete
                         </AlertDialogAction>

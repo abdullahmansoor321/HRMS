@@ -18,11 +18,64 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { Search, UserPlus, Edit, UserX } from 'lucide-react'
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import {
+    Search,
+    UserPlus,
+    Edit,
+    UserX,
+    MoreHorizontal,
+    Users,
+    Filter,
+    CheckCircle2,
+    XCircle,
+    Mail,
+    Building2,
+    Briefcase
+} from 'lucide-react'
+import { cn } from '@/lib/utils'
+
+// Get initials from name
+const getInitials = (name: string) => {
+    return name
+        .split(' ')
+        .map(n => n[0])
+        .join('')
+        .toUpperCase()
+        .slice(0, 2)
+}
+
+// Generate consistent color from string
+const getColorFromString = (str: string) => {
+    const colors = [
+        'bg-blue-500',
+        'bg-indigo-500',
+        'bg-purple-500',
+        'bg-pink-500',
+        'bg-red-500',
+        'bg-orange-500',
+        'bg-amber-500',
+        'bg-emerald-500',
+        'bg-teal-500',
+        'bg-cyan-500',
+    ]
+    let hash = 0
+    for (let i = 0; i < str.length; i++) {
+        hash = str.charCodeAt(i) + ((hash << 5) - hash)
+    }
+    return colors[Math.abs(hash) % colors.length]
+}
 
 export function EmployeeList() {
     const { employees, isLoading, error, deactivateEmployee } = useEmployees()
     const [searchTerm, setSearchTerm] = useState('')
+    const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all')
     const [formOpen, setFormOpen] = useState(false)
     const [editingEmployee, setEditingEmployee] = useState<EmployeeWithRelations | null>(null)
     const [deactivateDialog, setDeactivateDialog] = useState<{
@@ -47,27 +100,35 @@ export function EmployeeList() {
         }
     }
 
-    const filteredEmployees = employees?.filter(
-        (emp) =>
+    const filteredEmployees = employees?.filter((emp) => {
+        const matchesSearch =
             emp.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
             emp.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
             emp.Teams?.team_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
             emp.JobTitles?.title_name.toLowerCase().includes(searchTerm.toLowerCase())
-    )
+
+        const matchesStatus =
+            statusFilter === 'all' ||
+            (statusFilter === 'active' && emp.is_active) ||
+            (statusFilter === 'inactive' && !emp.is_active)
+
+        return matchesSearch && matchesStatus
+    })
+
+    const activeCount = employees?.filter(e => e.is_active).length || 0
+    const inactiveCount = employees?.filter(e => !e.is_active).length || 0
 
     if (error) {
         return (
-            <Card>
-                <CardHeader>
-                    <CardTitle>Employee Management</CardTitle>
-                </CardHeader>
-                <CardContent>
+            <Card className="border-red-200 bg-red-50">
+                <CardContent className="pt-6">
                     <div className="text-center py-8">
-                        <p className="text-sm text-red-600">
-                            Failed to load employees. Please check your permissions and try again.
+                        <XCircle className="h-12 w-12 text-red-400 mx-auto mb-4" />
+                        <p className="text-sm text-red-600 font-medium">
+                            Failed to load employees
                         </p>
-                        <p className="text-xs text-gray-500 mt-2">
-                            {error instanceof Error ? error.message : 'Unknown error'}
+                        <p className="text-xs text-red-500 mt-2">
+                            {error instanceof Error ? error.message : 'Please check your permissions and try again.'}
                         </p>
                     </div>
                 </CardContent>
@@ -77,13 +138,20 @@ export function EmployeeList() {
 
     if (isLoading) {
         return (
-            <Card>
+            <Card className="border-slate-200">
                 <CardHeader>
-                    <CardTitle>Employee Management</CardTitle>
+                    <div className="flex items-center gap-3">
+                        <Skeleton className="h-10 w-10 rounded-xl" />
+                        <div className="space-y-2">
+                            <Skeleton className="h-5 w-40" />
+                            <Skeleton className="h-4 w-60" />
+                        </div>
+                    </div>
                 </CardHeader>
                 <CardContent>
                     <div className="space-y-3">
-                        <Skeleton className="h-12 w-full" />
+                        <Skeleton className="h-12 w-full rounded-xl" />
+                        <Skeleton className="h-16 w-full" />
                         <Skeleton className="h-16 w-full" />
                         <Skeleton className="h-16 w-full" />
                         <Skeleton className="h-16 w-full" />
@@ -95,116 +163,201 @@ export function EmployeeList() {
 
     return (
         <>
-            <Card>
-                <CardHeader>
-                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                        <div>
-                            <CardTitle className="text-base md:text-lg">Employee Management</CardTitle>
-                            <CardDescription className="text-xs md:text-sm">
-                                Manage all employees in the organization ({employees?.length || 0} total)
-                            </CardDescription>
+            <Card className="border-slate-200 shadow-sm">
+                <CardHeader className="pb-4">
+                    <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                        <div className="flex items-center gap-3">
+                            <div className="h-11 w-11 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/20">
+                                <Users className="h-5 w-5 text-white" />
+                            </div>
+                            <div>
+                                <CardTitle className="text-lg">Employees</CardTitle>
+                                <CardDescription className="text-sm">
+                                    {activeCount} active • {inactiveCount} inactive
+                                </CardDescription>
+                            </div>
                         </div>
-                        <Button onClick={handleAdd} className="w-full sm:w-auto text-xs md:text-sm">
-                            <UserPlus className="mr-2 h-3 w-3 md:h-4 md:w-4" />
-                            <span className="hidden xs:inline">Add </span><span>Employee</span>
+                        <Button onClick={handleAdd} className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-lg shadow-blue-600/25">
+                            <UserPlus className="mr-2 h-4 w-4" />
+                            Add Employee
                         </Button>
                     </div>
                 </CardHeader>
-                <CardContent className="p-3 md:p-6">
-                    <div className="space-y-4">
-                        {/* Search Bar */}
-                        <div className="relative">
-                            <Search className="absolute left-3 top-1/2 h-3 w-3 md:h-4 md:w-4 -translate-y-1/2 text-gray-400" />
+                <CardContent className="space-y-4">
+                    {/* Search and Filters */}
+                    <div className="flex flex-col sm:flex-row gap-3">
+                        <div className="relative flex-1">
+                            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                             <Input
-                                placeholder="Search employees..."
+                                placeholder="Search by name, email, team, or job title..."
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
-                                className="pl-9 md:pl-10 text-xs md:text-sm"
+                                className="pl-10 bg-slate-50 border-slate-200 focus:bg-white transition-colors"
                             />
                         </div>
-
-                        {/* Employee Table */}
-                        {filteredEmployees && filteredEmployees.length > 0 ? (
-                            <div className="overflow-x-auto rounded-lg border">
-                                <table className="w-full text-xs md:text-sm">
-                                    <thead>
-                                        <tr className="border-b bg-gray-50">
-                                            <th className="text-left py-2 md:py-3 px-2 md:px-4 font-medium text-gray-700 whitespace-nowrap">Name</th>
-                                            <th className="text-left py-2 md:py-3 px-2 md:px-4 font-medium text-gray-700 whitespace-nowrap hidden sm:table-cell">Email</th>
-                                            <th className="text-left py-2 md:py-3 px-2 md:px-4 font-medium text-gray-700 whitespace-nowrap">Job Title</th>
-                                            <th className="text-left py-2 md:py-3 px-2 md:px-4 font-medium text-gray-700 whitespace-nowrap hidden md:table-cell">Team</th>
-                                            <th className="text-center py-2 md:py-3 px-2 md:px-4 font-medium text-gray-700 whitespace-nowrap hidden lg:table-cell">Status</th>
-                                            <th className="text-right py-2 md:py-3 px-2 md:px-4 font-medium text-gray-700 whitespace-nowrap">Actions</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {filteredEmployees.map((employee) => (
-                                            <tr
-                                                key={employee.employee_id}
-                                                className="border-b hover:bg-gray-50 transition-colors"
-                                            >
-                                                <td className="py-2 md:py-3 px-2 md:px-4">
-                                                    <div className="font-medium text-gray-900">{employee.name}</div>
-                                                    <div className="text-[10px] text-gray-500 sm:hidden">{employee.email}</div>
-                                                    <div className="text-[10px] text-gray-500 md:hidden">{employee.Teams?.team_name || '-'}</div>
-                                                </td>
-                                                <td className="py-2 md:py-3 px-2 md:px-4 text-gray-600 hidden sm:table-cell">{employee.email}</td>
-                                                <td className="py-2 md:py-3 px-2 md:px-4">
-                                                    {employee.JobTitles ? (
-                                                        <Badge variant="outline" className="text-[10px] md:text-xs">{employee.JobTitles.title_name}</Badge>
-                                                    ) : (
-                                                        <span className="text-gray-400">-</span>
-                                                    )}
-                                                </td>
-                                                <td className="py-2 md:py-3 px-2 md:px-4 text-gray-600 hidden md:table-cell">
-                                                    {employee.Teams?.team_name || '-'}
-                                                </td>
-                                                <td className="py-2 md:py-3 px-2 md:px-4 text-center hidden lg:table-cell">
-                                                    {employee.is_active ? (
-                                                        <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200 text-[10px] md:text-xs">
-                                                            Active
-                                                        </Badge>
-                                                    ) : (
-                                                        <Badge variant="secondary" className="text-[10px] md:text-xs">Inactive</Badge>
-                                                    )}
-                                                </td>
-                                                <td className="py-2 md:py-3 px-2 md:px-4">
-                                                    <div className="flex items-center justify-end gap-1">
-                                                        <Button
-                                                            variant="ghost"
-                                                            size="sm"
-                                                            onClick={() => handleEdit(employee)}
-                                                            className="h-7 w-7 md:h-8 md:w-8 p-0"
-                                                        >
-                                                            <Edit className="h-3 w-3 md:h-4 md:w-4" />
-                                                        </Button>
-                                                        {employee.is_active && (
-                                                            <Button
-                                                                variant="ghost"
-                                                                size="sm"
-                                                                onClick={() =>
-                                                                    setDeactivateDialog({ open: true, employee })
-                                                                }
-                                                                className="h-7 w-7 md:h-8 md:w-8 p-0"
-                                                            >
-                                                                <UserX className="h-3 w-3 md:h-4 md:w-4 text-red-600" />
-                                                            </Button>
-                                                        )}
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-                        ) : (
-                            <div className="text-center py-8">
-                                <p className="text-sm text-gray-500">
-                                    {searchTerm ? 'No employees found matching your search.' : 'No employees yet.'}
-                                </p>
-                            </div>
-                        )}
+                        <div className="flex gap-2">
+                            <Button
+                                variant={statusFilter === 'all' ? 'default' : 'outline'}
+                                size="sm"
+                                onClick={() => setStatusFilter('all')}
+                                className={cn(
+                                    "rounded-full transition-all",
+                                    statusFilter === 'all' ? "bg-slate-900" : "border-slate-200"
+                                )}
+                            >
+                                All
+                            </Button>
+                            <Button
+                                variant={statusFilter === 'active' ? 'default' : 'outline'}
+                                size="sm"
+                                onClick={() => setStatusFilter('active')}
+                                className={cn(
+                                    "rounded-full transition-all",
+                                    statusFilter === 'active' ? "bg-emerald-600 hover:bg-emerald-700" : "border-slate-200"
+                                )}
+                            >
+                                <CheckCircle2 className="mr-1 h-3 w-3" />
+                                Active
+                            </Button>
+                            <Button
+                                variant={statusFilter === 'inactive' ? 'default' : 'outline'}
+                                size="sm"
+                                onClick={() => setStatusFilter('inactive')}
+                                className={cn(
+                                    "rounded-full transition-all",
+                                    statusFilter === 'inactive' ? "bg-slate-600" : "border-slate-200"
+                                )}
+                            >
+                                <XCircle className="mr-1 h-3 w-3" />
+                                Inactive
+                            </Button>
+                        </div>
                     </div>
+
+                    {/* Employee Grid/List */}
+                    {filteredEmployees && filteredEmployees.length > 0 ? (
+                        <div className="grid gap-3">
+                            {filteredEmployees.map((employee) => (
+                                <div
+                                    key={employee.employee_id}
+                                    className={cn(
+                                        "group flex items-center gap-4 p-4 rounded-xl border transition-all duration-200 hover:shadow-md",
+                                        employee.is_active
+                                            ? "bg-white border-slate-200 hover:border-blue-200"
+                                            : "bg-slate-50 border-slate-200 opacity-75"
+                                    )}
+                                >
+                                    {/* Avatar */}
+                                    <div className={cn(
+                                        "h-12 w-12 rounded-xl flex items-center justify-center text-white font-semibold text-sm flex-shrink-0 shadow-sm",
+                                        getColorFromString(employee.name)
+                                    )}>
+                                        {getInitials(employee.name)}
+                                    </div>
+
+                                    {/* Info */}
+                                    <div className="flex-1 min-w-0 grid grid-cols-1 md:grid-cols-3 gap-2 md:gap-4">
+                                        <div className="min-w-0">
+                                            <div className="flex items-center gap-2">
+                                                <p className="font-semibold text-slate-900 truncate">{employee.name}</p>
+                                                {employee.is_active ? (
+                                                    <span className="h-2 w-2 rounded-full bg-emerald-500 flex-shrink-0" title="Active" />
+                                                ) : (
+                                                    <Badge variant="secondary" className="text-[10px] px-1.5 py-0">Inactive</Badge>
+                                                )}
+                                            </div>
+                                            <p className="text-sm text-slate-500 truncate flex items-center gap-1">
+                                                <Mail className="h-3 w-3" />
+                                                {employee.email}
+                                            </p>
+                                        </div>
+
+                                        <div className="hidden md:block min-w-0">
+                                            {employee.JobTitles ? (
+                                                <div className="flex items-center gap-1.5 text-sm text-slate-600">
+                                                    <Briefcase className="h-3.5 w-3.5 text-slate-400" />
+                                                    <span className="truncate">{employee.JobTitles.title_name}</span>
+                                                </div>
+                                            ) : (
+                                                <span className="text-sm text-slate-400">No job title</span>
+                                            )}
+                                        </div>
+
+                                        <div className="hidden md:block min-w-0">
+                                            {employee.Teams ? (
+                                                <div className="flex items-center gap-1.5 text-sm text-slate-600">
+                                                    <Building2 className="h-3.5 w-3.5 text-slate-400" />
+                                                    <span className="truncate">{employee.Teams.team_name}</span>
+                                                </div>
+                                            ) : (
+                                                <span className="text-sm text-slate-400">No team</span>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    {/* Mobile Info */}
+                                    <div className="md:hidden text-xs text-slate-500 space-y-1">
+                                        {employee.JobTitles && (
+                                            <Badge variant="outline" className="text-[10px]">
+                                                {employee.JobTitles.title_name}
+                                            </Badge>
+                                        )}
+                                    </div>
+
+                                    {/* Actions */}
+                                    <DropdownMenu>
+                                        <DropdownMenuTrigger asChild>
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                className="h-9 w-9 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                                            >
+                                                <MoreHorizontal className="h-4 w-4" />
+                                            </Button>
+                                        </DropdownMenuTrigger>
+                                        <DropdownMenuContent align="end" className="w-48">
+                                            <DropdownMenuItem onClick={() => handleEdit(employee)}>
+                                                <Edit className="mr-2 h-4 w-4" />
+                                                Edit Details
+                                            </DropdownMenuItem>
+                                            <DropdownMenuSeparator />
+                                            {employee.is_active && (
+                                                <DropdownMenuItem
+                                                    onClick={() => setDeactivateDialog({ open: true, employee })}
+                                                    className="text-red-600 focus:text-red-600"
+                                                >
+                                                    <UserX className="mr-2 h-4 w-4" />
+                                                    Deactivate
+                                                </DropdownMenuItem>
+                                            )}
+                                        </DropdownMenuContent>
+                                    </DropdownMenu>
+                                </div>
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="text-center py-12">
+                            <div className="h-16 w-16 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                                <Users className="h-8 w-8 text-slate-400" />
+                            </div>
+                            <p className="text-slate-600 font-medium">
+                                {searchTerm || statusFilter !== 'all'
+                                    ? 'No employees match your filters'
+                                    : 'No employees yet'}
+                            </p>
+                            <p className="text-sm text-slate-500 mt-1">
+                                {searchTerm || statusFilter !== 'all'
+                                    ? 'Try adjusting your search or filter criteria'
+                                    : 'Add your first employee to get started'}
+                            </p>
+                            {!searchTerm && statusFilter === 'all' && (
+                                <Button onClick={handleAdd} className="mt-4">
+                                    <UserPlus className="mr-2 h-4 w-4" />
+                                    Add Employee
+                                </Button>
+                            )}
+                        </div>
+                    )}
                 </CardContent>
             </Card>
 
@@ -214,18 +367,26 @@ export function EmployeeList() {
                 open={deactivateDialog.open}
                 onOpenChange={(open) => setDeactivateDialog({ ...deactivateDialog, open })}
             >
-                <AlertDialogContent>
+                <AlertDialogContent className="max-w-md">
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Deactivate Employee</AlertDialogTitle>
-                        <AlertDialogDescription>
+                        <div className="flex items-center gap-3 mb-2">
+                            <div className="h-10 w-10 bg-red-100 rounded-xl flex items-center justify-center">
+                                <UserX className="h-5 w-5 text-red-600" />
+                            </div>
+                            <AlertDialogTitle>Deactivate Employee</AlertDialogTitle>
+                        </div>
+                        <AlertDialogDescription className="text-left">
                             Are you sure you want to deactivate{' '}
-                            <strong>{deactivateDialog.employee?.name}</strong>? They will no longer be able to access
-                            the system.
+                            <strong className="text-slate-900">{deactivateDialog.employee?.name}</strong>?
+                            They will no longer be able to access the system.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleDeactivate} className="bg-red-600 hover:bg-red-700">
+                        <AlertDialogCancel className="rounded-lg">Cancel</AlertDialogCancel>
+                        <AlertDialogAction
+                            onClick={handleDeactivate}
+                            className="bg-red-600 hover:bg-red-700 rounded-lg"
+                        >
                             Deactivate
                         </AlertDialogAction>
                     </AlertDialogFooter>

@@ -12,6 +12,7 @@ import { DailySummaryCard } from '@/components/attendance/DailySummaryCard'
 import { MissingEntryModal } from '@/components/attendance/MissingEntryModal'
 import { MyRequestsHistory } from '@/components/attendance/MyRequestsHistory'
 import { RecentActivityList } from '@/components/attendance/RecentActivityList'
+import { MyMonthlyStats } from '@/components/attendance/MyMonthlyStats'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -19,7 +20,7 @@ import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { DateRangePicker } from '@/components/ui/date-range-picker'
-import { format, subDays } from 'date-fns'
+import { format, startOfWeek } from 'date-fns'
 import Link from 'next/link'
 import { cn } from '@/lib/utils'
 import {
@@ -42,6 +43,8 @@ import {
     Building2,
     Briefcase,
     Search,
+    HelpCircle,
+    Info,
 } from 'lucide-react'
 import {
     Table,
@@ -66,6 +69,40 @@ const teamNavItems = [
     { id: 'pending-requests', label: 'Pending Requests', icon: ClipboardList },
 ]
 
+// Tab descriptions for user guidance
+const tabDescriptions: Record<string, { title: string; description: string; color: string }> = {
+    'team-overview': {
+        title: 'Team Overview Dashboard',
+        description: 'Get a quick snapshot of your team\'s attendance status. View pending requests that need your attention, team attendance summary, and quickly navigate to detailed views.',
+        color: 'blue'
+    },
+    'team-summary': {
+        title: 'Detailed Team Summary',
+        description: 'Analyze your team members\' attendance over any date range. Click on any employee row to view their complete attendance history and records.',
+        color: 'green'
+    },
+    'pending-requests': {
+        title: 'Pending Approval Requests',
+        description: 'Review and process missing entry requests from your team members. Approve valid requests or reject with a reason. Requests are sorted by submission date.',
+        color: 'amber'
+    },
+    'my-attendance': {
+        title: 'Your Personal Attendance',
+        description: 'Track your own attendance for the day. Check in/out and view your daily summary. Use the "Request Missing Entry" button if needed.',
+        color: 'blue'
+    },
+    'my-history': {
+        title: 'Your Attendance History',
+        description: 'View your complete attendance records. Analyze your worked hours, violations, and leave days over any time period.',
+        color: 'green'
+    },
+    'my-requests': {
+        title: 'Your Missing Entry Requests',
+        description: 'Track the status of your own missing entry requests. View pending, approved, and rejected requests.',
+        color: 'amber'
+    },
+}
+
 function ApproverDashboardContent() {
     const { profile, signOut, isLoading: authLoading } = useAuth()
     const { team } = useApproverTeam()
@@ -77,8 +114,8 @@ function ApproverDashboardContent() {
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
-    // Date range state
-    const [startDate, setStartDate] = useState<Date>(subDays(new Date(), 30))
+    // Date range state - default to current week starting from Monday
+    const [startDate, setStartDate] = useState<Date>(startOfWeek(new Date(), { weekStartsOn: 1 }))
     const [endDate, setEndDate] = useState<Date>(new Date())
 
     // Selected employee for detailed view
@@ -90,7 +127,7 @@ function ApproverDashboardContent() {
     const { summaries, isLoading: summaryLoading, refetch } = useTeamSummary(startDate, endDate)
 
     // Filter team members by search term
-    const filteredTeam = team?.filter(member => 
+    const filteredTeam = team?.filter(member =>
         member.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         member.email?.toLowerCase().includes(searchTerm.toLowerCase())
     ) || []
@@ -134,14 +171,14 @@ function ApproverDashboardContent() {
         const Icon = item.icon
         const isActive = activeTab === item.id
         const isPendingRequests = item.id === 'pending-requests'
-        
+
         return (
             <button
                 onClick={() => handleNavClick(item.id)}
                 className={cn(
                     "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200",
-                    isActive 
-                        ? "bg-blue-100 text-blue-700 shadow-sm" 
+                    isActive
+                        ? "bg-blue-100 text-blue-700 shadow-sm"
                         : "text-gray-600 hover:bg-gray-100 hover:text-gray-900",
                     collapsed && "justify-center px-2"
                 )}
@@ -171,7 +208,7 @@ function ApproverDashboardContent() {
         <div className="min-h-screen bg-gray-50 flex">
             {/* Mobile Menu Overlay */}
             {mobileMenuOpen && (
-                <div 
+                <div
                     className="fixed inset-0 bg-black/50 z-40 lg:hidden"
                     onClick={() => setMobileMenuOpen(false)}
                 />
@@ -198,7 +235,7 @@ function ApproverDashboardContent() {
                         </div>
                     )}
                     {/* Mobile Close Button */}
-                    <button 
+                    <button
                         onClick={() => setMobileMenuOpen(false)}
                         className="lg:hidden ml-auto p-1 hover:bg-gray-100 rounded"
                     >
@@ -310,7 +347,7 @@ function ApproverDashboardContent() {
 
                         {/* Quick Stats Badge */}
                         {pendingRequests.length > 0 && (
-                            <div 
+                            <div
                                 className="hidden md:flex items-center gap-2 px-3 py-1.5 bg-orange-50 border border-orange-200 rounded-lg cursor-pointer hover:bg-orange-100 transition-colors"
                                 onClick={() => setActiveTab('pending-requests')}
                             >
@@ -335,6 +372,46 @@ function ApproverDashboardContent() {
 
                 {/* Page Content */}
                 <main className="flex-1 p-4 lg:p-6 overflow-auto">
+                    {/* Tab Description Card */}
+                    {tabDescriptions[activeTab] && (
+                        <div className={cn(
+                            "mb-6 p-4 rounded-lg border",
+                            tabDescriptions[activeTab].color === 'blue' && "bg-blue-50 border-blue-200",
+                            tabDescriptions[activeTab].color === 'green' && "bg-green-50 border-green-200",
+                            tabDescriptions[activeTab].color === 'amber' && "bg-amber-50 border-amber-200",
+                        )}>
+                            <div className="flex items-start gap-3">
+                                <div className={cn(
+                                    "p-2 rounded-lg flex-shrink-0",
+                                    tabDescriptions[activeTab].color === 'blue' && "bg-blue-100",
+                                    tabDescriptions[activeTab].color === 'green' && "bg-green-100",
+                                    tabDescriptions[activeTab].color === 'amber' && "bg-amber-100",
+                                )}>
+                                    <HelpCircle className={cn(
+                                        "h-5 w-5",
+                                        tabDescriptions[activeTab].color === 'blue' && "text-blue-600",
+                                        tabDescriptions[activeTab].color === 'green' && "text-green-600",
+                                        tabDescriptions[activeTab].color === 'amber' && "text-amber-600",
+                                    )} />
+                                </div>
+                                <div>
+                                    <h3 className={cn(
+                                        "font-semibold",
+                                        tabDescriptions[activeTab].color === 'blue' && "text-blue-900",
+                                        tabDescriptions[activeTab].color === 'green' && "text-green-900",
+                                        tabDescriptions[activeTab].color === 'amber' && "text-amber-900",
+                                    )}>{tabDescriptions[activeTab].title}</h3>
+                                    <p className={cn(
+                                        "text-sm mt-1",
+                                        tabDescriptions[activeTab].color === 'blue' && "text-blue-700",
+                                        tabDescriptions[activeTab].color === 'green' && "text-green-700",
+                                        tabDescriptions[activeTab].color === 'amber' && "text-amber-700",
+                                    )}>{tabDescriptions[activeTab].description}</p>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
                     {/* ===== TEAM OVERVIEW ===== */}
                     {activeTab === 'team-overview' && (
                         <div className="space-y-6">
@@ -356,7 +433,7 @@ function ApproverDashboardContent() {
                                 </Card>
 
                                 {/* Pending Requests */}
-                                <Card 
+                                <Card
                                     className={cn(
                                         "bg-white shadow-sm transition-all cursor-pointer",
                                         pendingRequests.length > 0 ? "hover:shadow-md hover:border-orange-300" : ""
@@ -371,7 +448,7 @@ function ApproverDashboardContent() {
                                                     {pendingRequests.length}
                                                 </p>
                                             </div>
-                                            <div className={cn("h-12 w-12 rounded-full flex items-center justify-center", 
+                                            <div className={cn("h-12 w-12 rounded-full flex items-center justify-center",
                                                 pendingRequests.length > 0 ? "bg-orange-100" : "bg-gray-100")}>
                                                 <ClipboardList className={cn("h-6 w-6", pendingRequests.length > 0 ? "text-orange-600" : "text-gray-400")} />
                                             </div>
@@ -390,8 +467,8 @@ function ApproverDashboardContent() {
                                                 <ClipboardList className="h-5 w-5 text-orange-600" />
                                                 Requests Awaiting Your Approval
                                             </CardTitle>
-                                            <Button 
-                                                variant="ghost" 
+                                            <Button
+                                                variant="ghost"
                                                 size="sm"
                                                 onClick={() => setActiveTab('pending-requests')}
                                                 className="text-orange-600 hover:text-orange-700"
@@ -450,8 +527,8 @@ function ApproverDashboardContent() {
                                             <Users className="h-5 w-5 text-blue-600" />
                                             Your Team
                                         </CardTitle>
-                                        <Button 
-                                            variant="ghost" 
+                                        <Button
+                                            variant="ghost"
                                             size="sm"
                                             onClick={() => setActiveTab('team-summary')}
                                             className="text-blue-600 hover:text-blue-700"
@@ -475,8 +552,8 @@ function ApproverDashboardContent() {
                                     ) : (
                                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                                             {summaries.slice(0, 6).map((member) => (
-                                                <div 
-                                                    key={member.employee_id} 
+                                                <div
+                                                    key={member.employee_id}
                                                     className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg hover:bg-gray-100 cursor-pointer transition-colors"
                                                     onClick={() => {
                                                         setSelectedEmployeeId(String(member.employee_id))
@@ -782,6 +859,9 @@ function ApproverDashboardContent() {
                                     <DailySummaryCard />
                                 </div>
                             </div>
+
+                            {/* Monthly Stats Overview */}
+                            <MyMonthlyStats />
 
                             {/* Tabs for History, Activity, Requests */}
                             <Tabs defaultValue="history" className="space-y-4">

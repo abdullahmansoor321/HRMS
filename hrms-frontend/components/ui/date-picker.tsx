@@ -15,7 +15,11 @@ import {
 
 interface DatePickerProps {
   value?: Date
+  // Backwards compatibility: also accept `date` prop if some usages use it
+  date?: Date
   onChange?: (date: Date | undefined) => void
+  // Backwards compatibility: also accept `onSelect` prop if some usages use it
+  onSelect?: (date: Date | undefined) => void
   placeholder?: string
   disabled?: boolean
   minDate?: Date
@@ -25,7 +29,9 @@ interface DatePickerProps {
 
 export function DatePicker({
   value,
+  date,
   onChange,
+  onSelect,
   placeholder = "Pick a date",
   disabled = false,
   minDate,
@@ -47,15 +53,17 @@ export function DatePicker({
           )}
         >
           <CalendarIcon className="mr-2 h-4 w-4 text-gray-400" />
-          {value ? format(value, "PPP") : <span>{placeholder}</span>}
+          { (value || date) ? format((value || date) as Date, "PPP") : <span>{placeholder}</span> }
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-auto p-0" align="start">
         <Calendar
           mode="single"
-          selected={value}
-          onSelect={(date) => {
-            onChange?.(date)
+          selected={value || date}
+          onSelect={(d) => {
+            // prefer onChange, otherwise call onSelect for older usages
+            if (onChange) onChange(d)
+            else if (onSelect) onSelect(d)
             setOpen(false)
           }}
           disabled={(date) => {

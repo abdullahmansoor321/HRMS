@@ -1,17 +1,28 @@
 'use client'
 
 import { useOrgSummary } from '@/hooks/useOrgSummary'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import {
+    Users,
+    Building2,
+    CheckCircle2,
+    XCircle,
+    Clock,
+    LogOut,
+    AlertTriangle,
+    BarChart3
+} from 'lucide-react'
+import { cn } from '@/lib/utils'
 
 export function OrgSummaryCards() {
     const { summary, isLoading } = useOrgSummary()
 
     if (isLoading) {
         return (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
                 {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-                    <Skeleton key={i} className="h-32 w-full rounded-xl" />
+                    <Skeleton key={i} className="h-24 md:h-28 w-full rounded-xl" />
                 ))}
             </div>
         )
@@ -20,79 +31,136 @@ export function OrgSummaryCards() {
     if (!summary) {
         return (
             <div className="text-center py-8">
-                <p className="text-sm text-gray-500">No summary data available</p>
+                <p className="text-sm text-slate-500">No summary data available</p>
             </div>
         )
     }
 
     const cards = [
         {
-            title: 'Total Employees',
+            title: 'Team Strength',
             value: summary.total_employees,
-            icon: '👥',
-            color: 'bg-blue-50 text-blue-600',
-        },
-        {
-            title: 'Total Teams',
-            value: summary.total_teams,
-            icon: '🏢',
-            color: 'bg-teal-50 text-teal-600',
+            subtitle: `across ${summary.total_teams} team${summary.total_teams !== 1 ? 's' : ''}`,
+            icon: Users,
+            gradient: 'from-blue-500 to-indigo-600',
+            bgColor: 'bg-blue-50',
+            textColor: 'text-blue-600',
+            iconBg: 'bg-blue-100',
+            darkBg: 'dark:bg-blue-950',
+            darkText: 'dark:text-blue-400',
         },
         {
             title: 'Present Today',
             value: summary.present_today,
-            icon: '✅',
-            color: 'bg-green-50 text-green-600',
+            subtitle: `${summary.total_employees > 0 ? Math.round((summary.present_today / summary.total_employees) * 100) : 0}% attendance`,
+            icon: CheckCircle2,
+            gradient: 'from-emerald-500 to-green-600',
+            bgColor: 'bg-emerald-50',
+            textColor: 'text-emerald-600',
+            iconBg: 'bg-emerald-100',
+            darkBg: 'dark:bg-emerald-950',
+            darkText: 'dark:text-emerald-400',
         },
         {
             title: 'Absent Today',
             value: summary.absent_today,
-            icon: '❌',
-            color: 'bg-red-50 text-red-600',
+            subtitle: `${summary.total_employees > 0 ? Math.round((summary.absent_today / summary.total_employees) * 100) : 0}% of team`,
+            icon: XCircle,
+            gradient: 'from-red-500 to-rose-600',
+            bgColor: 'bg-red-50',
+            textColor: 'text-red-600',
+            iconBg: 'bg-red-100',
+            darkBg: 'dark:bg-red-950',
+            darkText: 'dark:text-red-400',
         },
         {
-            title: 'Late Arrivals',
-            value: summary.late_arrivals,
-            icon: '⏰',
-            color: 'bg-yellow-50 text-yellow-600',
+            title: 'On-Time Rate',
+            value: summary.total_employees > 0 
+                ? `${Math.round(((summary.present_today - summary.late_arrivals) / summary.total_employees) * 100)}%`
+                : '—',
+            subtitle: `${summary.late_arrivals} late arrival${summary.late_arrivals !== 1 ? 's' : ''}`,
+            icon: Clock,
+            gradient: 'from-amber-500 to-orange-600',
+            bgColor: 'bg-amber-50',
+            textColor: 'text-amber-600',
+            iconBg: 'bg-amber-100',
+            darkBg: 'dark:bg-amber-950',
+            darkText: 'dark:text-amber-400',
         },
         {
             title: 'Early Departures',
             value: summary.early_departures,
-            icon: '🚪',
-            color: 'bg-orange-50 text-orange-600',
+            subtitle: 'left before shift end',
+            icon: LogOut,
+            gradient: 'from-orange-500 to-red-600',
+            bgColor: 'bg-orange-50',
+            textColor: 'text-orange-600',
+            iconBg: 'bg-orange-100',
+            darkBg: 'dark:bg-orange-950',
+            darkText: 'dark:text-orange-400',
         },
         {
-            title: 'Violations Today',
-            value: summary.violations_today,
-            icon: '⚠️',
-            color: 'bg-red-50 text-red-600',
-        },
-        {
-            title: 'Avg Worked Hours',
-            value: `${summary.avg_worked_hours.toFixed(1)}h`,
-            icon: '📊',
-            color: 'bg-blue-50 text-blue-600',
+            title: 'Avg Daily Hours',
+            value: summary.avg_worked_hours.toFixed(1) + 'h',
+            subtitle: 'team average',
+            icon: BarChart3,
+            gradient: 'from-indigo-500 to-purple-600',
+            bgColor: 'bg-indigo-50',
+            textColor: 'text-indigo-600',
+            iconBg: 'bg-indigo-100',
+            darkBg: 'dark:bg-indigo-950',
+            darkText: 'dark:text-indigo-400',
         },
     ]
 
     return (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
-            {cards.map((card, index) => (
-                <Card key={index} className="hover:shadow-lg transition-shadow">
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 p-4 md:p-6">
-                        <CardTitle className="text-xs md:text-sm font-medium text-gray-600">
-                            {card.title}
-                        </CardTitle>
-                        <span className={`text-xl md:text-2xl p-1.5 md:p-2 rounded-lg ${card.color}`}>
-                            {card.icon}
-                        </span>
-                    </CardHeader>
-                    <CardContent className="p-4 pt-0 md:p-6 md:pt-0">
-                        <div className="text-2xl md:text-3xl font-bold">{card.value}</div>
-                    </CardContent>
-                </Card>
-            ))}
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 md:gap-4">
+            {cards.map((card, index) => {
+                const Icon = card.icon
+                return (
+                    <Card
+                        key={index}
+                        className={cn(
+                            "group relative overflow-hidden border-0 shadow-sm hover:shadow-md transition-all duration-300 cursor-default h-full flex flex-col",
+                            card.bgColor,
+                            card.darkBg
+                        )}
+                    >
+                        {/* Gradient accent bar */}
+                        <div className={cn(
+                            "absolute top-0 left-0 right-0 h-1 bg-gradient-to-r",
+                            card.gradient
+                        )} />
+
+                        <CardContent className="p-3 md:p-4 pt-4 flex-1 flex flex-col justify-between">
+                            <div className="flex items-start justify-between mb-3">
+                                <p className="text-[10px] md:text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
+                                    {card.title}
+                                </p>
+                                <div className={cn(
+                                    "h-7 w-7 md:h-8 md:w-8 rounded-lg flex items-center justify-center flex-shrink-0 transition-transform duration-300 group-hover:scale-110",
+                                    card.iconBg
+                                )}>
+                                    <Icon className={cn("h-3.5 w-3.5 md:h-4 md:w-4", card.textColor, card.darkText)} />
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <p className={cn(
+                                    "text-2xl md:text-3xl font-bold",
+                                    card.textColor,
+                                    card.darkText
+                                )}>
+                                    {card.value}
+                                </p>
+                                <p className="text-[10px] md:text-xs text-slate-500 dark:text-slate-400 mt-1 leading-tight">
+                                    {card.subtitle}
+                                </p>
+                            </div>
+                        </CardContent>
+                    </Card>
+                )
+            })}
         </div>
     )
 }

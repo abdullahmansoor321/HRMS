@@ -3,6 +3,12 @@ import { useQuery } from '@tanstack/react-query'
 import { format } from 'date-fns'
 import { useAuth } from '@/contexts/AuthContext'
 
+export interface DailySummarySession {
+    check_in: string
+    check_out: string | null
+    duration_hours: number
+}
+
 export interface DailySummary {
     employee_id: number
     date: string
@@ -17,6 +23,7 @@ export interface DailySummary {
     violation_hours: number
     status: 'OK' | 'VIOLATION' | 'NO_ATTENDANCE' | 'EXCEPTION_DAY' | 'LEAVE' | 'WEEKEND'
     exception_type?: 'HOLIDAY' | 'WEEKEND' | 'OFF_DAY' | 'HALF_DAY' | null
+    sessions?: DailySummarySession[]
 }
 
 export function useDailySummary(date?: Date, employeeId?: number) {

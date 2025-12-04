@@ -27,10 +27,48 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { Shield, Plus, Edit, Trash2 } from 'lucide-react'
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { Shield, Plus, Edit, Trash2, MoreVertical, XCircle, Search, Crown, UserCheck, User } from 'lucide-react'
+import { cn } from '@/lib/utils'
+
+// Role configurations with icons and colors
+const roleConfigs: Record<string, { icon: React.ComponentType<{ className?: string }>, bgColor: string, textColor: string, iconBg: string }> = {
+    admin: {
+        icon: Crown,
+        bgColor: 'bg-gradient-to-br from-red-500 to-rose-600',
+        textColor: 'text-red-600',
+        iconBg: 'bg-red-100',
+    },
+    approver: {
+        icon: UserCheck,
+        bgColor: 'bg-gradient-to-br from-blue-500 to-indigo-600',
+        textColor: 'text-blue-600',
+        iconBg: 'bg-blue-100',
+    },
+    employee: {
+        icon: User,
+        bgColor: 'bg-gradient-to-br from-emerald-500 to-teal-600',
+        textColor: 'text-emerald-600',
+        iconBg: 'bg-emerald-100',
+    },
+}
+
+const getDefaultRoleConfig = () => ({
+    icon: Shield,
+    bgColor: 'bg-gradient-to-br from-slate-500 to-slate-600',
+    textColor: 'text-slate-600',
+    iconBg: 'bg-slate-100',
+})
 
 export function RoleManagement() {
     const { roles, isLoading, error, createRole, updateRole, deleteRole } = useRoles()
+    const [searchTerm, setSearchTerm] = useState('')
     const [formOpen, setFormOpen] = useState(false)
     const [editingRole, setEditingRole] = useState<Role | null>(null)
     const [deleteDialog, setDeleteDialog] = useState<{ open: boolean; role: Role | null }>({
@@ -53,7 +91,6 @@ export function RoleManagement() {
 
     const [formData, setFormData] = useState(initialFormData)
 
-    // Reset form when dialog opens/closes or editing role changes
     useEffect(() => {
         setFormData(initialFormData)
     }, [initialFormData, formOpen])
@@ -96,29 +133,23 @@ export function RoleManagement() {
         }
     }
 
-    const getRoleColor = (roleName: string) => {
-        switch (roleName.toLowerCase()) {
-            case 'admin':
-                return 'bg-red-100 text-red-700 border-red-200'
-            case 'approver':
-                return 'bg-blue-100 text-blue-700 border-blue-200'
-            case 'employee':
-                return 'bg-green-100 text-green-700 border-green-200'
-            default:
-                return 'bg-gray-100 text-gray-700 border-gray-200'
-        }
+    const getRoleConfig = (roleName: string) => {
+        return roleConfigs[roleName.toLowerCase()] || getDefaultRoleConfig()
     }
+
+    const filteredRoles = roles?.filter(role =>
+        role.role_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        role.description?.toLowerCase().includes(searchTerm.toLowerCase())
+    )
 
     if (error) {
         return (
-            <Card>
-                <CardHeader>
-                    <CardTitle>Role Management</CardTitle>
-                </CardHeader>
-                <CardContent>
+            <Card className="border-red-200 bg-red-50">
+                <CardContent className="pt-6">
                     <div className="text-center py-8">
-                        <p className="text-sm text-red-600">Failed to load roles.</p>
-                        <p className="text-xs text-gray-500 mt-2">
+                        <XCircle className="h-12 w-12 text-red-400 mx-auto mb-4" />
+                        <p className="text-sm text-red-600 font-medium">Failed to load roles</p>
+                        <p className="text-xs text-red-500 mt-2">
                             {error instanceof Error ? error.message : 'Unknown error'}
                         </p>
                     </div>
@@ -129,15 +160,21 @@ export function RoleManagement() {
 
     if (isLoading) {
         return (
-            <Card>
+            <Card className="border-slate-200">
                 <CardHeader>
-                    <CardTitle>Role Management</CardTitle>
+                    <div className="flex items-center gap-3">
+                        <Skeleton className="h-10 w-10 rounded-xl" />
+                        <div className="space-y-2">
+                            <Skeleton className="h-5 w-40" />
+                            <Skeleton className="h-4 w-60" />
+                        </div>
+                    </div>
                 </CardHeader>
                 <CardContent>
                     <div className="grid gap-4 md:grid-cols-3">
-                        <Skeleton className="h-32 w-full" />
-                        <Skeleton className="h-32 w-full" />
-                        <Skeleton className="h-32 w-full" />
+                        <Skeleton className="h-36 rounded-xl" />
+                        <Skeleton className="h-36 rounded-xl" />
+                        <Skeleton className="h-36 rounded-xl" />
                     </div>
                 </CardContent>
             </Card>
@@ -146,123 +183,181 @@ export function RoleManagement() {
 
     return (
         <>
-            <Card>
-                <CardHeader>
-                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                        <div>
-                            <CardTitle className="text-base md:text-lg">Role Management</CardTitle>
-                            <CardDescription className="text-xs md:text-sm">
-                                Manage system roles and permissions ({roles?.length || 0} roles)
-                            </CardDescription>
+            <Card className="border-slate-200 shadow-sm">
+                <CardHeader className="pb-4">
+                    <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                        <div className="flex items-center gap-3">
+                            <div className="h-11 w-11 bg-gradient-to-br from-violet-500 to-purple-600 rounded-xl flex items-center justify-center shadow-lg shadow-violet-500/20">
+                                <Shield className="h-5 w-5 text-white" />
+                            </div>
+                            <div>
+                                <CardTitle className="text-lg">System Roles</CardTitle>
+                                <CardDescription className="text-sm">
+                                    {roles?.length || 0} roles defined
+                                </CardDescription>
+                            </div>
                         </div>
-                        <Button onClick={handleAdd} className="w-full sm:w-auto text-xs md:text-sm">
-                            <Plus className="mr-2 h-3 w-3 md:h-4 md:w-4" />
-                            Add Role
+                        <Button onClick={handleAdd} className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 shadow-lg shadow-violet-600/25">
+                            <Plus className="mr-2 h-4 w-4" />
+                            Create Role
                         </Button>
                     </div>
                 </CardHeader>
-                <CardContent>
-                    {roles && roles.length > 0 ? (
-                        <div className="grid gap-3 md:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-                            {roles.map((role) => (
-                                <Card key={role.role_id} className="hover:shadow-md transition-shadow">
-                                    <CardHeader className="pb-3">
-                                        <div className="flex items-start justify-between gap-2">
-                                            <div className="flex items-center gap-2 min-w-0">
-                                                <Shield className="h-4 w-4 md:h-5 md:w-5 text-blue-600 flex-shrink-0" />
-                                                <CardTitle className="text-sm md:text-base truncate">{role.role_name}</CardTitle>
-                                            </div>
-                                            <Badge variant="outline" className={`${getRoleColor(role.role_name)} text-[10px] md:text-xs whitespace-nowrap flex-shrink-0`}>
-                                                ID: {role.role_id}
-                                            </Badge>
-                                        </div>
-                                    </CardHeader>
-                                    <CardContent className="space-y-3">
-                                        <p className="text-xs md:text-sm text-gray-600 line-clamp-2">
-                                            {role.description || 'No description provided'}
-                                        </p>
+                <CardContent className="space-y-4">
+                    {/* Search */}
+                    {roles && roles.length > 0 && (
+                        <div className="relative">
+                            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                            <Input
+                                placeholder="Search roles..."
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                                className="pl-10 bg-slate-50 border-slate-200 focus:bg-white transition-colors"
+                            />
+                        </div>
+                    )}
 
-                                        <div className="flex items-center gap-2 pt-2 border-t">
-                                            <Button
-                                                variant="outline"
-                                                size="sm"
-                                                onClick={() => handleEdit(role)}
-                                                className="flex-1 text-xs md:text-sm"
-                                            >
-                                                <Edit className="mr-1 h-3 w-3" />
-                                                Edit
-                                            </Button>
-                                            <Button
-                                                variant="outline"
-                                                size="sm"
-                                                onClick={() => setDeleteDialog({ open: true, role })}
-                                                className="text-red-600 hover:text-red-700 hover:bg-red-50 text-xs md:text-sm px-2 md:px-3"
-                                            >
-                                                <Trash2 className="h-3 w-3" />
-                                            </Button>
-                                        </div>
-                                    </CardContent>
-                                </Card>
-                            ))}
+                    {filteredRoles && filteredRoles.length > 0 ? (
+                        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                            {filteredRoles.map((role) => {
+                                const config = getRoleConfig(role.role_name)
+                                const Icon = config.icon
+
+                                return (
+                                    <Card
+                                        key={role.role_id}
+                                        className="group relative overflow-hidden border-2 border-slate-200 hover:border-violet-200 transition-all duration-200 hover:shadow-lg"
+                                    >
+                                        {/* Color bar */}
+                                        <div className={cn("absolute top-0 left-0 right-0 h-1", config.bgColor)} />
+
+                                        <CardHeader className="pb-3 pt-5">
+                                            <div className="flex items-start justify-between">
+                                                <div className="flex items-center gap-3">
+                                                    <div className={cn(
+                                                        "h-11 w-11 rounded-xl flex items-center justify-center",
+                                                        config.iconBg
+                                                    )}>
+                                                        <Icon className={cn("h-5 w-5", config.textColor)} />
+                                                    </div>
+                                                    <div>
+                                                        <CardTitle className="text-base">{role.role_name}</CardTitle>
+                                                        <Badge variant="outline" className="mt-1 text-xs font-mono">
+                                                            ID: {role.role_id}
+                                                        </Badge>
+                                                    </div>
+                                                </div>
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger asChild>
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="sm"
+                                                            className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                                                        >
+                                                            <MoreVertical className="h-4 w-4" />
+                                                        </Button>
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent align="end" className="w-44">
+                                                        <DropdownMenuItem onClick={() => handleEdit(role)}>
+                                                            <Edit className="mr-2 h-4 w-4" />
+                                                            Edit Role
+                                                        </DropdownMenuItem>
+                                                        <DropdownMenuSeparator />
+                                                        <DropdownMenuItem
+                                                            onClick={() => setDeleteDialog({ open: true, role })}
+                                                            className="text-red-600 focus:text-red-600"
+                                                        >
+                                                            <Trash2 className="mr-2 h-4 w-4" />
+                                                            Delete Role
+                                                        </DropdownMenuItem>
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
+                                            </div>
+                                        </CardHeader>
+                                        <CardContent>
+                                            <p className="text-sm text-slate-600 line-clamp-2">
+                                                {role.description || 'No description provided'}
+                                            </p>
+                                        </CardContent>
+                                    </Card>
+                                )
+                            })}
                         </div>
                     ) : (
-                        <div className="text-center py-8 md:py-12">
-                            <Shield className="h-10 w-10 md:h-12 md:w-12 text-gray-400 mx-auto mb-3 md:mb-4" />
-                            <p className="text-xs md:text-sm text-gray-500">No roles defined yet.</p>
-                            <Button onClick={handleAdd} className="mt-3 md:mt-4 text-xs md:text-sm">
-                                <Plus className="mr-2 h-3 w-3 md:h-4 md:w-4" />
-                                Add Role
-                            </Button>
+                        <div className="text-center py-12">
+                            <div className="h-16 w-16 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                                <Shield className="h-8 w-8 text-slate-400" />
+                            </div>
+                            <p className="text-slate-600 font-medium">
+                                {searchTerm ? 'No roles match your search' : 'No roles defined yet'}
+                            </p>
+                            <p className="text-sm text-slate-500 mt-1">
+                                {searchTerm
+                                    ? 'Try a different search term'
+                                    : 'Create roles to control system access'}
+                            </p>
+                            {!searchTerm && (
+                                <Button onClick={handleAdd} className="mt-4">
+                                    <Plus className="mr-2 h-4 w-4" />
+                                    Create Role
+                                </Button>
+                            )}
                         </div>
                     )}
                 </CardContent>
             </Card>
 
+            {/* Create/Edit Dialog */}
             <Dialog open={formOpen} onOpenChange={setFormOpen}>
-                <DialogContent className="sm:max-w-md max-w-[95vw] max-h-[90vh] overflow-y-auto">
+                <DialogContent className="sm:max-w-md">
                     <DialogHeader>
-                        <DialogTitle className="text-base md:text-lg">{editingRole ? 'Edit Role' : 'Create New Role'}</DialogTitle>
-                        <DialogDescription className="text-xs md:text-sm">
+                        <div className="flex items-center gap-3 mb-2">
+                            <div className="h-10 w-10 bg-violet-100 rounded-xl flex items-center justify-center">
+                                <Shield className="h-5 w-5 text-violet-600" />
+                            </div>
+                            <DialogTitle>{editingRole ? 'Edit Role' : 'Create New Role'}</DialogTitle>
+                        </div>
+                        <DialogDescription>
                             {editingRole
                                 ? 'Update role details below.'
                                 : 'Add a new role to the system.'}
                         </DialogDescription>
                     </DialogHeader>
                     <form onSubmit={handleSubmit} className="space-y-4">
-                        <div>
-                            <Label htmlFor="role_name" className="text-xs md:text-sm">Role Name *</Label>
+                        <div className="space-y-2">
+                            <Label htmlFor="role_name">Role Name *</Label>
                             <Input
                                 id="role_name"
                                 value={formData.role_name}
                                 onChange={(e) =>
                                     setFormData({ ...formData, role_name: e.target.value })
                                 }
-                                placeholder="e.g., Manager"
+                                placeholder="e.g., Manager, Supervisor"
                                 required
-                                className="text-xs md:text-sm"
+                                className="bg-slate-50 focus:bg-white"
                             />
                         </div>
-                        <div>
-                            <Label htmlFor="description" className="text-xs md:text-sm">Description</Label>
+                        <div className="space-y-2">
+                            <Label htmlFor="description">Description</Label>
                             <Textarea
                                 id="description"
                                 value={formData.description}
                                 onChange={(e) =>
                                     setFormData({ ...formData, description: e.target.value })
                                 }
-                                placeholder="Brief description of this role's purpose..."
+                                placeholder="Describe this role's purpose and permissions..."
                                 rows={3}
-                                className="text-xs md:text-sm"
+                                className="bg-slate-50 focus:bg-white"
                             />
                         </div>
-                        <DialogFooter className="flex-col sm:flex-row gap-2">
-                            <Button type="button" variant="outline" onClick={() => setFormOpen(false)} className="w-full sm:w-auto text-xs md:text-sm">
+                        <DialogFooter className="gap-2 sm:gap-0">
+                            <Button type="button" variant="outline" onClick={() => setFormOpen(false)} className="rounded-lg">
                                 Cancel
                             </Button>
                             <Button
                                 type="submit"
                                 disabled={createRole.isPending || updateRole.isPending}
-                                className="w-full sm:w-auto text-xs md:text-sm"
+                                className="bg-violet-600 hover:bg-violet-700 rounded-lg"
                             >
                                 {createRole.isPending || updateRole.isPending
                                     ? 'Saving...'
@@ -275,25 +370,31 @@ export function RoleManagement() {
                 </DialogContent>
             </Dialog>
 
+            {/* Delete Confirmation */}
             <AlertDialog
                 open={deleteDialog.open}
                 onOpenChange={(open) => setDeleteDialog({ ...deleteDialog, open })}
             >
-                <AlertDialogContent>
+                <AlertDialogContent className="max-w-md">
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Delete Role</AlertDialogTitle>
-                        <AlertDialogDescription>
-                            Are you sure you want to delete <strong>{deleteDialog.role?.role_name}</strong>?
+                        <div className="flex items-center gap-3 mb-2">
+                            <div className="h-10 w-10 bg-red-100 rounded-xl flex items-center justify-center">
+                                <Trash2 className="h-5 w-5 text-red-600" />
+                            </div>
+                            <AlertDialogTitle>Delete Role</AlertDialogTitle>
+                        </div>
+                        <AlertDialogDescription className="text-left">
+                            Are you sure you want to delete <strong className="text-slate-900">{deleteDialog.role?.role_name}</strong>?
                             This will remove all role assignments. This action cannot be undone.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogCancel className="rounded-lg">Cancel</AlertDialogCancel>
                         <AlertDialogAction
                             onClick={handleDelete}
-                            className="bg-red-600 hover:bg-red-700"
+                            className="bg-red-600 hover:bg-red-700 rounded-lg"
                         >
-                            Delete
+                            Delete Role
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>

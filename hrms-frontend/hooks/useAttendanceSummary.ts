@@ -13,7 +13,7 @@ export interface DailySummaryItem {
     base_required_hours: number
     effective_required_hours: number
     violation_hours: number
-    status: 'OK' | 'VIOLATION' | 'NO_ATTENDANCE' | 'EXCEPTION_DAY' | 'LEAVE' | 'WEEKEND'
+    status: 'OK' | 'VIOLATION' | 'NO_ATTENDANCE' | 'EXCEPTION_DAY' | 'WEEKEND'
     exception_type?: 'HOLIDAY' | 'WEEKEND' | 'OFF_DAY' | 'HALF_DAY' | null
     notes?: string | null
     sessions?: { check_in: string, check_out: string | null, hours: number | null, is_orphan?: boolean }[]
@@ -29,6 +29,7 @@ export interface AggregateSummary {
     total_violation_hours: number
     total_compensatory_hours: number
     net_violation_hours: number
+    total_leaves: number
     days: DailySummaryItem[]
 }
 
@@ -92,6 +93,7 @@ export function useAttendanceSummary(
         totalViolationHours: summary?.total_violation_hours || 0,
         totalCompensatoryHours: summary?.total_compensatory_hours || 0,
         netViolationHours: summary?.net_violation_hours || 0,
+        totalLeaves: summary?.total_leaves || 0,
         isLoading,
         error,
         refetch,

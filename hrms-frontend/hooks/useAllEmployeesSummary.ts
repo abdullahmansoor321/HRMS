@@ -143,8 +143,10 @@ export function useAllEmployeesSummary(startDate?: Date, endDate?: Date) {
                         return createDefaultSummary(employee)
                     }
 
+                    // The backend uses `NO_ATTENDANCE` for days without attendance (counted as leave)
+                    // Also accept `LEAVE` in case some summaries return that status.
                     const leaveDays = data.days?.filter(
-                        (d: { status: string }) => d.status === 'LEAVE'
+                        (d: { status: string }) => d.status === 'NO_ATTENDANCE' || d.status === 'LEAVE'
                     ).length || 0
                     const exceptionDays = data.days?.filter(
                         (d: { status: string }) => d.status === 'EXCEPTION_DAY'
