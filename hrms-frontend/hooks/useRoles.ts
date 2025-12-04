@@ -36,6 +36,8 @@ export function useRoles() {
             if (error) throw error
             return data as Role[]
         },
+        staleTime: 60000,
+        refetchInterval: 120000,
     })
 
     const createRole = useMutation({

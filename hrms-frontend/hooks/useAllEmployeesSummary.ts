@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/client'
 import { useQuery } from '@tanstack/react-query'
 import { format, subDays } from 'date-fns'
+import { useEffect, useState } from 'react'
 
 export interface EmployeeSummary {
     employee_id: number
@@ -39,6 +40,17 @@ function getJobTitle(job: EmployeeRow['JobTitles']): string {
 
 export function useAllEmployeesSummary(startDate?: Date, endDate?: Date) {
     const supabase = createClient()
+    const [isVisible, setIsVisible] = useState(true)
+
+    // Track page visibility to disable polling when tab is not visible
+    useEffect(() => {
+        const handleVisibilityChange = () => {
+            setIsVisible(!document.hidden)
+        }
+
+        document.addEventListener('visibilitychange', handleVisibilityChange)
+        return () => document.removeEventListener('visibilitychange', handleVisibilityChange)
+    }, [])
 
     // Default to last 30 days if not specified
     const defaultEndDate = new Date()
@@ -76,7 +88,9 @@ export function useAllEmployeesSummary(startDate?: Date, endDate?: Date) {
                 throw empError
             }
 
-            // Fetched employees successfully
+            if (!employees || employees.length === 0) {
+                return { summaries: [], teams: [] }
+            }
 
             function createDefaultSummary(employee: EmployeeRow): EmployeeSummary {
                 return {
@@ -95,37 +109,43 @@ export function useAllEmployeesSummary(startDate?: Date, endDate?: Date) {
                 }
             }
 
-            // 2. Fetch summary for each employee
-            const summaryPromises = ((employees || []) as EmployeeRow[]).map(async (employee) => {
+            // 2. Fetch summaries for all employees via individual requests
+            const summaryPromises = (employees as EmployeeRow[]).map(async (employee) => {
                 try {
-                    const response = await fetch(
-                        `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/summary-aggregate`,
-                        {
-                            method: 'POST',
-                            headers: {
-                                Authorization: `Bearer ${session?.access_token}`,
-                                'Content-Type': 'application/json',
-                            },
-                            body: JSON.stringify({
-                                employee_id: employee.employee_id,
-                                start_date: start,
-                                end_date: end,
-                            }),
-                        }
-                    )
+                    const url = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/summary-aggregate`
+                    
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': `Bearer ${session?.access_token}`,
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            employee_id: employee.employee_id,
+                            start_date: start,
+                            end_date: end,
+                        }),
+                    })
 
                     if (!response.ok) {
-                        console.warn(`Failed to fetch summary for employee ${employee.employee_id}`)
+                        const errorText = await response.text()
+                        console.warn(
+                            `Failed to fetch summary for employee ${employee.employee_id}: ${response.status} ${response.statusText}`,
+                            errorText
+                        )
                         return createDefaultSummary(employee)
                     }
 
                     const data = await response.json()
+                    
+                    if (!data || typeof data !== 'object') {
+                        console.warn(`Invalid response data for employee ${employee.employee_id}:`, data)
+                        return createDefaultSummary(employee)
+                    }
 
-                    // Count leave days and exception days
                     const leaveDays = data.days?.filter(
                         (d: { status: string }) => d.status === 'LEAVE'
                     ).length || 0
-
                     const exceptionDays = data.days?.filter(
                         (d: { status: string }) => d.status === 'EXCEPTION_DAY'
                     ).length || 0
@@ -145,18 +165,19 @@ export function useAllEmployeesSummary(startDate?: Date, endDate?: Date) {
                         exception_days: exceptionDays,
                     } as EmployeeSummary
                 } catch (err) {
-                    console.error(`Error fetching summary for employee ${employee.employee_id}:`, err)
+                    console.error(`Error fetching summary for employee ${employee.employee_id}:`, err instanceof Error ? err.message : err)
                     return createDefaultSummary(employee)
                 }
             })
 
             const summaries = await Promise.all(summaryPromises)
-
-            // Extract unique teams for filtering
             const teams = [...new Set(summaries.map(s => s.team_name).filter(Boolean))]
-
             return { summaries, teams }
         },
+        staleTime: 5000, // 5 seconds for responsive admin dashboard
+        refetchInterval: isVisible ? 12000 : false, // Poll every 12 seconds when visible, disabled when hidden for efficiency
+        refetchOnWindowFocus: true, // Re-fetch immediately when tab regains focus
+        enabled: true, // Always enabled, but respects visibility for polling
     })
 
     return {

@@ -65,6 +65,8 @@ export function useTeams() {
 
             return teamsWithCounts as TeamWithStats[]
         },
+        staleTime: 30000,
+        refetchInterval: 60000,
     })
 
     const createTeam = useMutation({
@@ -106,6 +108,8 @@ export function useTeams() {
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['teams'] })
             queryClient.invalidateQueries({ queryKey: ['teams-data'] })
+            queryClient.invalidateQueries({ queryKey: ['employees'] })
+            queryClient.invalidateQueries({ queryKey: ['team-summary'] })
             toast.success('Team updated successfully')
         },
         onError: (error: Error) => {
@@ -128,6 +132,8 @@ export function useTeams() {
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['teams'] })
             queryClient.invalidateQueries({ queryKey: ['teams-data'] })
+            queryClient.invalidateQueries({ queryKey: ['employees'] })
+            queryClient.invalidateQueries({ queryKey: ['team-summary'] })
             toast.success('Team deleted successfully')
         },
         onError: (error: Error) => {

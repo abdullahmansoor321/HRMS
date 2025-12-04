@@ -16,7 +16,7 @@ export function useRecentActivity(limit = 10, employeeId?: number) {
     const { profile } = useAuth()
     const targetEmployeeId = employeeId || profile?.employee_id
 
-    const { data: events, isLoading } = useQuery({
+    const { data: events, isLoading, refetch } = useQuery({
         queryKey: ['recent-activity', targetEmployeeId, limit],
         queryFn: async () => {
             if (!targetEmployeeId) return []
@@ -32,6 +32,9 @@ export function useRecentActivity(limit = 10, employeeId?: number) {
             return data as AttendanceEvent[]
         },
         enabled: !!targetEmployeeId,
+        staleTime: 10000, // 10 seconds - seamless activity updates
+        refetchInterval: 15000, // Poll every 15 seconds for fresh recent activity
+        refetchOnWindowFocus: true, // Always refresh when user returns
     })
 
     return {

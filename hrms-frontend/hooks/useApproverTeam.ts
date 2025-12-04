@@ -34,6 +34,8 @@ export function useApproverTeam() {
 
             return response.json() as Promise<TeamMember[]>
         },
+        staleTime: 30000,
+        refetchInterval: 60000,
     })
 
     return {

@@ -25,7 +25,7 @@ export function useDailySummary(date?: Date, employeeId?: number) {
     const targetDate = date ? format(date, 'yyyy-MM-dd') : format(new Date(), 'yyyy-MM-dd')
     const targetEmployeeId = employeeId || profile?.employee_id
 
-    const { data: summary, isLoading, error } = useQuery({
+    const { data: summary, isLoading, error, refetch } = useQuery({
         queryKey: ['daily-summary', targetDate, targetEmployeeId],
         queryFn: async () => {
             if (!targetEmployeeId) return null
@@ -55,6 +55,9 @@ export function useDailySummary(date?: Date, employeeId?: number) {
             return response.json() as Promise<DailySummary>
         },
         enabled: !!targetEmployeeId,
+        staleTime: 15000, // 15 seconds for seamless updates
+        refetchInterval: 20000, // Poll every 20 seconds for smooth daily summary refresh
+        refetchOnWindowFocus: true, // Always refresh when user returns
     })
 
     return {

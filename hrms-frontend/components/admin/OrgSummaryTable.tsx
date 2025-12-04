@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { useAllEmployeesSummary, EmployeeSummary } from '@/hooks/useAllEmployeesSummary'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { format, subDays } from 'date-fns'
@@ -24,6 +23,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select'
+import { DateRangePicker } from '@/components/ui/date-range-picker'
 
 export function OrgSummaryTable() {
     const [startDate, setStartDate] = useState<Date>(subDays(new Date(), 30))
@@ -113,22 +113,13 @@ export function OrgSummaryTable() {
                         Organization Summary
                     </CardTitle>
                     <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2">
-                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1">
-                            <Input
-                                type="date"
-                                value={format(startDate, 'yyyy-MM-dd')}
-                                onChange={(e) => setStartDate(new Date(e.target.value))}
-                                className="w-full sm:w-auto text-xs md:text-sm"
-                            />
-                            <span className="text-xs md:text-sm text-muted-foreground hidden sm:inline">to</span>
-                            <Input
-                                type="date"
-                                value={format(endDate, 'yyyy-MM-dd')}
-                                onChange={(e) => setEndDate(new Date(e.target.value))}
-                                max={format(new Date(), 'yyyy-MM-dd')}
-                                className="w-full sm:w-auto text-xs md:text-sm"
-                            />
-                        </div>
+                        <DateRangePicker
+                            startDate={startDate}
+                            endDate={endDate}
+                            onStartDateChange={setStartDate}
+                            onEndDateChange={setEndDate}
+                            onApply={handleApply}
+                        />
                         <Select value={teamFilter} onValueChange={setTeamFilter}>
                             <SelectTrigger className="w-full sm:w-[180px] text-xs md:text-sm">
                                 <Filter className="h-3 w-3 md:h-4 md:w-4 mr-2" />
@@ -143,16 +134,11 @@ export function OrgSummaryTable() {
                                 ))}
                             </SelectContent>
                         </Select>
-                        <div className="flex gap-2">
-                            <Button size="sm" onClick={handleApply} className="bg-blue-600 hover:bg-blue-700 flex-1 sm:flex-initial text-xs md:text-sm">
-                                Apply
-                            </Button>
-                            <Button size="sm" variant="outline" onClick={handleExportToSheet} className="flex-1 sm:flex-initial text-xs md:text-sm">
-                                <Download className="h-3 w-3 md:h-4 md:w-4 sm:mr-2" />
-                                <span className="hidden sm:inline">Export to Sheet</span>
-                                <span className="sm:hidden">Export</span>
-                            </Button>
-                        </div>
+                        <Button size="sm" variant="outline" onClick={handleExportToSheet} className="flex-1 sm:flex-initial text-xs md:text-sm">
+                            <Download className="h-3 w-3 md:h-4 md:w-4 sm:mr-2" />
+                            <span className="hidden sm:inline">Export to Sheet</span>
+                            <span className="sm:hidden">Export</span>
+                        </Button>
                     </div>
                 </div>
             </CardHeader>

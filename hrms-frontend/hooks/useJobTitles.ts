@@ -22,6 +22,10 @@ export function useJobTitles() {
             if (error) throw error
             return data as JobTitle[]
         },
+        staleTime: 10 * 60 * 1000, // 10 minutes - job titles are static master data
+        refetchInterval: false, // No background polling - job titles rarely change
+        refetchOnWindowFocus: true, // Refresh when admin returns to tab
+        refetchIntervalInBackground: false, // Don't poll when tab is inactive
     })
 
     return {

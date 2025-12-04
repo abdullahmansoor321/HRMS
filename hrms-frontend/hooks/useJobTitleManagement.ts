@@ -40,6 +40,8 @@ export function useJobTitleManagement() {
             if (error) throw error
             return data as JobTitle[]
         },
+        staleTime: 60000,
+        refetchInterval: 120000,
     })
 
     const createJobTitle = useMutation({
@@ -56,6 +58,7 @@ export function useJobTitleManagement() {
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['job-titles-management'] })
             queryClient.invalidateQueries({ queryKey: ['job-titles'] })
+            queryClient.invalidateQueries({ queryKey: ['employees'] })
             toast.success('Job title created successfully')
         },
         onError: (error: Error) => {
@@ -81,6 +84,7 @@ export function useJobTitleManagement() {
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['job-titles-management'] })
             queryClient.invalidateQueries({ queryKey: ['job-titles'] })
+            queryClient.invalidateQueries({ queryKey: ['employees'] })
             toast.success('Job title updated successfully')
         },
         onError: (error: Error) => {
@@ -105,6 +109,7 @@ export function useJobTitleManagement() {
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['job-titles-management'] })
             queryClient.invalidateQueries({ queryKey: ['job-titles'] })
+            queryClient.invalidateQueries({ queryKey: ['employees'] })
             toast.success('Job title deactivated successfully')
         },
         onError: (error: Error) => {

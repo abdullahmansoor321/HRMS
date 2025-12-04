@@ -52,6 +52,8 @@ export function useReportingStructure() {
                 RelationshipType: Array.isArray(item.RelationshipType) ? item.RelationshipType[0] : item.RelationshipType,
             })) as ReportingStructure[]
         },
+        staleTime: 60000,
+        refetchInterval: 120000,
     })
 
     const createStructure = useMutation({
@@ -70,6 +72,8 @@ export function useReportingStructure() {
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['reporting-structure'] })
+            queryClient.invalidateQueries({ queryKey: ['approver-requests'] })
+            queryClient.invalidateQueries({ queryKey: ['approver-team'] })
             toast.success('Reporting structure created')
         },
         onError: (error: Error) => {
@@ -88,6 +92,8 @@ export function useReportingStructure() {
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['reporting-structure'] })
+            queryClient.invalidateQueries({ queryKey: ['approver-requests'] })
+            queryClient.invalidateQueries({ queryKey: ['approver-team'] })
             toast.success('Reporting structure deleted')
         },
         onError: (error: Error) => {

@@ -1,6 +1,10 @@
 import { createClient } from '@/lib/supabase/client'
 import { useQuery } from '@tanstack/react-query'
 
+// Cache configuration constants
+const EMPLOYEE_DETAILS_STALE_TIME = 60 * 1000 // 60 seconds - employee details rarely change mid-session
+const EMPLOYEE_DETAILS_REFETCH_INTERVAL = 60 * 1000 // 60 seconds - aligned with staleTime
+
 export interface EmployeeDetails {
     employee_id: number
     name: string
@@ -68,6 +72,10 @@ export function useEmployeeDetails(employeeId: number | null) {
             } as EmployeeDetails
         },
         enabled: !!employeeId,
+        staleTime: EMPLOYEE_DETAILS_STALE_TIME,
+        refetchInterval: EMPLOYEE_DETAILS_REFETCH_INTERVAL,
+        refetchIntervalInBackground: false, // Don't poll when tab is inactive - employee details rarely change
+        refetchOnWindowFocus: true, // Refresh when admin returns to tab
     })
 
     return {

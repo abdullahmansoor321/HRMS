@@ -49,13 +49,15 @@ export interface UpdateEmployeePayload {
     is_active?: boolean
     contact_no?: string | null
     left_at?: string | null
+    policy_effective_from?: string // Date when policy change takes effect
+    policy_change_reason?: string // Reason for policy change (optional)
 }
 
 export function useEmployees() {
     const supabase = createClient()
     const queryClient = useQueryClient()
 
-    const { data: employees, isLoading, error } = useQuery({
+    const { data: employees, isLoading, error, refetch } = useQuery({
         queryKey: ['employees'],
         queryFn: async () => {
             const { data, error } = await supabase
@@ -71,6 +73,10 @@ export function useEmployees() {
             if (error) throw error
             return data as EmployeeWithRelations[]
         },
+        staleTime: 60000, // 60 seconds - employee list changes infrequently
+        refetchOnWindowFocus: true, // Auto-refresh when admin returns to tab
+        refetchInterval: false, // No continuous polling - rely on mutations and manual refetch
+        // Callers can use refetch() for on-demand updates when needed
     })
 
     const createEmployee = useMutation({
@@ -86,6 +92,8 @@ export function useEmployees() {
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['employees'] })
+            queryClient.invalidateQueries({ queryKey: ['team-summary'] })
+            queryClient.invalidateQueries({ queryKey: ['org-summary'] })
             toast.success('Employee created successfully')
         },
         onError: (error: Error) => {
@@ -96,8 +104,59 @@ export function useEmployees() {
     })
 
     const updateEmployee = useMutation({
-        mutationFn: async (payload: UpdateEmployeePayload) => {
-            const { employee_id, ...updateData } = payload
+        mutationFn: async (payload: UpdateEmployeePayload & { policy_effective_from?: string; policy_change_reason?: string }) => {
+            const { 
+                employee_id, 
+                policy_effective_from, 
+                policy_change_reason,
+                ...updateData 
+            } = payload
+            
+            // If policy is being changed, record it in history
+            if (updateData.policy_override_id !== undefined) {
+                try {
+                    // Fetch the employee's current policy to detect actual changes
+                    const { data: currentEmployee, error: fetchError } = await supabase
+                        .from('Employees')
+                        .select('policy_override_id')
+                        .eq('employee_id', employee_id)
+                        .maybeSingle()
+
+                    if (fetchError) {
+                        console.error('Failed to fetch current employee policy:', fetchError)
+                        throw new Error('Failed to verify current policy before update')
+                    }
+
+                    const currentPolicyId = currentEmployee?.policy_override_id ?? null
+                    const newPolicyId = updateData.policy_override_id ?? null
+
+                    // Only record history if policy actually changed
+                    if (currentPolicyId !== newPolicyId) {
+                        const changeReason = policy_change_reason || 'Policy updated via admin'
+                        
+                        // Record the policy change in history
+                        // If removing a policy, record with null policy_id
+                        const { error: historyError } = await supabase
+                            .from('EmployeePolicyHistory')
+                            .insert({
+                                employee_id,
+                                policy_id: newPolicyId, // Can be null if removing policy
+                                effective_from: policy_effective_from || new Date().toISOString().split('T')[0],
+                                change_reason: changeReason,
+                            })
+                        
+                        if (historyError) {
+                            console.error('Failed to record policy history:', historyError)
+                            // Propagate error to prevent silent failures in audit trail
+                            throw new Error(`Failed to record policy change in history: ${historyError.message}`)
+                        }
+                    }
+                } catch (err) {
+                    // Re-throw to fail the mutation and surface the error to user
+                    throw err
+                }
+            }
+            
             const { data, error } = await supabase
                 .from('Employees')
                 .update(updateData)
@@ -110,6 +169,9 @@ export function useEmployees() {
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['employees'] })
+            queryClient.invalidateQueries({ queryKey: ['team-summary'] })
+            queryClient.invalidateQueries({ queryKey: ['org-summary'] })
+            queryClient.invalidateQueries({ queryKey: ['policy-history'] })
             toast.success('Employee updated successfully')
         },
         onError: (error: Error) => {
@@ -133,6 +195,8 @@ export function useEmployees() {
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['employees'] })
+            queryClient.invalidateQueries({ queryKey: ['team-summary'] })
+            queryClient.invalidateQueries({ queryKey: ['org-summary'] })
             toast.success('Employee deactivated successfully')
         },
         onError: (error: Error) => {
@@ -146,6 +210,7 @@ export function useEmployees() {
         employees,
         isLoading,
         error,
+        refetch,
         createEmployee,
         updateEmployee,
         deactivateEmployee,

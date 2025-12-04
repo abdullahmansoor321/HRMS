@@ -44,6 +44,9 @@ export function useApproverRequests() {
 
             return response.json() as Promise<MissingEntryRequest[]>
         },
+        staleTime: 3000, // Data considered stale after 3 seconds - critical for approvers
+        refetchInterval: 8000, // Auto-refresh every 8 seconds for responsive approval list
+        refetchOnWindowFocus: true, // Always refresh when user returns
     })
 
     return {

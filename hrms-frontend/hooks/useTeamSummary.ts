@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/client'
 import { useQuery } from '@tanstack/react-query'
 import { format, subDays } from 'date-fns'
+import { useEffect, useState } from 'react'
 import { useApproverTeam } from './useApproverTeam'
 
 export interface TeamMemberSummary {
@@ -21,6 +22,17 @@ export interface TeamMemberSummary {
 export function useTeamSummary(startDate?: Date, endDate?: Date) {
     const supabase = createClient()
     const { team, isLoading: isTeamLoading } = useApproverTeam()
+    const [isVisible, setIsVisible] = useState(true)
+
+    // Track page visibility to disable polling when tab is not visible
+    useEffect(() => {
+        const handleVisibilityChange = () => {
+            setIsVisible(!document.hidden)
+        }
+
+        document.addEventListener('visibilitychange', handleVisibilityChange)
+        return () => document.removeEventListener('visibilitychange', handleVisibilityChange)
+    }, [])
     
     // Default to last 30 days if not specified
     const defaultEndDate = new Date()
@@ -29,6 +41,12 @@ export function useTeamSummary(startDate?: Date, endDate?: Date) {
     const start = startDate ? format(startDate, 'yyyy-MM-dd') : format(defaultStartDate, 'yyyy-MM-dd')
     const end = endDate ? format(endDate, 'yyyy-MM-dd') : format(defaultEndDate, 'yyyy-MM-dd')
 
+    // Determine polling strategy based on team size
+    // For teams > 20 members, disable polling to reduce backend load (N requests per interval)
+    // Smaller teams can use moderate polling; rely on mutations and refetchOnWindowFocus
+    const isLargeTeam = (team?.length || 0) > 20
+    const refetchIntervalMs = isLargeTeam ? false : false // Disabled for all teams - rely on window focus
+    
     const { data: summaries, isLoading: isSummaryLoading, error, refetch } = useQuery({
         queryKey: ['team-summary', start, end, team?.map(t => t.employee_id)],
         queryFn: async () => {
@@ -121,6 +139,12 @@ export function useTeamSummary(startDate?: Date, endDate?: Date) {
             return Promise.all(summaryPromises)
         },
         enabled: !!team && team.length > 0,
+        staleTime: 60000, // 60 seconds - team summaries computed from aggregated employee data
+        refetchInterval: refetchIntervalMs, // No continuous polling - reduces backend load (N requests/interval × team size)
+        refetchOnWindowFocus: true, // Auto-refresh when approver returns to tab
+        refetchIntervalInBackground: false, // Don't poll when tab is inactive
+        // Note: Team summaries make N requests per poll (N = team size). For teams > 20 members,
+        // disable polling entirely to prevent backend overload. Use manual refetch() for on-demand updates.
     })
 
     // Calculate team totals

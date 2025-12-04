@@ -25,6 +25,9 @@ export function useEmployeeRoles() {
             if (error) throw error
             return data as EmployeeRole[]
         },
+        staleTime: 60000, // 60 seconds - data is fresh for this duration
+        // No refetchInterval: rely on mutation invalidation and refetchOnWindowFocus
+        // Role assignments are admin operations that don't require continuous polling
     })
 
     const assignRole = useMutation({

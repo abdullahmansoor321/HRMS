@@ -25,6 +25,8 @@ export function usePolicies() {
             if (error) throw error
             return data as AttendancePolicy[]
         },
+        staleTime: 60000,
+        refetchInterval: 120000,
     })
 
     return {

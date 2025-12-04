@@ -79,6 +79,9 @@ export function useAttendanceSummary(
             return response.json() as Promise<AggregateSummary>
         },
         enabled: !!targetEmployeeId,
+        staleTime: 10000, // 10 seconds - seamless update for employee attendance view
+        refetchInterval: 20000, // Poll every 20 seconds for fresh summary data
+        refetchOnWindowFocus: true, // Always refresh when tab returns to focus
     })
 
     return {

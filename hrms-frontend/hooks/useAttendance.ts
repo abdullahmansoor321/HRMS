@@ -32,6 +32,9 @@ export function useAttendance() {
             return data
         },
         enabled: !!profile?.employee_id,
+        staleTime: 15000, // 15 seconds - seamless refresh
+        refetchInterval: 15000, // Poll every 15 seconds for smooth real-time updates
+        refetchOnWindowFocus: true, // Always refresh when user returns to tab
     })
 
     // Fetch TODAY's last event to determine current status (Check In/Out)
@@ -55,6 +58,9 @@ export function useAttendance() {
             return data
         },
         enabled: !!profile?.employee_id,
+        staleTime: 10000, // 10 seconds - critical for check-in/out status
+        refetchInterval: 10000, // Poll every 10 seconds for immediate status updates
+        refetchOnWindowFocus: true, // Always refresh when user returns to tab
     })
 
     // Check In Mutation
@@ -86,6 +92,7 @@ export function useAttendance() {
             queryClient.invalidateQueries({ queryKey: ['attendance'] })
             queryClient.invalidateQueries({ queryKey: ['daily-summary'] })
             queryClient.invalidateQueries({ queryKey: ['recent-activity'] })
+            queryClient.invalidateQueries({ queryKey: ['attendance-summary'] })
         },
         onError: (error: Error) => {
             toast.error(error.message)
@@ -121,6 +128,7 @@ export function useAttendance() {
             queryClient.invalidateQueries({ queryKey: ['attendance'] })
             queryClient.invalidateQueries({ queryKey: ['daily-summary'] })
             queryClient.invalidateQueries({ queryKey: ['recent-activity'] })
+            queryClient.invalidateQueries({ queryKey: ['attendance-summary'] })
         },
         onError: (error: Error) => {
             toast.error(error.message)

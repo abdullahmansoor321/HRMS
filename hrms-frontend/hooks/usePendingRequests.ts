@@ -46,6 +46,9 @@ export function usePendingRequests() {
             if (error) throw error
             return data as PendingRequest[]
         },
+        staleTime: 3000, // Data considered stale after 3 seconds - critical for admins
+        refetchInterval: 8000, // Auto-refresh every 8 seconds for responsive request list
+        refetchOnWindowFocus: true, // Always refresh when user returns
     })
 
     const approveRequest = useMutation({
@@ -73,7 +76,13 @@ export function usePendingRequests() {
             return response.json()
         },
         onSuccess: () => {
+            // Invalidate all related queries for seamless UX
             queryClient.invalidateQueries({ queryKey: ['pending-requests'] })
+            queryClient.invalidateQueries({ queryKey: ['approver-requests'] })
+            queryClient.invalidateQueries({ queryKey: ['my-missing-entry-requests'] })
+            queryClient.invalidateQueries({ queryKey: ['attendance'] })
+            queryClient.invalidateQueries({ queryKey: ['daily-summary'] })
+            queryClient.invalidateQueries({ queryKey: ['recent-activity'] })
             toast.success('Request approved successfully')
         },
         onError: (error: Error) => {
@@ -106,7 +115,11 @@ export function usePendingRequests() {
             return response.json()
         },
         onSuccess: () => {
+            // Invalidate all related queries
             queryClient.invalidateQueries({ queryKey: ['pending-requests'] })
+            queryClient.invalidateQueries({ queryKey: ['approver-requests'] })
+            queryClient.invalidateQueries({ queryKey: ['my-missing-entry-requests'] })
+            queryClient.invalidateQueries({ queryKey: ['recent-activity'] })
             toast.success('Request rejected')
         },
         onError: (error: Error) => {

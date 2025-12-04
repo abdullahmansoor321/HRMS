@@ -4,7 +4,6 @@ import React, { useState } from 'react'
 import { useAttendanceSummary, type DailySummaryItem } from '@/hooks/useAttendanceSummary'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { format, subDays } from 'date-fns'
@@ -17,6 +16,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table'
+import { DateRangePicker } from '@/components/ui/date-range-picker'
 
 interface AttendanceSummaryTableProps {
     employeeId?: number
@@ -156,27 +156,13 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
             <CardHeader>
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                     <CardTitle>Attendance Summary</CardTitle>
-                    <div className="flex flex-wrap items-center gap-2">
-                        <div className="flex items-center gap-2">
-                            <Input
-                                type="date"
-                                value={format(startDate, 'yyyy-MM-dd')}
-                                onChange={(e) => setStartDate(new Date(e.target.value))}
-                                className="w-auto"
-                            />
-                            <span className="text-sm text-muted-foreground">to</span>
-                            <Input
-                                type="date"
-                                value={format(endDate, 'yyyy-MM-dd')}
-                                onChange={(e) => setEndDate(new Date(e.target.value))}
-                                max={format(new Date(), 'yyyy-MM-dd')}
-                                className="w-auto"
-                            />
-                        </div>
-                        <Button size="sm" onClick={handleApply}>
-                            Show
-                        </Button>
-                    </div>
+                    <DateRangePicker
+                        startDate={startDate}
+                        endDate={endDate}
+                        onStartDateChange={setStartDate}
+                        onEndDateChange={setEndDate}
+                        onApply={handleApply}
+                    />
                 </div>
             </CardHeader>
             <CardContent>

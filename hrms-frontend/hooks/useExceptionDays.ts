@@ -38,6 +38,10 @@ export function useExceptionDays() {
             if (error) throw error
             return data as ExceptionDay[]
         },
+        staleTime: 60000, // 60 seconds - exception days change only via mutations
+        refetchOnWindowFocus: true, // Auto-refresh when admin returns to tab
+        refetchInterval: false, // No continuous polling - rely on mutations and window focus
+        // Exception days are managed through create/update/delete mutations which invalidate this query
     })
 
     const createException = useMutation({
@@ -53,6 +57,8 @@ export function useExceptionDays() {
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['exception-days'] })
+            queryClient.invalidateQueries({ queryKey: ['daily-summary'] })
+            queryClient.invalidateQueries({ queryKey: ['attendance-summary'] })
             toast.success('Exception day added successfully')
         },
         onError: (error: Error) => {
@@ -77,6 +83,8 @@ export function useExceptionDays() {
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['exception-days'] })
+            queryClient.invalidateQueries({ queryKey: ['daily-summary'] })
+            queryClient.invalidateQueries({ queryKey: ['attendance-summary'] })
             toast.success('Exception day updated successfully')
         },
         onError: (error: Error) => {
@@ -98,6 +106,8 @@ export function useExceptionDays() {
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['exception-days'] })
+            queryClient.invalidateQueries({ queryKey: ['daily-summary'] })
+            queryClient.invalidateQueries({ queryKey: ['attendance-summary'] })
             toast.success('Exception day deleted successfully')
         },
         onError: (error: Error) => {

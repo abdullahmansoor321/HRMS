@@ -2,9 +2,28 @@ import { createClient } from '@/lib/supabase/client'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
+// Shared query keys to invalidate on approval/rejection for consistency
+const APPROVAL_RELATED_QUERY_KEYS = [
+    'approver-requests',
+    'pending-requests',
+    'my-missing-entry-requests',
+    'attendance',
+    'daily-summary',
+    'recent-activity',
+    'attendance-summary',
+    'team-summary',
+]
+
 export function useApprovalActions() {
     const supabase = createClient()
     const queryClient = useQueryClient()
+
+    // Helper function to invalidate all related queries
+    const invalidateRelatedQueries = () => {
+        APPROVAL_RELATED_QUERY_KEYS.forEach(queryKey => {
+            queryClient.invalidateQueries({ queryKey: [queryKey] })
+        })
+    }
 
     const approveMutation = useMutation({
         mutationFn: async (requestId: number) => {
@@ -33,7 +52,8 @@ export function useApprovalActions() {
             toast.success('Request approved successfully', {
                 description: 'The attendance entry has been created',
             })
-            queryClient.invalidateQueries({ queryKey: ['approver-requests'] })
+            // Invalidate all related queries for instant UI updates
+            invalidateRelatedQueries()
         },
         onError: (error: Error) => {
             toast.error('Approval Failed', {
@@ -70,7 +90,8 @@ export function useApprovalActions() {
             toast.success('Request rejected', {
                 description: 'The employee has been notified',
             })
-            queryClient.invalidateQueries({ queryKey: ['approver-requests'] })
+            // Invalidate all related queries for consistent UI updates
+            invalidateRelatedQueries()
         },
         onError: (error: Error) => {
             toast.error('Failed to reject request', {

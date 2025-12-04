@@ -39,6 +39,8 @@ export function useRelationshipTypes() {
             if (error) throw error
             return data as RelationshipType[]
         },
+        staleTime: 60000,
+        refetchInterval: 120000,
     })
 
     const createRelationshipType = useMutation({

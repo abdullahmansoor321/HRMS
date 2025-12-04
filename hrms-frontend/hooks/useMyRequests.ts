@@ -32,6 +32,9 @@ export function useMyRequests() {
             return data as MyMissingEntryRequest[]
         },
         enabled: !!profile?.employee_id,
+        staleTime: 5000, // Data considered stale after 5 seconds
+        refetchInterval: 15000, // Auto-refresh every 15 seconds to catch approval updates
+        refetchOnWindowFocus: true, // Refresh when tab becomes active
     })
 
     const pendingCount = requests?.filter(r => r.status === 'PENDING').length || 0

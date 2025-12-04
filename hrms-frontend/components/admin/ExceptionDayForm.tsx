@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo } from 'react'
 import { useExceptionDays } from '@/hooks/useExceptionDays'
+import { format, parse } from 'date-fns'
 import {
     Dialog,
     DialogContent,
@@ -11,7 +12,6 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import {
@@ -21,6 +21,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select'
+import { DatePicker } from '@/components/ui/date-picker'
 import { ExceptionDay } from '@/hooks/useExceptionDays'
 
 interface ExceptionDayFormProps {
@@ -92,12 +93,10 @@ export function ExceptionDayForm({ open, onOpenChange, exceptionDay }: Exception
                 <form onSubmit={handleSubmit} className="space-y-4">
                     <div className="space-y-2">
                         <Label htmlFor="event_date">Date *</Label>
-                        <Input
-                            id="event_date"
-                            type="date"
-                            value={formData.event_date}
-                            onChange={(e) => setFormData({ ...formData, event_date: e.target.value })}
-                            required
+                        <DatePicker
+                            date={formData.event_date ? parse(formData.event_date, 'yyyy-MM-dd', new Date()) : undefined}
+                            onSelect={(date) => setFormData({ ...formData, event_date: date ? format(date, 'yyyy-MM-dd') : '' })}
+                            placeholder="Select date"
                         />
                     </div>
 

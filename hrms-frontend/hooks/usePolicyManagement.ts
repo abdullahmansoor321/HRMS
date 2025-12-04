@@ -45,6 +45,8 @@ export function usePolicyManagement() {
             if (error) throw error
             return data as PolicyDetails[]
         },
+        staleTime: 60000,
+        refetchInterval: 120000,
     })
 
     const createPolicy = useMutation({

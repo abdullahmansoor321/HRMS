@@ -102,6 +102,8 @@ export function useOrgSummary(date?: string) {
                 avg_worked_hours: avgWorkedHours,
             } as OrganizationSummary
         },
+        staleTime: 10000,
+        refetchInterval: 30000,
     })
 
     return {

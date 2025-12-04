@@ -18,6 +18,7 @@ import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { DateRangePicker } from '@/components/ui/date-range-picker'
 import { format, subDays } from 'date-fns'
 import Link from 'next/link'
 import { cn } from '@/lib/utils'
@@ -514,28 +515,13 @@ function ApproverDashboardContent() {
                                             <Users className="h-5 w-5 text-blue-600" />
                                             Team Attendance Summary
                                         </CardTitle>
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            <div className="flex items-center gap-2 bg-gray-50 px-3 py-1.5 rounded-lg border">
-                                                <Calendar className="h-4 w-4 text-gray-400" />
-                                                <Input
-                                                    type="date"
-                                                    value={format(startDate, 'yyyy-MM-dd')}
-                                                    onChange={(e) => setStartDate(new Date(e.target.value))}
-                                                    className="w-auto h-8 border-0 p-0 bg-transparent focus-visible:ring-0"
-                                                />
-                                                <span className="text-gray-400">→</span>
-                                                <Input
-                                                    type="date"
-                                                    value={format(endDate, 'yyyy-MM-dd')}
-                                                    onChange={(e) => setEndDate(new Date(e.target.value))}
-                                                    max={format(new Date(), 'yyyy-MM-dd')}
-                                                    className="w-auto h-8 border-0 p-0 bg-transparent focus-visible:ring-0"
-                                                />
-                                            </div>
-                                            <Button size="sm" onClick={handleApply} className="bg-blue-600 hover:bg-blue-700">
-                                                Apply
-                                            </Button>
-                                        </div>
+                                        <DateRangePicker
+                                            startDate={startDate}
+                                            endDate={endDate}
+                                            onStartDateChange={setStartDate}
+                                            onEndDateChange={setEndDate}
+                                            onApply={handleApply}
+                                        />
                                     </div>
                                 </CardHeader>
 

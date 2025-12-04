@@ -5,6 +5,7 @@ import { useEmployees } from '@/hooks/useEmployees'
 import { useJobTitles } from '@/hooks/useJobTitles'
 import { useTeamsData } from '@/hooks/useTeamsData'
 import { usePolicies } from '@/hooks/usePolicies'
+import { format, parse } from 'date-fns'
 import {
     Dialog,
     DialogContent,
@@ -25,6 +26,7 @@ import {
 } from '@/components/ui/select'
 import { EmployeeWithRelations } from '@/hooks/useEmployees'
 import { Checkbox } from '@/components/ui/checkbox'
+import { DatePicker } from '@/components/ui/date-picker'
 
 interface EmployeeFormProps {
     open: boolean
@@ -48,6 +50,7 @@ export function EmployeeForm({ open, onOpenChange, employee }: EmployeeFormProps
                 joined_at: employee.joined_at || '',
                 contact_no: 'contact_no' in employee ? (employee as EmployeeWithRelations & { contact_no?: string }).contact_no || '' : '',
                 policy_override_id: employee.policy_override_id?.toString() || 'default',
+                policy_effective_from: new Date().toISOString().split('T')[0], // Default to today
                 is_active: employee.is_active,
             }
         }
@@ -59,6 +62,7 @@ export function EmployeeForm({ open, onOpenChange, employee }: EmployeeFormProps
             joined_at: new Date().toISOString().split('T')[0],
             contact_no: '',
             policy_override_id: 'default',
+            policy_effective_from: new Date().toISOString().split('T')[0],
             is_active: true,
         }
     }, [employee])
@@ -73,6 +77,15 @@ export function EmployeeForm({ open, onOpenChange, employee }: EmployeeFormProps
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
 
+        const newPolicyId = (formData.policy_override_id && formData.policy_override_id !== 'default') 
+            ? parseInt(formData.policy_override_id) 
+            : null
+        
+        // Check if policy is being changed
+        const policyChanged = employee && (
+            (employee.policy_override_id?.toString() || 'default') !== formData.policy_override_id
+        )
+
         const payload = {
             name: formData.name,
             email: formData.email,
@@ -80,7 +93,7 @@ export function EmployeeForm({ open, onOpenChange, employee }: EmployeeFormProps
             team_id: formData.team_id ? parseInt(formData.team_id) : null,
             joined_at: formData.joined_at || undefined,
             contact_no: formData.contact_no || null,
-            policy_override_id: (formData.policy_override_id && formData.policy_override_id !== 'default') ? parseInt(formData.policy_override_id) : null,
+            policy_override_id: newPolicyId,
             is_active: formData.is_active,
         }
 
@@ -88,6 +101,8 @@ export function EmployeeForm({ open, onOpenChange, employee }: EmployeeFormProps
             await updateEmployee.mutateAsync({
                 employee_id: employee.employee_id,
                 ...payload,
+                // Only include effective_from if policy changed and new policy is set
+                ...(policyChanged && newPolicyId ? { policy_effective_from: formData.policy_effective_from } : {}),
             })
         } else {
             await createEmployee.mutateAsync(payload)
@@ -207,11 +222,10 @@ export function EmployeeForm({ open, onOpenChange, employee }: EmployeeFormProps
 
                         <div className="space-y-2">
                             <Label htmlFor="joined_at">Joining Date</Label>
-                            <Input
-                                id="joined_at"
-                                type="date"
-                                value={formData.joined_at}
-                                onChange={(e) => setFormData({ ...formData, joined_at: e.target.value })}
+                            <DatePicker
+                                value={formData.joined_at ? parse(formData.joined_at, 'yyyy-MM-dd', new Date()) : undefined}
+                                onChange={(date: Date | undefined) => setFormData({ ...formData, joined_at: date ? format(date, 'yyyy-MM-dd') : '' })}
+                                placeholder="Select joining date"
                             />
                         </div>
                     </div>
@@ -244,6 +258,25 @@ export function EmployeeForm({ open, onOpenChange, employee }: EmployeeFormProps
                                 Override the team&apos;s default attendance policy for this employee.
                             </p>
                         </div>
+
+                        {/* Show effective date picker when editing and policy is changed */}
+                        {employee && formData.policy_override_id !== 'default' && 
+                         (employee.policy_override_id?.toString() || 'default') !== formData.policy_override_id && (
+                            <div className="space-y-2 p-3 bg-blue-50 rounded-lg border border-blue-200">
+                                <Label htmlFor="policy_effective_from" className="text-blue-800">
+                                    Policy Effective From *
+                                </Label>
+                                <DatePicker
+                                    value={formData.policy_effective_from ? parse(formData.policy_effective_from, 'yyyy-MM-dd', new Date()) : new Date()}
+                                    onChange={(date: Date | undefined) => setFormData({ ...formData, policy_effective_from: date ? format(date, 'yyyy-MM-dd') : '' })}
+                                    placeholder="Select effective date"
+                                />
+                                <p className="text-xs text-blue-600">
+                                    Past attendance will use the policy that was active on each date.
+                                    This new policy will apply from this date forward.
+                                </p>
+                            </div>
+                        )}
 
                         {employee && (
                             <div className="flex items-center space-x-2 pt-2">
