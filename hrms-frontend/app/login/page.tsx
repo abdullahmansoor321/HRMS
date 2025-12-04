@@ -26,9 +26,11 @@ export default function LoginPage() {
 
         checkSession()
 
-        // Listen for auth state changes
+        // Listen for auth state changes (handles both email login and OAuth callback)
         const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-            if (event === 'SIGNED_IN' && session) {
+            console.log('[Login] Auth state change:', event)
+            if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session) {
+                // Redirect to dashboard - it will handle role-based routing
                 router.replace('/dashboard')
             }
         })

@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
 import { useAllEmployeesSummary, EmployeeSummary } from '@/hooks/useAllEmployeesSummary'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -9,7 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Input } from '@/components/ui/input'
 import { format, startOfWeek } from 'date-fns'
-import { Download, Users, Filter, Eye, Info, UserCircle, X, ChevronRight, ExternalLink, ChevronDown, Search } from 'lucide-react'
+import { Download, Users, Filter, Eye, Info, UserCircle, X, ChevronRight, ChevronDown, Search } from 'lucide-react'
 import {
     Select,
     SelectContent,
@@ -53,7 +52,6 @@ const getColorFromString = (str: string) => {
 }
 
 export function OrgSummaryTable() {
-    const router = useRouter()
     // Default to current week starting from Monday
     const [startDate, setStartDate] = useState<Date>(startOfWeek(new Date(), { weekStartsOn: 1 }))
     const [endDate, setEndDate] = useState<Date>(new Date())
@@ -303,18 +301,6 @@ export function OrgSummaryTable() {
                                                         <h3 className="font-semibold text-slate-900">Daily Attendance Details</h3>
                                                     </div>
                                                     <div className="flex items-center gap-2">
-                                                        <Button
-                                                            variant="outline"
-                                                            size="sm"
-                                                            onClick={(e) => {
-                                                                e.stopPropagation()
-                                                                router.push(`/admin/employee/${selectedEmployeeId}`)
-                                                            }}
-                                                            className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-                                                        >
-                                                            <ExternalLink className="h-4 w-4 mr-1" />
-                                                            <span className="hidden sm:inline">Full Page</span>
-                                                        </Button>
                                                         <Button
                                                             variant="ghost"
                                                             size="sm"

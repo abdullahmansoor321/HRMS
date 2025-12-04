@@ -80,6 +80,7 @@ const navigationGroups = [
         icon: Building2,
         description: 'Teams and job structure',
         subItems: [
+            { id: 'org-summary', label: 'Org Summary', icon: Layers },
             { id: 'teams', label: 'Teams', icon: Building2 },
             { id: 'job-titles', label: 'Job Titles', icon: Briefcase },
         ]
@@ -121,6 +122,10 @@ const sectionDescriptions: Record<string, { title: string; subtitle: string }> =
     'employees': {
         title: 'Employee Management',
         subtitle: 'Add, edit, and manage all employees in your organization'
+    },
+    'org-summary': {
+        title: 'Organization Summary',
+        subtitle: 'View attendance metrics for all employees across the organization'
     },
     'teams': {
         title: 'Team Management',
@@ -426,14 +431,11 @@ function AdminDashboardContent() {
                     {/* My Attendance Tab */}
                     {activeSection === 'my-attendance' && (
                         <div className="space-y-6">
-                            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                                <div className="lg:col-span-1">
-                                    <AttendanceWidget />
-                                </div>
-                                <div className="lg:col-span-2">
-                                    <DailySummaryCard />
-                                </div>
-                            </div>
+                            {/* Today's Attendance - Full Width */}
+                            <AttendanceWidget />
+
+                            {/* Daily Summary (Worked/Required cards + Work Sessions) */}
+                            <DailySummaryCard />
 
                             <Card className="border-slate-200 shadow-sm">
                                 <CardHeader className="border-b border-slate-100 bg-slate-50/50">
@@ -485,11 +487,17 @@ function AdminDashboardContent() {
                     {activeSection === 'employees' && <EmployeeList />}
 
                     {/* Teams Tab */}
-                    {activeSection === 'teams' && (
+                    {/* Org Summary Tab */}
+                    {activeSection === 'org-summary' && (
                         <div className="space-y-6">
-                            {/* Organization Summary moved to the Teams (Organization) tab */}
                             <OrgSummaryCards />
                             <OrgSummaryTable />
+                        </div>
+                    )}
+
+                    {/* Teams Tab */}
+                    {activeSection === 'teams' && (
+                        <div className="space-y-6">
                             <TeamManagement />
                         </div>
                     )}

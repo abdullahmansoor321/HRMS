@@ -57,7 +57,10 @@ export function usePolicyManagement() {
                 .select()
                 .single()
 
-            if (error) throw error
+            if (error) {
+                console.error('Create policy DB error:', error)
+                throw new Error(error.message || `Database error: ${error.code}`)
+            }
             return data
         },
         onSuccess: () => {
@@ -66,6 +69,7 @@ export function usePolicyManagement() {
             toast.success('Policy created successfully')
         },
         onError: (error: Error) => {
+            console.error('Create policy mutation error:', error)
             toast.error('Failed to create policy', {
                 description: error.message,
             })

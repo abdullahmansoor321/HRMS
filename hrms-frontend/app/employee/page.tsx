@@ -277,50 +277,60 @@ function EmployeeDashboardContent() {
 
                     {/* Dashboard Overview */}
                     {activeTab === 'overview' && (
-                        <div className="space-y-6">
-                            {/* Today's Overview - Dashboard + Summary side by side */}
-                            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
-                                <div className="lg:col-span-1">
-                                    <AttendanceDashboardCard />
-                                </div>
-                                <div className="lg:col-span-2">
-                                    <DailySummaryCard />
-                                </div>
+                        <div className="space-y-6 h-[calc(100vh-280px)] flex flex-col">
+                            {/* Check-in/Check-out Card */}
+                            <div className="flex-shrink-0">
+                                <AttendanceDashboardCard />
+                            </div>
+
+                            {/* Daily Summary */}
+                            <div className="flex-shrink-0">
+                                <DailySummaryCard />
                             </div>
 
                             {/* Monthly Stats Overview */}
-                            <MyMonthlyStats />
+                            <div className="flex-shrink-0">
+                                <MyMonthlyStats />
+                            </div>
 
-                            {/* Tabs for History, Activity, Requests */}
-                            <Tabs defaultValue="activity" className="space-y-4">
-                                <TabsList className="bg-white border">
-                                    <TabsTrigger value="activity">Recent Activity</TabsTrigger>
-                                    <TabsTrigger value="history">Attendance History</TabsTrigger>
-                                    <TabsTrigger value="requests">My Requests</TabsTrigger>
-                                </TabsList>
+                            {/* Tabs for History, Activity, Requests - Scrollable */}
+                            <div className="flex-1 overflow-hidden flex flex-col">
+                                <Tabs defaultValue="activity" className="space-y-4 flex flex-col h-full">
+                                    <TabsList className="bg-white border flex-shrink-0">
+                                        <TabsTrigger value="activity">Recent Activity</TabsTrigger>
+                                        <TabsTrigger value="history">Attendance History</TabsTrigger>
+                                        <TabsTrigger value="requests">My Requests</TabsTrigger>
+                                    </TabsList>
 
-                                <TabsContent value="activity">
-                                    <Card>
-                                        <CardHeader>
-                                            <CardTitle className="flex items-center gap-2">
-                                                <History className="h-5 w-5 text-blue-600" />
-                                                Recent Activity
-                                            </CardTitle>
-                                        </CardHeader>
-                                        <CardContent>
-                                            <RecentActivityList limit={10} />
-                                        </CardContent>
-                                    </Card>
-                                </TabsContent>
+                                    <div className="flex-1 overflow-hidden">
+                                        <TabsContent value="activity" className="h-full overflow-auto">
+                                            <Card className="h-full">
+                                                <CardHeader>
+                                                    <CardTitle className="flex items-center gap-2">
+                                                        <History className="h-5 w-5 text-blue-600" />
+                                                        Recent Activity
+                                                    </CardTitle>
+                                                </CardHeader>
+                                                <CardContent className="overflow-auto max-h-[calc(100vh-450px)]">
+                                                    <RecentActivityList limit={10} />
+                                                </CardContent>
+                                            </Card>
+                                        </TabsContent>
 
-                                <TabsContent value="history">
-                                    <AttendanceSummaryTable />
-                                </TabsContent>
+                                        <TabsContent value="history" className="h-full overflow-auto">
+                                            <div className="max-h-[calc(100vh-350px)] overflow-auto">
+                                                <AttendanceSummaryTable />
+                                            </div>
+                                        </TabsContent>
 
-                                <TabsContent value="requests">
-                                    <MyRequestsHistory />
-                                </TabsContent>
-                            </Tabs>
+                                        <TabsContent value="requests" className="h-full overflow-auto">
+                                            <div className="max-h-[calc(100vh-350px)] overflow-auto">
+                                                <MyRequestsHistory />
+                                            </div>
+                                        </TabsContent>
+                                    </div>
+                                </Tabs>
+                            </div>
                         </div>
                     )}
 

@@ -208,10 +208,27 @@ export function PolicyForm({ open, onOpenChange, policy }: PolicyFormProps) {
             }
 
             onOpenChange(false)
-        } catch (error) {
-            const errorMessage =
-                error instanceof Error ? error.message : 'An unexpected error occurred'
-            console.error('Error saving policy:', error)
+        } catch (error: unknown) {
+            // Enhanced error logging for debugging
+            console.error('Error saving policy (full):', error)
+            console.error('Error type:', typeof error)
+            console.error('Error JSON:', JSON.stringify(error, null, 2))
+            
+            let errorMessage = 'An unexpected error occurred'
+            if (error instanceof Error) {
+                errorMessage = error.message
+            } else if (error && typeof error === 'object' && 'message' in error) {
+                errorMessage = String((error as { message: unknown }).message)
+            } else if (error && typeof error === 'object' && 'code' in error) {
+                // RLS policy violations often come with a code
+                const code = (error as { code?: string }).code
+                if (code === '42501') {
+                    errorMessage = 'Permission denied. Only admins can create/modify policies.'
+                } else {
+                    errorMessage = `Database error (code: ${code})`
+                }
+            }
+            
             toast.error('Failed to save policy', { description: errorMessage })
         } finally {
             setIsAssigning(false)

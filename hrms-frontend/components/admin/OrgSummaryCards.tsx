@@ -73,48 +73,10 @@ export function OrgSummaryCards() {
             darkBg: 'dark:bg-red-950',
             darkText: 'dark:text-red-400',
         },
-        {
-            title: 'On-Time Rate',
-            value: summary.total_employees > 0 
-                ? `${Math.round(((summary.present_today - summary.late_arrivals) / summary.total_employees) * 100)}%`
-                : '—',
-            subtitle: `${summary.late_arrivals} late arrival${summary.late_arrivals !== 1 ? 's' : ''}`,
-            icon: Clock,
-            gradient: 'from-amber-500 to-orange-600',
-            bgColor: 'bg-amber-50',
-            textColor: 'text-amber-600',
-            iconBg: 'bg-amber-100',
-            darkBg: 'dark:bg-amber-950',
-            darkText: 'dark:text-amber-400',
-        },
-        {
-            title: 'Early Departures',
-            value: summary.early_departures,
-            subtitle: 'left before shift end',
-            icon: LogOut,
-            gradient: 'from-orange-500 to-red-600',
-            bgColor: 'bg-orange-50',
-            textColor: 'text-orange-600',
-            iconBg: 'bg-orange-100',
-            darkBg: 'dark:bg-orange-950',
-            darkText: 'dark:text-orange-400',
-        },
-        {
-            title: 'Avg Daily Hours',
-            value: summary.avg_worked_hours.toFixed(1) + 'h',
-            subtitle: 'team average',
-            icon: BarChart3,
-            gradient: 'from-indigo-500 to-purple-600',
-            bgColor: 'bg-indigo-50',
-            textColor: 'text-indigo-600',
-            iconBg: 'bg-indigo-100',
-            darkBg: 'dark:bg-indigo-950',
-            darkText: 'dark:text-indigo-400',
-        },
     ]
 
     return (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 md:gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4">
             {cards.map((card, index) => {
                 const Icon = card.icon
                 return (
@@ -144,7 +106,7 @@ export function OrgSummaryCards() {
                                     <Icon className={cn("h-3.5 w-3.5 md:h-4 md:w-4", card.textColor, card.darkText)} />
                                 </div>
                             </div>
-                            
+
                             <div>
                                 <p className={cn(
                                     "text-2xl md:text-3xl font-bold",

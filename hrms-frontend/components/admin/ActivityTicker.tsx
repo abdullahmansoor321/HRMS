@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { LogIn, LogOut, RefreshCw, Search, X, ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { useEmployees } from '@/hooks/useEmployees'
 import { toast } from 'sonner'
 import type { ActivityEvent } from '@/hooks/useAdminActivityFeed'
 import { differenceInMinutes, formatDistanceToNow, format } from 'date-fns'
@@ -64,12 +65,13 @@ export function ActivityTicker() {
         }
     }, [activities, previousLatestId])
 
-    // Prepare unique employee list and apply filtering
+
+    // Load full employee list (so we can show employees with no activity today)
+    const { employees: allEmployees = [], isLoading: employeesLoading } = useEmployees()
+    // Map employees for selector and merging with activities
     const employees = useMemo(() => {
-        const map = new Map<number, string>()
-        activities.forEach(a => map.set(a.employee_id, a.employee_name))
-        return Array.from(map.entries()).map(([employee_id, name]) => ({ employee_id, name }))
-    }, [activities])
+        return (allEmployees || []).map(e => ({ employee_id: e.employee_id, name: e.name, email: e.email }))
+    }, [allEmployees])
 
     // Debounce search input to avoid jitter when typing
     useEffect(() => {
@@ -77,18 +79,37 @@ export function ActivityTicker() {
         return () => clearTimeout(id)
     }, [searchQuery])
 
-    // Filter activities by search query and selected employee
-    const filteredActivities = activities.filter(activity => {
+    // Filter employees by search query and selected employee (search against name/email)
+    const filteredEmployees = useMemo(() => {
         const q = debouncedQuery.toLowerCase()
-        const matchesSearch = !q || activity.employee_name.toLowerCase().includes(q) || activity.employee_email.toLowerCase().includes(q)
-        const matchesSelected = selectedEmployeeId ? activity.employee_id === selectedEmployeeId : true
-        return matchesSearch && matchesSelected
-    })
+        return employees.filter(emp => {
+            const matchesSearch = !q || emp.name.toLowerCase().includes(q) || (emp.email || '').toLowerCase().includes(q)
+            const matchesSelected = selectedEmployeeId ? emp.employee_id === selectedEmployeeId : true
+            return matchesSearch && matchesSelected
+        })
+    }, [employees, debouncedQuery, selectedEmployeeId])
 
-    // Build latest session (pair of check-in/check-out) per employee from filtered activities
+    // Also compute filtered activities (used for counts and some logic)
+    const filteredActivities = useMemo(() => {
+        const q = debouncedQuery.toLowerCase()
+        return activities.filter(activity => {
+            const matchesSearch = !q || activity.employee_name.toLowerCase().includes(q) || activity.employee_email.toLowerCase().includes(q)
+            const matchesSelected = selectedEmployeeId ? activity.employee_id === selectedEmployeeId : true
+            return matchesSearch && matchesSelected
+        })
+    }, [activities, debouncedQuery, selectedEmployeeId])
+
+    // Build latest session (pair of check-in/check-out) per employee from filtered activities,
+    // but ensure we include employees who have no activities today (placeholder rows)
     const { sessionsByEmployee, sessionsMap } = useMemo(() => {
         const map = new Map<number, ActivityEvent[] | any[]>()
-        filteredActivities.forEach(a => {
+        // group filtered activities by employee
+        activities.forEach(a => {
+            const q = debouncedQuery.toLowerCase()
+            // apply same search/filtering rules to activities so counts remain consistent with filters
+            const matchesSearch = !q || a.employee_name.toLowerCase().includes(q) || a.employee_email.toLowerCase().includes(q)
+            const matchesSelected = selectedEmployeeId ? a.employee_id === selectedEmployeeId : true
+            if (!matchesSearch || !matchesSelected) return
             const arr = map.get(a.employee_id) || []
             arr.push(a)
             map.set(a.employee_id, arr)
@@ -103,12 +124,19 @@ export function ActivityTicker() {
             firstCheckIn?: ActivityEvent | null
             lastCheckOut?: ActivityEvent | null
             totalDurationMinutes?: number | null
+            eventsCount?: number
+            checkIns?: number
+            checkOuts?: number
+            expandable?: boolean
         }
 
         const rows: SessionRow[] = []
         const sessionsMap = new Map<number, SessionRow[]>()
 
-        map.forEach((events, employee_id) => {
+        // iterate over filteredEmployees to ensure employees with no events are included
+        filteredEmployees.forEach(emp => {
+            const employee_id = emp.employee_id
+            const events = map.get(employee_id) || []
             // Sort ascending so we can pair check-in then checkout
             events.sort((a, b) => new Date(a.event_timestamp).getTime() - new Date(b.event_timestamp).getTime())
             let checkInEvent: any | null = null
@@ -153,11 +181,38 @@ export function ActivityTicker() {
                 })
             }
 
+            // count events for expand rules
+            const checkIns = events.filter((ev: any) => ev.event_type === 'CHECK_IN').length
+            const checkOuts = events.filter((ev: any) => ev.event_type === 'CHECK_OUT').length
+            const eventsCount = events.length
+
             // store all sessions in the sessionsMap
             sessionsMap.set(employee_id, sessions)
-            // take the latest session if exists
+            // take the latest session if exists, otherwise push placeholder row so employee appears
             const latest = sessions.length > 0 ? sessions[sessions.length - 1] : null
-            if (latest) rows.push(latest)
+            const expandable = sessions.length > 1 || checkIns > 1 || checkOuts > 1 || (checkIns > 0 && checkOuts > 0)
+            if (latest) {
+                latest.eventsCount = eventsCount
+                latest.checkIns = checkIns
+                latest.checkOuts = checkOuts
+                latest.expandable = expandable
+                rows.push(latest)
+            } else {
+                rows.push({
+                    employee_id,
+                    employee_name: emp.name,
+                    check_in: null,
+                    check_out: null,
+                    durationMinutes: null,
+                    firstCheckIn: null,
+                    lastCheckOut: null,
+                    totalDurationMinutes: null,
+                    eventsCount,
+                    checkIns,
+                    checkOuts,
+                    expandable: false,
+                })
+            }
         })
 
         // compute first/last totals for each employee (first check-in, last check-out, and total duration excluding open sessions)
@@ -175,15 +230,27 @@ export function ActivityTicker() {
             row.totalDurationMinutes = totalDuration > 0 ? totalDuration : null
         })
 
-        // sort rows by last event time desc
+        // sort rows by last event time desc — rows without timestamps fall to the bottom
         rows.sort((a, b) => {
-            const aTime = a.check_out?.event_timestamp ?? a.check_in?.event_timestamp ?? ''
-            const bTime = b.check_out?.event_timestamp ?? b.check_in?.event_timestamp ?? ''
+            const aTime = a.check_out?.event_timestamp ?? a.check_in?.event_timestamp ?? null
+            const bTime = b.check_out?.event_timestamp ?? b.check_in?.event_timestamp ?? null
+            if (!aTime && !bTime) return 0
+            if (!aTime) return 1
+            if (!bTime) return -1
             return new Date(bTime).getTime() - new Date(aTime).getTime()
         })
 
         return { sessionsByEmployee: rows, sessionsMap }
-    }, [filteredActivities])
+    }, [activities, debouncedQuery, selectedEmployeeId, filteredEmployees])
+
+    // Auto-collapse expanded row if it becomes non-expandable (e.g., filters changed)
+    useEffect(() => {
+        if (!expandedEmployeeId) return
+        const currentRow = sessionsByEmployee.find(r => r.employee_id === expandedEmployeeId)
+        if (!currentRow || !currentRow.expandable) {
+            setExpandedEmployeeId(null)
+        }
+    }, [expandedEmployeeId, sessionsByEmployee])
 
     const arrivalsCount = filteredActivities.filter(a => a.event_type === 'CHECK_IN').length
     const departuresCount = filteredActivities.filter(a => a.event_type === 'CHECK_OUT').length
@@ -226,36 +293,36 @@ export function ActivityTicker() {
                         <span className="text-xs text-gray-500 font-medium">{filteredActivities.length} of {activities.length} updates</span>
                         {activities.length > 0 && (
                             <div className="text-sm text-slate-500 ml-3 flex items-center gap-3">
-                                        <span title={lastUpdatedExact}>
-                                                Updated: <strong className="text-slate-700 dark:text-slate-300">{lastUpdatedLabel}</strong>
-                                            </span>
-                                    {filteredActivities.length > 0 && filteredActivities[0].event_id !== activities[0].event_id && (
-                                        <span className="ml-2">• Filter: <strong className="text-slate-700 dark:text-slate-300">{filteredActivities[0].formatted_time}</strong></span>
-                                    )}
-                                    <div className="flex items-center gap-2">
-                                        <Badge className="bg-green-100 text-green-700">{arrivalsCount} Arrivals</Badge>
-                                        <Badge className="bg-orange-100 text-orange-700">{departuresCount} Departures</Badge>
-                                        <Badge className="bg-slate-100 text-slate-700">{sessionsTotal} Sessions</Badge>
-                                    </div>
+                                <span title={lastUpdatedExact}>
+                                    Updated: <strong className="text-slate-700 dark:text-slate-300">{lastUpdatedLabel}</strong>
+                                </span>
+                                {filteredActivities.length > 0 && filteredActivities[0].event_id !== activities[0].event_id && (
+                                    <span className="ml-2">• Filter: <strong className="text-slate-700 dark:text-slate-300">{filteredActivities[0].formatted_time}</strong></span>
+                                )}
+                                <div className="flex items-center gap-2">
+                                    <Badge className="bg-green-100 text-green-700">{arrivalsCount} Arrivals</Badge>
+                                    <Badge className="bg-orange-100 text-orange-700">{departuresCount} Departures</Badge>
+                                    <Badge className="bg-slate-100 text-slate-700">{sessionsTotal} Sessions</Badge>
                                 </div>
+                            </div>
                         )}
                     </div>
                     <div className="flex items-center gap-2">
-                    {/* compact summary */}
-                    <button
-                        disabled={isFetching}
-                        onClick={() => refetch()}
-                        className={cn('p-2 hover:bg-green-100 dark:hover:bg-green-900/30 rounded-lg transition-colors inline-flex items-center gap-2', isFetching && 'opacity-70 pointer-events-none')}
-                        aria-label="Refresh activity feed"
-                        aria-busy={isFetching}
-                        title={isFetching ? 'Refreshing...' : 'Refresh'}
-                    >
-                        <RefreshCw className={cn('h-4 w-4 text-green-600 dark:text-green-400', isFetching && 'animate-spin')} />
-                        {isFetching && <span className="text-xs text-green-600 dark:text-green-400">Refreshing</span>}
-                    </button>
+                        {/* compact summary */}
+                        <button
+                            disabled={isFetching}
+                            onClick={() => refetch()}
+                            className={cn('p-2 hover:bg-green-100 dark:hover:bg-green-900/30 rounded-lg transition-colors inline-flex items-center gap-2', isFetching && 'opacity-70 pointer-events-none')}
+                            aria-label="Refresh activity feed"
+                            aria-busy={isFetching}
+                            title={isFetching ? 'Refreshing...' : 'Refresh'}
+                        >
+                            <RefreshCw className={cn('h-4 w-4 text-green-600 dark:text-green-400', isFetching && 'animate-spin')} />
+                            {isFetching && <span className="text-xs text-green-600 dark:text-green-400">Refreshing</span>}
+                        </button>
                     </div>
                 </div>
-                
+
                 {/* Search Bar and Employee Selector */}
                 <div className="flex items-center gap-2">
                     <Select onValueChange={(val) => setSelectedEmployeeId(val === 'all' ? null : Number(val))} value={selectedEmployeeId ? String(selectedEmployeeId) : 'all'}>
@@ -296,66 +363,58 @@ export function ActivityTicker() {
             </CardHeader>
 
             <CardContent className="pt-0 min-h-[160px]">
-                {activities.length === 0 ? (
+                {employees.length === 0 && (
                     <div className="py-8 text-center">
                         <div className="h-12 w-12 bg-gray-100 dark:bg-gray-800 rounded-full mx-auto flex items-center justify-center mb-3">
                             <LogIn className="h-6 w-6 text-gray-400" />
                         </div>
-                        <p className="text-gray-500 text-sm">No activity recorded yet today</p>
+                        <p className="text-gray-500 text-sm">No employees found</p>
                     </div>
-                ) : filteredActivities.length === 0 ? (
+                )}
+                {employees.length > 0 && filteredEmployees.length === 0 && (
                     <div className="py-8 text-center">
-                        <p className="text-gray-500 text-sm">No matching activities found</p>
+                        <p className="text-gray-500 text-sm">No matching employees found</p>
                     </div>
-                ) : (
+                )}
+                {filteredEmployees.length > 0 && (
                     <div className="overflow-x-auto">
-                
-                    {activities.length === 0 && (
-                        <div className="py-8 text-center">
-                            <div className="h-12 w-12 bg-gray-100 dark:bg-gray-800 rounded-full mx-auto flex items-center justify-center mb-3">
-                                <LogIn className="h-6 w-6 text-gray-400" />
-                            </div>
-                            <p className="text-gray-500 text-sm">No activity recorded yet today</p>
-                        </div>
-                    )}
-
-                    {activities.length > 0 && filteredActivities.length === 0 && (
-                        <div className="py-8 text-center">
-                            <p className="text-gray-500 text-sm">No matching activities found</p>
-                        </div>
-                    )}
-
-                    {activities.length > 0 && filteredActivities.length > 0 && (
+                        { /* show the table for employees (including those with no activity) */}
                         <div className="overflow-x-auto max-h-[420px] overflow-y-auto rounded-md">
-                                <table className="w-full text-sm table-auto border-collapse">
-                                    <thead>
-                                        <tr className="text-left border-b border-slate-200 dark:border-slate-700 sticky top-0 bg-white/90 dark:bg-slate-900/80 backdrop-blur-sm z-10">
-                                            <th className="py-2 px-3">Employee</th>
-                                            <th className="py-2 px-3">First Check-in</th>
-                                            <th className="py-2 px-3">Last Check-out</th>
-                                            <th className="py-2 px-3">Sessions</th>
-                                            <th className="py-2 px-3">Total Duration</th>
-                                            <th className="py-2 px-3">Date</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {sessionsByEmployee.map(row => (
-                                            <React.Fragment key={row.employee_id}>
+                            <table className="w-full text-sm table-auto border-collapse">
+                                <thead>
+                                    <tr className="text-left border-b border-slate-200 dark:border-slate-700 sticky top-0 bg-white/90 dark:bg-slate-900/80 backdrop-blur-sm z-10">
+                                        <th className="py-2 px-3">Employee</th>
+                                        <th className="py-2 px-3">First Check-in</th>
+                                        <th className="py-2 px-3">Last Check-out</th>
+                                        <th className="py-2 px-3">Sessions</th>
+                                        <th className="py-2 px-3">Total Duration</th>
+                                        <th className="py-2 px-3">Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {sessionsByEmployee.map(row => (
+                                        <React.Fragment key={row.employee_id}>
                                             <tr className="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/40 even:bg-slate-50 odd:bg-white dark:even:bg-slate-900/30 dark:odd:bg-slate-800">
                                                 <td className="py-3 px-3">
                                                     <div className="flex flex-col">
                                                         <div className="flex items-center gap-2">
-                                                            <button
-                                                                onClick={() => setExpandedEmployeeId(prev => prev === row.employee_id ? null : row.employee_id)}
-                                                                className="text-left inline-flex items-center gap-2"
-                                                                aria-expanded={expandedEmployeeId === row.employee_id}
-                                                                aria-controls={`employee-sessions-${row.employee_id}`}
-                                                                id={`employee-name-${row.employee_id}`}
-                                                            >
-                                                                <span className="font-semibold underline decoration-dotted decoration-1">{row.employee_name}</span>
-                                                                <ChevronDown className={cn('w-4 h-4 text-slate-400 transform transition-transform', expandedEmployeeId === row.employee_id && 'rotate-180')} />
-                                                            </button>
-                                                        
+                                                            {(row.expandable) ? (
+                                                                <button
+                                                                    onClick={() => {
+                                                                        if (!row.expandable) return
+                                                                        setExpandedEmployeeId(prev => prev === row.employee_id ? null : row.employee_id)
+                                                                    }}
+                                                                    className="text-left inline-flex items-center gap-2"
+                                                                    aria-expanded={expandedEmployeeId === row.employee_id}
+                                                                    aria-controls={`employee-sessions-${row.employee_id}`}
+                                                                    id={`employee-name-${row.employee_id}`}
+                                                                >
+                                                                    <span className="font-semibold underline decoration-dotted decoration-1">{row.employee_name}</span>
+                                                                    <ChevronDown className={cn('w-4 h-4 text-slate-400 transform transition-transform', expandedEmployeeId === row.employee_id && 'rotate-180')} />
+                                                                </button>
+                                                            ) : (
+                                                                <span className="font-semibold">{row.employee_name}</span>
+                                                            )}
                                                         </div>
                                                     </div>
                                                 </td>
@@ -366,50 +425,49 @@ export function ActivityTicker() {
                                                     {row.lastCheckOut ? row.lastCheckOut.formatted_time : <span className="text-slate-400">—</span>}
                                                 </td>
                                                 <td className="py-3 px-3">
-                                                    { (sessionsMap.get(row.employee_id) || []).length }
+                                                    {(sessionsMap.get(row.employee_id) || []).length}
                                                 </td>
                                                 <td className="py-3 px-3">
                                                     {row.totalDurationMinutes != null ? `${Math.floor(row.totalDurationMinutes / 60)}h ${row.totalDurationMinutes % 60}m` : '—'}
                                                 </td>
                                                 <td className="py-3 px-3">
-                                                    {row.lastCheckOut?.formatted_date ?? row.firstCheckIn?.formatted_date ?? '—'}
+                                                    {row.lastCheckOut?.formatted_date ?? row.firstCheckIn?.formatted_date ?? format(new Date(), 'PP')}
                                                 </td>
                                             </tr>
-                                                {expandedEmployeeId === row.employee_id && (
+                                            {row.expandable && expandedEmployeeId === row.employee_id && (
                                                 <tr className="bg-slate-50 dark:bg-slate-900/40">
                                                     <td colSpan={6} className="py-2 px-3">
                                                         <div id={`employee-sessions-${row.employee_id}`} role="region" aria-labelledby={`employee-name-${row.employee_id}`} className="w-full">
                                                             <div className="text-xs text-slate-700 dark:text-slate-300">Sessions for today</div>
                                                             <div className={cn('mt-2 overflow-hidden transition-[max-height] duration-300', expandedEmployeeId === row.employee_id ? 'max-h-72' : 'max-h-0')}>
-                                                            <table className="w-full text-sm table-auto">
-                                                                <thead>
-                                                                    <tr className="text-left border-b border-slate-100 dark:border-slate-800">
-                                                                        <th className="py-2 px-3">Check-in</th>
-                                                                        <th className="py-2 px-3">Check-out</th>
-                                                                        <th className="py-2 px-3">Duration</th>
-                                                                    </tr>
-                                                                </thead>
-                                                                <tbody>
-                                                                    {(sessionsMap.get(row.employee_id) || []).map((s, idx) => (
-                                                                        <tr key={idx} className="border-b border-slate-100 dark:border-slate-800">
-                                                                            <td className="py-2 px-3">{s.check_in ? s.check_in.formatted_time : '—'}</td>
-                                                                            <td className="py-2 px-3">{s.check_out ? s.check_out.formatted_time : '—'}</td>
-                                                                            <td className="py-2 px-3">{s.durationMinutes != null ? `${Math.floor(s.durationMinutes / 60)}h ${s.durationMinutes % 60}m` : '—'}</td>
+                                                                <table className="w-full text-sm table-auto">
+                                                                    <thead>
+                                                                        <tr className="text-left border-b border-slate-100 dark:border-slate-800">
+                                                                            <th className="py-2 px-3">Check-in</th>
+                                                                            <th className="py-2 px-3">Check-out</th>
+                                                                            <th className="py-2 px-3">Duration</th>
                                                                         </tr>
-                                                                    ))}
-                                                                </tbody>
-                                                            </table>
-                                                        </div>
+                                                                    </thead>
+                                                                    <tbody>
+                                                                        {(sessionsMap.get(row.employee_id) || []).map((s, idx) => (
+                                                                            <tr key={idx} className="border-b border-slate-100 dark:border-slate-800">
+                                                                                <td className="py-2 px-3">{s.check_in ? s.check_in.formatted_time : '—'}</td>
+                                                                                <td className="py-2 px-3">{s.check_out ? s.check_out.formatted_time : '—'}</td>
+                                                                                <td className="py-2 px-3">{s.durationMinutes != null ? `${Math.floor(s.durationMinutes / 60)}h ${s.durationMinutes % 60}m` : '—'}</td>
+                                                                            </tr>
+                                                                        ))}
+                                                                    </tbody>
+                                                                </table>
+                                                            </div>
                                                         </div>
                                                     </td>
                                                 </tr>
                                             )}
-                                            </React.Fragment>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-                        )}
+                                        </React.Fragment>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 )}
             </CardContent>

@@ -5,7 +5,10 @@ import { useEmployees } from '@/hooks/useEmployees'
 import { useJobTitles } from '@/hooks/useJobTitles'
 import { useTeamsData } from '@/hooks/useTeamsData'
 import { usePolicies } from '@/hooks/usePolicies'
+import { useReportingStructure } from '@/hooks/useReportingStructure'
 import { format, parse } from 'date-fns'
+import { Plus } from 'lucide-react'
+import { PolicyForm } from './PolicyForm'
 import {
     Dialog,
     DialogContent,
@@ -35,10 +38,30 @@ interface EmployeeFormProps {
 }
 
 export function EmployeeForm({ open, onOpenChange, employee }: EmployeeFormProps) {
-    const { createEmployee, updateEmployee } = useEmployees()
+    const { employees, createEmployee, updateEmployee } = useEmployees()
     const { jobTitles } = useJobTitles()
     const { teams } = useTeamsData()
     const { policies } = usePolicies()
+    const { structures, createStructure, deleteStructure } = useReportingStructure()
+
+    // Get current attendance approver for this employee
+    const currentApprover = useMemo(() => {
+        if (!employee || !structures) return null
+        const approverRelation = structures.find(
+            s => s.employee_id === employee.employee_id && s.RelationshipType?.used_for_attendance === true
+        )
+        return approverRelation ? {
+            structure_id: approverRelation.structure_id,
+            approver_id: approverRelation.reports_to_employee_id
+        } : null
+    }, [employee, structures])
+
+    // Filter employees who can be approvers (exclude the employee being edited)
+    const potentialApprovers = useMemo(() => {
+        return (employees || []).filter(e => 
+            e.is_active && (!employee || e.employee_id !== employee.employee_id)
+        )
+    }, [employees, employee])
 
     const initialFormData = useMemo(() => {
         if (employee) {
@@ -52,6 +75,7 @@ export function EmployeeForm({ open, onOpenChange, employee }: EmployeeFormProps
                 policy_override_id: employee.policy_override_id?.toString() || 'default',
                 policy_effective_from: new Date().toISOString().split('T')[0], // Default to today
                 is_active: employee.is_active,
+                attendance_approver_id: '', // Will be set from currentApprover
             }
         }
         return {
@@ -64,15 +88,20 @@ export function EmployeeForm({ open, onOpenChange, employee }: EmployeeFormProps
             policy_override_id: 'default',
             policy_effective_from: new Date().toISOString().split('T')[0],
             is_active: true,
+            attendance_approver_id: '',
         }
     }, [employee])
 
     const [formData, setFormData] = useState(initialFormData)
+    const [showPolicyForm, setShowPolicyForm] = useState(false)
 
     // Reset form when dialog opens/closes or employee changes
     useEffect(() => {
-        setFormData(initialFormData)
-    }, [initialFormData, open])
+        setFormData({
+            ...initialFormData,
+            attendance_approver_id: currentApprover?.approver_id?.toString() || '',
+        })
+    }, [initialFormData, open, currentApprover])
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
@@ -97,6 +126,8 @@ export function EmployeeForm({ open, onOpenChange, employee }: EmployeeFormProps
             is_active: formData.is_active,
         }
 
+        let createdEmployeeId: number | null = null
+
         if (employee) {
             await updateEmployee.mutateAsync({
                 employee_id: employee.employee_id,
@@ -104,19 +135,43 @@ export function EmployeeForm({ open, onOpenChange, employee }: EmployeeFormProps
                 // Only include effective_from if policy changed and new policy is set
                 ...(policyChanged && newPolicyId ? { policy_effective_from: formData.policy_effective_from } : {}),
             })
+            createdEmployeeId = employee.employee_id
         } else {
-            await createEmployee.mutateAsync(payload)
+            const result = await createEmployee.mutateAsync(payload)
+            createdEmployeeId = result?.employee_id
+        }
+
+        // Handle attendance approver assignment
+        const newApproverId = formData.attendance_approver_id ? parseInt(formData.attendance_approver_id) : null
+        const currentApproverId = currentApprover?.approver_id || null
+
+        if (createdEmployeeId && newApproverId !== currentApproverId) {
+            // Remove existing attendance approver relationship if it exists
+            if (currentApprover?.structure_id) {
+                await deleteStructure.mutateAsync(currentApprover.structure_id)
+            }
+            
+            // Create new attendance approver relationship if selected
+            if (newApproverId) {
+                await createStructure.mutateAsync({
+                    employee_id: createdEmployeeId,
+                    reports_to_employee_id: newApproverId,
+                    relationship_type_id: 1, // ATTENDANCE_APPROVER type
+                })
+            }
         }
 
         onOpenChange(false)
     }
 
-    const isLoading = createEmployee.isPending || updateEmployee.isPending
+    const isLoading = createEmployee.isPending || updateEmployee.isPending || 
+                      createStructure.isPending || deleteStructure.isPending
 
     // Filter active policies for dropdown
     const activePolicies = policies?.filter((p) => p.is_active) || []
 
     return (
+        <>
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="sm:max-w-[550px] max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
@@ -220,13 +275,38 @@ export function EmployeeForm({ open, onOpenChange, employee }: EmployeeFormProps
                             </div>
                         </div>
 
-                        <div className="space-y-2">
-                            <Label htmlFor="joined_at">Joining Date</Label>
-                            <DatePicker
-                                value={formData.joined_at ? parse(formData.joined_at, 'yyyy-MM-dd', new Date()) : undefined}
-                                onChange={(date: Date | undefined) => setFormData({ ...formData, joined_at: date ? format(date, 'yyyy-MM-dd') : '' })}
-                                placeholder="Select joining date"
-                            />
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                                <Label htmlFor="attendance_approver">Attendance Approver</Label>
+                                <Select
+                                    value={formData.attendance_approver_id || 'none'}
+                                    onValueChange={(value) => setFormData({ ...formData, attendance_approver_id: value === 'none' ? '' : value })}
+                                >
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Select approver (optional)" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="none">No Approver Assigned</SelectItem>
+                                        {potentialApprovers.map((emp) => (
+                                            <SelectItem key={emp.employee_id} value={emp.employee_id.toString()}>
+                                                {emp.name} ({emp.email})
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                <p className="text-xs text-gray-500">
+                                    Who will approve this employee&apos;s attendance requests? Can be set later from Org Structure.
+                                </p>
+                            </div>
+
+                            <div className="space-y-2">
+                                <Label htmlFor="joined_at">Joining Date</Label>
+                                <DatePicker
+                                    value={formData.joined_at ? parse(formData.joined_at, 'yyyy-MM-dd', new Date()) : undefined}
+                                    onChange={(date: Date | undefined) => setFormData({ ...formData, joined_at: date ? format(date, 'yyyy-MM-dd') : '' })}
+                                    placeholder="Select joining date"
+                                />
+                            </div>
                         </div>
                     </div>
 
@@ -238,22 +318,33 @@ export function EmployeeForm({ open, onOpenChange, employee }: EmployeeFormProps
 
                         <div className="space-y-2">
                             <Label htmlFor="policy_override">Policy Override</Label>
-                            <Select
-                                value={formData.policy_override_id || 'default'}
-                                onValueChange={(value) => setFormData({ ...formData, policy_override_id: value })}
-                            >
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Use team default policy" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="default">Use Team Default</SelectItem>
-                                    {activePolicies.map((policy) => (
-                                        <SelectItem key={policy.policy_id} value={policy.policy_id.toString()}>
-                                            {policy.policy_name} ({policy.base_required_hours}h/day)
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
+                            <div className="flex gap-2">
+                                <Select
+                                    value={formData.policy_override_id || 'default'}
+                                    onValueChange={(value) => setFormData({ ...formData, policy_override_id: value })}
+                                >
+                                    <SelectTrigger className="flex-1">
+                                        <SelectValue placeholder="Use team default policy" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="default">Use Team Default</SelectItem>
+                                        {activePolicies.map((policy) => (
+                                            <SelectItem key={policy.policy_id} value={policy.policy_id.toString()}>
+                                                {policy.policy_name} ({policy.base_required_hours}h/day)
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="icon"
+                                    onClick={() => setShowPolicyForm(true)}
+                                    title="Create new policy"
+                                >
+                                    <Plus className="h-4 w-4" />
+                                </Button>
+                            </div>
                             <p className="text-xs text-gray-500">
                                 Override the team&apos;s default attendance policy for this employee.
                             </p>
@@ -305,5 +396,12 @@ export function EmployeeForm({ open, onOpenChange, employee }: EmployeeFormProps
                 </form>
             </DialogContent>
         </Dialog>
+
+        {/* Nested Policy Form Dialog */}
+        <PolicyForm 
+            open={showPolicyForm} 
+            onOpenChange={setShowPolicyForm} 
+        />
+        </>
     )
 }

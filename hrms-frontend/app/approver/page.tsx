@@ -850,15 +850,11 @@ function ApproverDashboardContent() {
                     {/* ===== MY ATTENDANCE ===== */}
                     {activeTab === 'my-attendance' && (
                         <div className="space-y-6">
-                            {/* Today's Overview */}
-                            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                                <div className="lg:col-span-1">
-                                    <AttendanceWidget />
-                                </div>
-                                <div className="lg:col-span-2">
-                                    <DailySummaryCard />
-                                </div>
-                            </div>
+                            {/* Today's Attendance - Full Width */}
+                            <AttendanceWidget />
+
+                            {/* Daily Summary (Worked/Required cards + Work Sessions) */}
+                            <DailySummaryCard />
 
                             {/* Monthly Stats Overview */}
                             <MyMonthlyStats />
