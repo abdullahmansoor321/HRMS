@@ -77,6 +77,9 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
             case 'NO_ATTENDANCE':
                 // Frontend shows NO_ATTENDANCE as Leave (no check-in/check-out found)
                 return 'Leave'
+            case 'LEAVE':
+                // Approved leave
+                return 'Leave'
             case 'WEEKEND':
                 // Show "Weekend Work" if employee worked on weekend
                 if (item.worked_hours > 0) {
@@ -104,6 +107,9 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
             case 'NO_ATTENDANCE':
                 // NO_ATTENDANCE is displayed as Leave (secondary badge)
                 return <Badge variant="secondary">{label}</Badge>
+            case 'LEAVE':
+                // Approved leave - yellow/warm badge
+                return <Badge className="bg-yellow-100 text-yellow-700 hover:bg-yellow-100">{label}</Badge>
             case 'WEEKEND':
                 // Blue badge for worked on weekend (compensatory hours)
                 if (item.worked_hours > 0) {
@@ -168,6 +174,7 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
                         onStartDateChange={setStartDate}
                         onEndDateChange={setEndDate}
                         onApply={handleApply}
+                        autoApply={true}
                     />
                 </div>
             </CardHeader>
@@ -205,8 +212,8 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
                                     }
                                     return acc
                                 }, 0)
-                                return overworkedHours > 0 
-                                    ? `+${formatHours(overworkedHours)} compensation` 
+                                return overworkedHours > 0
+                                    ? `+${formatHours(overworkedHours)} compensation`
                                     : `${days.length} ${days.length === 1 ? 'day' : 'days'} tracked`
                             })()}
                         </p>
@@ -264,8 +271,8 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
                         <p className="text-xs text-purple-600 dark:text-purple-400 mt-1">
                             {(() => {
                                 const workingDays = days.filter(d => d.status !== 'WEEKEND' && d.status !== 'EXCEPTION_DAY').length
-                                return totalLeaves > 0 
-                                    ? `${workingDays - Math.ceil(totalLeaves)} working days` 
+                                return totalLeaves > 0
+                                    ? `${workingDays - Math.ceil(totalLeaves)} working days`
                                     : `${days.filter(d => d.status === 'OK').length} compliant days`
                             })()}
                         </p>
@@ -368,15 +375,17 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
                                                     </span>
                                                 </TableCell>
                                                 <TableCell className="text-right text-muted-foreground">
-                                                                {day.status === 'WEEKEND' || day.status === 'EXCEPTION_DAY' ? '-' : (() => {
-                                                                    const eff = day.effective_required_hours ?? 0
-                                                                    const base = day.base_required_hours ?? 0
-                                                                    const required = eff > 0 ? eff : base
-                                                                    return formatHours(required)
-                                                                })()}
-                                                            </TableCell>
+                                                    {day.status === 'WEEKEND' || day.status === 'EXCEPTION_DAY' || day.status === 'LEAVE' ? '-' : (() => {
+                                                        const eff = day.effective_required_hours ?? 0
+                                                        const base = day.base_required_hours ?? 0
+                                                        const required = eff > 0 ? eff : base
+                                                        return formatHours(required)
+                                                    })()}
+                                                </TableCell>
                                                 <TableCell>
-                                                    {day.status === 'NO_ATTENDANCE' ? (
+                                                    {day.status === 'LEAVE' ? (
+                                                        <Badge className="bg-yellow-100 text-yellow-700 hover:bg-yellow-100" title="Approved Leave">Leave</Badge>
+                                                    ) : day.status === 'NO_ATTENDANCE' ? (
                                                         <Badge variant="secondary" title="No check-in/check-out found - counted as Leave">Leave</Badge>
                                                     ) : day.status === 'WEEKEND' ? (
                                                         day.worked_hours > 0 ? (
@@ -411,13 +420,13 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
                                                     <TableCell colSpan={6} className="py-2 px-4">
                                                         <div className="ml-6 space-y-1">
                                                             <p className="text-xs font-medium text-gray-500 mb-2">Session Details:</p>
-                                                                                    {day.sessions.map((session, idx) => {
-                                                                                        let sessionDuration = session.check_in && session.check_out
-                                                                                            ? (new Date(session.check_out).getTime() - new Date(session.check_in).getTime()) / (1000 * 60 * 60)
-                                                                                            : (session.check_in ? (differenceInSeconds(now, parseISO(session.check_in)) / 3600) : 0)
-                                                                                        
-                                                                                        // Ensure non-negative duration
-                                                                                        sessionDuration = Math.max(0, sessionDuration)
+                                                            {day.sessions.map((session, idx) => {
+                                                                let sessionDuration = session.check_in && session.check_out
+                                                                    ? (new Date(session.check_out).getTime() - new Date(session.check_in).getTime()) / (1000 * 60 * 60)
+                                                                    : (session.check_in ? (differenceInSeconds(now, parseISO(session.check_in)) / 3600) : 0)
+
+                                                                // Ensure non-negative duration
+                                                                sessionDuration = Math.max(0, sessionDuration)
                                                                 return (
                                                                     <div key={idx} className={`flex items-center gap-4 text-sm py-1 px-3 bg-white rounded border ${session.is_orphan ? 'border-orange-300 bg-orange-50' : ''}`}>
                                                                         <span className="text-gray-500 font-medium w-20">Session {idx + 1}</span>
@@ -428,11 +437,11 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
                                                                             <span className={`text-red-600`}>Out: {session.check_out ? formatTime(session.check_out) : 'Current'}</span>
                                                                         )}
                                                                         <span className="text-gray-600 ml-auto">
-                                                                        {session.is_orphan ? (
-                                                                            <Badge variant="outline" className="text-orange-600 border-orange-300">Pending</Badge>
-                                                                        ) : (
-                                                                            ''
-                                                                        )}
+                                                                            {session.is_orphan ? (
+                                                                                <Badge variant="outline" className="text-orange-600 border-orange-300">Pending</Badge>
+                                                                            ) : (
+                                                                                ''
+                                                                            )}
                                                                         </span>
                                                                     </div>
                                                                 )

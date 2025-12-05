@@ -1,18 +1,19 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import { ProtectedRoute } from '@/components/ProtectedRoute'
-import { AttendanceDashboardCard } from '@/components/attendance/AttendanceDashboardCard'
+import { AttendanceWidget } from '@/components/attendance/AttendanceWidget'
 import { DailySummaryCard } from '@/components/attendance/DailySummaryCard'
-import { RecentActivityList } from '@/components/attendance/RecentActivityList'
 import { MissingEntryModal } from '@/components/attendance/MissingEntryModal'
 import { AttendanceSummaryTable } from '@/components/attendance/AttendanceSummaryTable'
 import { MyRequestsHistory } from '@/components/attendance/MyRequestsHistory'
 import { MyMonthlyStats } from '@/components/attendance/MyMonthlyStats'
+import { useMyRequests } from '@/hooks/useMyRequests'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 import {
     LayoutDashboard,
@@ -55,14 +56,40 @@ const tabDescriptions: Record<string, { title: string; description: string; colo
 const navItems = [
     { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'attendance', label: 'Attendance History', icon: History },
+    // 'activity' (Recent Activity) removed
     { id: 'requests', label: 'My Requests', icon: FileText },
 ]
 
 function EmployeeDashboardContent() {
     const { profile, signOut, isLoading } = useAuth()
+    const { requests } = useMyRequests()
     const [activeTab, setActiveTab] = useState('overview')
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+    const [lastSeenTime, setLastSeenTime] = useState<string | null>(null)
+
+    // Load last seen time from localStorage on mount
+    useEffect(() => {
+        const stored = localStorage.getItem('hrms_requests_last_seen')
+        setLastSeenTime(stored)
+    }, [])
+
+    // Count recently reviewed requests (approved/rejected after last seen)
+    const recentlyReviewedCount = requests?.filter(r => {
+        if (r.status === 'PENDING') return false
+        if (!r.reviewed_at) return false
+        if (!lastSeenTime) return true // If never seen, all reviewed are "new"
+        return new Date(r.reviewed_at) > new Date(lastSeenTime)
+    }).length || 0
+
+    // Mark requests as seen when viewing the requests tab
+    useEffect(() => {
+        if (activeTab === 'requests' && recentlyReviewedCount > 0) {
+            const now = new Date().toISOString()
+            localStorage.setItem('hrms_requests_last_seen', now)
+            setLastSeenTime(now)
+        }
+    }, [activeTab, recentlyReviewedCount])
 
     if (isLoading) {
         return (
@@ -83,12 +110,14 @@ function EmployeeDashboardContent() {
     const NavItem = ({ item, collapsed }: { item: typeof navItems[0], collapsed: boolean }) => {
         const Icon = item.icon
         const isActive = activeTab === item.id
+        const isRequests = item.id === 'requests'
+        const showBadge = isRequests && recentlyReviewedCount > 0
 
         return (
             <button
                 onClick={() => handleNavClick(item.id)}
                 className={cn(
-                    "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200",
+                    "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 relative",
                     isActive
                         ? "bg-blue-100 text-blue-700 shadow-sm"
                         : "text-gray-600 hover:bg-gray-100 hover:text-gray-900",
@@ -97,7 +126,21 @@ function EmployeeDashboardContent() {
                 title={collapsed ? item.label : undefined}
             >
                 <Icon className={cn("h-5 w-5 flex-shrink-0", isActive && "text-blue-600")} />
-                {!collapsed && <span>{item.label}</span>}
+                {!collapsed && (
+                    <>
+                        <span className="flex-1 text-left">{item.label}</span>
+                        {showBadge && (
+                            <Badge variant="destructive" className="h-5 px-1.5 text-xs animate-pulse">
+                                {recentlyReviewedCount}
+                            </Badge>
+                        )}
+                    </>
+                )}
+                {collapsed && showBadge && (
+                    <span className="absolute -top-1 -right-1 h-4 w-4 bg-red-500 rounded-full text-[10px] text-white flex items-center justify-center animate-pulse">
+                        {recentlyReviewedCount}
+                    </span>
+                )}
             </button>
         )
     }
@@ -277,60 +320,17 @@ function EmployeeDashboardContent() {
 
                     {/* Dashboard Overview */}
                     {activeTab === 'overview' && (
-                        <div className="space-y-6 h-[calc(100vh-280px)] flex flex-col">
-                            {/* Check-in/Check-out Card */}
-                            <div className="flex-shrink-0">
-                                <AttendanceDashboardCard />
-                            </div>
+                        <div className="space-y-6">
+                            {/* Today's Attendance - Full Width */}
+                            <AttendanceWidget />
 
-                            {/* Daily Summary */}
-                            <div className="flex-shrink-0">
-                                <DailySummaryCard />
-                            </div>
+                            {/* Daily Summary (Worked/Required cards + Work Sessions) */}
+                            <DailySummaryCard />
 
                             {/* Monthly Stats Overview */}
-                            <div className="flex-shrink-0">
-                                <MyMonthlyStats />
-                            </div>
+                            <MyMonthlyStats />
 
-                            {/* Tabs for History, Activity, Requests - Scrollable */}
-                            <div className="flex-1 overflow-hidden flex flex-col">
-                                <Tabs defaultValue="activity" className="space-y-4 flex flex-col h-full">
-                                    <TabsList className="bg-white border flex-shrink-0">
-                                        <TabsTrigger value="activity">Recent Activity</TabsTrigger>
-                                        <TabsTrigger value="history">Attendance History</TabsTrigger>
-                                        <TabsTrigger value="requests">My Requests</TabsTrigger>
-                                    </TabsList>
 
-                                    <div className="flex-1 overflow-hidden">
-                                        <TabsContent value="activity" className="h-full overflow-auto">
-                                            <Card className="h-full">
-                                                <CardHeader>
-                                                    <CardTitle className="flex items-center gap-2">
-                                                        <History className="h-5 w-5 text-blue-600" />
-                                                        Recent Activity
-                                                    </CardTitle>
-                                                </CardHeader>
-                                                <CardContent className="overflow-auto max-h-[calc(100vh-450px)]">
-                                                    <RecentActivityList limit={10} />
-                                                </CardContent>
-                                            </Card>
-                                        </TabsContent>
-
-                                        <TabsContent value="history" className="h-full overflow-auto">
-                                            <div className="max-h-[calc(100vh-350px)] overflow-auto">
-                                                <AttendanceSummaryTable />
-                                            </div>
-                                        </TabsContent>
-
-                                        <TabsContent value="requests" className="h-full overflow-auto">
-                                            <div className="max-h-[calc(100vh-350px)] overflow-auto">
-                                                <MyRequestsHistory />
-                                            </div>
-                                        </TabsContent>
-                                    </div>
-                                </Tabs>
-                            </div>
                         </div>
                     )}
 
@@ -344,6 +344,8 @@ function EmployeeDashboardContent() {
                             <AttendanceSummaryTable />
                         </div>
                     )}
+
+                    {/* 'Recent Activity' removed */}
 
                     {/* My Requests */}
                     {activeTab === 'requests' && (

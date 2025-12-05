@@ -21,9 +21,9 @@ import { RelationshipTypeManagement } from '@/components/admin/RelationshipTypeM
 import { AttendanceWidget } from '@/components/attendance/AttendanceWidget'
 import { DailySummaryCard } from '@/components/attendance/DailySummaryCard'
 import { AttendanceSummaryTable } from '@/components/attendance/AttendanceSummaryTable'
-import { RecentActivityList } from '@/components/attendance/RecentActivityList'
 import { MissingEntryModal } from '@/components/attendance/MissingEntryModal'
 import { MyRequestsHistory } from '@/components/attendance/MyRequestsHistory'
+import { MyMonthlyStats } from '@/components/attendance/MyMonthlyStats'
 import { ActivityTicker } from '@/components/admin/ActivityTicker'
 import { cn } from '@/lib/utils'
 import {
@@ -50,6 +50,7 @@ import {
     ChevronDown,
     Home,
     Layers,
+    History,
 } from 'lucide-react'
 import { useState, useEffect } from 'react'
 
@@ -63,6 +64,9 @@ const navigationGroups = [
         subItems: [
             { id: 'overview', label: 'Overview', icon: LayoutDashboard },
             { id: 'my-attendance', label: 'My Attendance', icon: Clock },
+            { id: 'my-history', label: 'My History', icon: History },
+            // 'my-activity' removed
+            { id: 'my-requests', label: 'My Requests', icon: FileText },
         ]
     },
     {
@@ -118,6 +122,15 @@ const sectionDescriptions: Record<string, { title: string; subtitle: string }> =
     'my-attendance': {
         title: 'My Attendance',
         subtitle: 'Track your personal attendance and submit requests'
+    },
+    'my-history': {
+        title: 'My Attendance History',
+        subtitle: 'View your complete attendance records over time'
+    },
+    // 'my-activity' section description removed
+    'my-requests': {
+        title: 'My Requests',
+        subtitle: 'Track your missing entry requests and their status'
     },
     'employees': {
         title: 'Employee Management',
@@ -437,49 +450,26 @@ function AdminDashboardContent() {
                             {/* Daily Summary (Worked/Required cards + Work Sessions) */}
                             <DailySummaryCard />
 
-                            <Card className="border-slate-200 shadow-sm">
-                                <CardHeader className="border-b border-slate-100 bg-slate-50/50">
-                                    <CardTitle className="text-lg">Attendance Details</CardTitle>
-                                </CardHeader>
-                                <CardContent className="p-0">
-                                    <Tabs defaultValue="history" className="w-full">
-                                        <TabsList className="w-full justify-start rounded-none border-b bg-transparent p-0">
-                                            <TabsTrigger
-                                                value="history"
-                                                className="rounded-none border-b-2 border-transparent data-[state=active]:border-blue-600 data-[state=active]:bg-transparent data-[state=active]:shadow-none px-6 py-3"
-                                            >
-                                                History
-                                            </TabsTrigger>
-                                            <TabsTrigger
-                                                value="activity"
-                                                className="rounded-none border-b-2 border-transparent data-[state=active]:border-blue-600 data-[state=active]:bg-transparent data-[state=active]:shadow-none px-6 py-3"
-                                            >
-                                                Activity
-                                            </TabsTrigger>
-                                            <TabsTrigger
-                                                value="my-requests"
-                                                className="rounded-none border-b-2 border-transparent data-[state=active]:border-blue-600 data-[state=active]:bg-transparent data-[state=active]:shadow-none px-6 py-3"
-                                            >
-                                                My Requests
-                                            </TabsTrigger>
-                                        </TabsList>
+                            {/* Monthly Stats Overview */}
+                            <MyMonthlyStats />
 
-                                        <div className="p-4">
-                                            <TabsContent value="history" className="mt-0">
-                                                <AttendanceSummaryTable />
-                                            </TabsContent>
 
-                                            <TabsContent value="activity" className="mt-0">
-                                                <RecentActivityList limit={10} />
-                                            </TabsContent>
+                        </div>
+                    )}
 
-                                            <TabsContent value="my-requests" className="mt-0">
-                                                <MyRequestsHistory />
-                                            </TabsContent>
-                                        </div>
-                                    </Tabs>
-                                </CardContent>
-                            </Card>
+                    {/* My History Tab */}
+                    {activeSection === 'my-history' && (
+                        <div className="space-y-4">
+                            <AttendanceSummaryTable />
+                        </div>
+                    )}
+
+                    {/* 'My Activity' removed */}
+
+                    {/* My Requests Tab */}
+                    {activeSection === 'my-requests' && (
+                        <div className="space-y-4">
+                            <MyRequestsHistory />
                         </div>
                     )}
 

@@ -10,7 +10,6 @@ import { useDailySummary } from '@/hooks/useDailySummary'
 import { useEmployeeDetails } from '@/hooks/useEmployeeDetails'
 import { DailySummaryCard } from '@/components/attendance/DailySummaryCard'
 import { AttendanceSummaryTable } from '@/components/attendance/AttendanceSummaryTable'
-import { RecentActivityList } from '@/components/attendance/RecentActivityList'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ProtectedRoute } from '@/components/ProtectedRoute'
 import { format } from 'date-fns'
@@ -24,7 +23,7 @@ import {
     Calendar, 
     User,
     Clock,
-    Activity,
+    // Activity icon removed for detail page (Recent Activity tab deleted)
     AlertTriangle,
     CheckCircle,
     Info
@@ -119,7 +118,7 @@ function AdminEmployeeDetailContent() {
                             <h3 className="font-medium text-blue-900">Employee Attendance Details</h3>
                             <p className="text-sm text-blue-700 mt-1">
                                 View complete attendance records, daily summaries, and activity logs for this employee. 
-                                Use the tabs below to switch between attendance history and recent activity.
+                                Use the tabs below to switch between attendance history and other attendance details.
                             </p>
                         </div>
                     </div>
@@ -193,10 +192,6 @@ function AdminEmployeeDetailContent() {
                             <Clock className="h-4 w-4" />
                             Attendance History
                         </TabsTrigger>
-                        <TabsTrigger value="activity" className="flex items-center gap-2">
-                            <Activity className="h-4 w-4" />
-                            Recent Activity
-                        </TabsTrigger>
                     </TabsList>
 
                     {/* Attendance History Tab */}
@@ -217,36 +212,6 @@ function AdminEmployeeDetailContent() {
                         <AttendanceSummaryTable employeeId={employeeId} />
                     </TabsContent>
 
-                    {/* Recent Activity Tab */}
-                    <TabsContent value="activity" className="space-y-4">
-                        <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
-                            <div className="flex items-start gap-3">
-                                <CheckCircle className="h-5 w-5 text-green-600 mt-0.5 flex-shrink-0" />
-                                <div>
-                                    <h4 className="font-medium text-green-900">Activity Log Guide</h4>
-                                    <p className="text-sm text-green-700 mt-1">
-                                        View the employee&apos;s most recent check-in and check-out events. 
-                                        This log shows the last 20 attendance events in chronological order, 
-                                        helping you track patterns and identify any irregularities.
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-                        <Card className="shadow-md">
-                            <CardHeader className="border-b bg-gray-50">
-                                <CardTitle className="flex items-center gap-2">
-                                    <Activity className="h-4 w-4" />
-                                    Recent Activity Log
-                                </CardTitle>
-                                <CardDescription>
-                                    Last 20 attendance events for this employee
-                                </CardDescription>
-                            </CardHeader>
-                            <CardContent className="p-6">
-                                <EmployeeRecentActivity employeeId={employeeId} />
-                            </CardContent>
-                        </Card>
-                    </TabsContent>
                 </Tabs>
             </main>
 
@@ -268,10 +233,7 @@ function EmployeeDailySummary({ employeeId }: { employeeId: number }) {
     return <DailySummaryCard summary={summary} isLoading={isLoading} />
 }
 
-// Wrapper component to pass employeeId to RecentActivityList
-function EmployeeRecentActivity({ employeeId }: { employeeId: number }) {
-    return <RecentActivityList employeeId={employeeId} limit={20} />
-}
+// Recent Activity tab removed; wrapper function deleted
 
 export default function AdminEmployeeDetailPage() {
     return (

@@ -178,6 +178,7 @@ export function OrgSummaryTable() {
                             onStartDateChange={setStartDate}
                             onEndDateChange={setEndDate}
                             onApply={handleApply}
+                            autoApply={true}
                         />
                         <Select value={teamFilter} onValueChange={setTeamFilter}>
                             <SelectTrigger className="w-full sm:w-[180px] text-xs md:text-sm">

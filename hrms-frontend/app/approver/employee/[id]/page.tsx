@@ -10,7 +10,6 @@ import { useDailySummary } from '@/hooks/useDailySummary'
 import { useEmployeeDetails } from '@/hooks/useEmployeeDetails'
 import { DailySummaryCard } from '@/components/attendance/DailySummaryCard'
 import { AttendanceSummaryTable } from '@/components/attendance/AttendanceSummaryTable'
-import { RecentActivityList } from '@/components/attendance/RecentActivityList'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { format } from 'date-fns'
 import { ArrowLeft, Mail, Phone, Briefcase, Building2, FileText, Calendar, User } from 'lucide-react'
@@ -158,7 +157,6 @@ export default function EmployeeDetailPage() {
                 <Tabs defaultValue="attendance" className="space-y-6">
                     <TabsList className="bg-white border shadow-sm">
                         <TabsTrigger value="attendance">Attendance History</TabsTrigger>
-                        <TabsTrigger value="activity">Recent Activity</TabsTrigger>
                     </TabsList>
 
                     {/* Attendance History Tab */}
@@ -166,20 +164,7 @@ export default function EmployeeDetailPage() {
                         <AttendanceSummaryTable employeeId={employeeId} />
                     </TabsContent>
 
-                    {/* Recent Activity Tab */}
-                    <TabsContent value="activity" className="space-y-6">
-                        <Card className="shadow-md">
-                            <CardHeader className="border-b bg-gray-50">
-                                <CardTitle className="flex items-center gap-2">
-                                    <Calendar className="h-4 w-4" />
-                                    Recent Activity
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="p-6">
-                                <EmployeeRecentActivity employeeId={employeeId} />
-                            </CardContent>
-                        </Card>
-                    </TabsContent>
+                    {/* Recent Activity removed */}
                 </Tabs>
             </main>
         </div>
@@ -193,6 +178,4 @@ function EmployeeDailySummary({ employeeId }: { employeeId: number }) {
 }
 
 // Wrapper component to pass employeeId to RecentActivityList
-function EmployeeRecentActivity({ employeeId }: { employeeId: number }) {
-    return <RecentActivityList employeeId={employeeId} limit={20} />
-}
+// Employee Recent Activity removed

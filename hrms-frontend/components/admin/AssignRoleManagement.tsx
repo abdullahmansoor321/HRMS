@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { useEmployeeRoles } from '@/hooks/useEmployeeRoles'
 import { useEmployees } from '@/hooks/useEmployees'
 import { useRoles } from '@/hooks/useRoles'
@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
     Dialog,
     DialogContent,
@@ -25,6 +26,7 @@ import {
 } from '@/components/ui/select'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import {
     AlertDialog,
     AlertDialogAction,
@@ -44,7 +46,9 @@ import {
     Plus,
     Crown,
     User,
-    Mail
+    Mail,
+    Users,
+    CheckSquare,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -109,24 +113,70 @@ export function AssignRoleManagement() {
     const { employees } = useEmployees()
     const { roles } = useRoles()
     const [open, setOpen] = useState(false)
-    const [selectedEmployeeId, setSelectedEmployeeId] = useState('')
+    const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<number[]>([])
     const [selectedRoleId, setSelectedRoleId] = useState('')
     const [searchTerm, setSearchTerm] = useState('')
+    const [dialogSearchTerm, setDialogSearchTerm] = useState('')
+    const [isAssigning, setIsAssigning] = useState(false)
     const [revokeDialog, setRevokeDialog] = useState<{
         open: boolean
         assignment: { employee_role_id: number; name: string; role: string } | null
     }>({ open: false, assignment: null })
 
-    const handleAssign = async () => {
-        if (selectedEmployeeId && selectedRoleId) {
-            await assignRole.mutateAsync({
-                employee_id: parseInt(selectedEmployeeId),
-                role_id: parseInt(selectedRoleId),
-            })
-            setOpen(false)
-            setSelectedEmployeeId('')
-            setSelectedRoleId('')
+    // Filter employees in dialog based on search
+    const filteredDialogEmployees = useMemo(() => {
+        if (!employees) return []
+        return employees.filter(
+            emp =>
+                emp.name.toLowerCase().includes(dialogSearchTerm.toLowerCase()) ||
+                emp.email.toLowerCase().includes(dialogSearchTerm.toLowerCase())
+        )
+    }, [employees, dialogSearchTerm])
+
+    const handleToggleEmployee = (employeeId: number) => {
+        setSelectedEmployeeIds(prev =>
+            prev.includes(employeeId)
+                ? prev.filter(id => id !== employeeId)
+                : [...prev, employeeId]
+        )
+    }
+
+    const handleSelectAll = () => {
+        if (selectedEmployeeIds.length === filteredDialogEmployees.length) {
+            setSelectedEmployeeIds([])
+        } else {
+            setSelectedEmployeeIds(filteredDialogEmployees.map(emp => emp.employee_id))
         }
+    }
+
+    const handleAssign = async () => {
+        if (selectedEmployeeIds.length > 0 && selectedRoleId) {
+            setIsAssigning(true)
+            try {
+                // Assign role to all selected employees
+                await Promise.all(
+                    selectedEmployeeIds.map(employeeId =>
+                        assignRole.mutateAsync({
+                            employee_id: employeeId,
+                            role_id: parseInt(selectedRoleId),
+                        })
+                    )
+                )
+                setOpen(false)
+                setSelectedEmployeeIds([])
+                setSelectedRoleId('')
+                setDialogSearchTerm('')
+            } finally {
+                setIsAssigning(false)
+            }
+        }
+    }
+
+    const handleCloseDialog = () => {
+        setOpen(false)
+        setSelectedEmployeeIds([])
+        setSelectedRoleId('')
+        setDialogSearchTerm('')
     }
 
     const handleRevoke = async () => {
@@ -344,51 +394,23 @@ export function AssignRoleManagement() {
             </Card>
 
             {/* Assign Role Dialog */}
-            <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent className="sm:max-w-md">
+            <Dialog open={open} onOpenChange={handleCloseDialog}>
+                <DialogContent className="sm:max-w-lg">
                     <DialogHeader>
                         <div className="flex items-center gap-3 mb-2">
                             <div className="h-10 w-10 bg-cyan-100 rounded-xl flex items-center justify-center">
-                                <UserCheck className="h-5 w-5 text-cyan-600" />
+                                <Users className="h-5 w-5 text-cyan-600" />
                             </div>
-                            <DialogTitle>Assign Role</DialogTitle>
+                            <DialogTitle>Assign Role to Employees</DialogTitle>
                         </div>
                         <DialogDescription>
-                            Select an employee and the role you want to assign.
+                            Select one or more employees and the role you want to assign to them.
                         </DialogDescription>
                     </DialogHeader>
                     <div className="space-y-4">
+                        {/* Role Selection First */}
                         <div className="space-y-2">
-                            <Label htmlFor="employee">Employee</Label>
-                            <Select
-                                value={selectedEmployeeId}
-                                onValueChange={setSelectedEmployeeId}
-                            >
-                                <SelectTrigger className="bg-slate-50 focus:bg-white">
-                                    <SelectValue placeholder="Select an employee" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {employees?.map((emp) => (
-                                        <SelectItem
-                                            key={emp.employee_id}
-                                            value={emp.employee_id.toString()}
-                                        >
-                                            <div className="flex items-center gap-2">
-                                                <div className={cn(
-                                                    "h-6 w-6 rounded-md flex items-center justify-center text-white text-xs font-semibold",
-                                                    getColorFromString(emp.name)
-                                                )}>
-                                                    {getInitials(emp.name)}
-                                                </div>
-                                                <span>{emp.name}</span>
-                                            </div>
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="role">Role</Label>
+                            <Label htmlFor="role">Role to Assign</Label>
                             <Select value={selectedRoleId} onValueChange={setSelectedRoleId}>
                                 <SelectTrigger className="bg-slate-50 focus:bg-white">
                                     <SelectValue placeholder="Select a role" />
@@ -411,17 +433,101 @@ export function AssignRoleManagement() {
                                 </SelectContent>
                             </Select>
                         </div>
+
+                        {/* Employee Selection */}
+                        <div className="space-y-2">
+                            <div className="flex items-center justify-between">
+                                <Label>Select Employees</Label>
+                                {selectedEmployeeIds.length > 0 && (
+                                    <Badge variant="secondary" className="text-xs">
+                                        {selectedEmployeeIds.length} selected
+                                    </Badge>
+                                )}
+                            </div>
+
+                            {/* Search within dialog */}
+                            <div className="relative">
+                                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                                <Input
+                                    placeholder="Search employees..."
+                                    value={dialogSearchTerm}
+                                    onChange={(e) => setDialogSearchTerm(e.target.value)}
+                                    className="pl-10 bg-slate-50 focus:bg-white"
+                                />
+                            </div>
+
+                            {/* Select All */}
+                            <div
+                                className="flex items-center gap-3 p-2 bg-slate-50 rounded-lg cursor-pointer hover:bg-slate-100 transition-colors"
+                                onClick={handleSelectAll}
+                            >
+                                <Checkbox
+                                    checked={filteredDialogEmployees.length > 0 && selectedEmployeeIds.length === filteredDialogEmployees.length}
+                                    className="data-[state=checked]:bg-cyan-600 data-[state=checked]:border-cyan-600"
+                                />
+                                <div className="flex items-center gap-2">
+                                    <CheckSquare className="h-4 w-4 text-slate-500" />
+                                    <span className="text-sm font-medium text-slate-700">
+                                        Select All ({filteredDialogEmployees.length})
+                                    </span>
+                                </div>
+                            </div>
+
+                            {/* Employee List */}
+                            <ScrollArea className="h-[200px] border border-slate-200 rounded-lg">
+                                <div className="p-2 space-y-1">
+                                    {filteredDialogEmployees.length > 0 ? (
+                                        filteredDialogEmployees.map((emp) => {
+                                            const isSelected = selectedEmployeeIds.includes(emp.employee_id)
+                                            return (
+                                                <div
+                                                    key={emp.employee_id}
+                                                    className={cn(
+                                                        "flex items-center gap-3 p-2 rounded-lg cursor-pointer transition-colors",
+                                                        isSelected
+                                                            ? "bg-cyan-50 border border-cyan-200"
+                                                            : "hover:bg-slate-50 border border-transparent"
+                                                    )}
+                                                    onClick={() => handleToggleEmployee(emp.employee_id)}
+                                                >
+                                                    <Checkbox
+                                                        checked={isSelected}
+                                                        className="data-[state=checked]:bg-cyan-600 data-[state=checked]:border-cyan-600"
+                                                    />
+                                                    <div className={cn(
+                                                        "h-8 w-8 rounded-lg flex items-center justify-center text-white text-xs font-semibold flex-shrink-0",
+                                                        getColorFromString(emp.name)
+                                                    )}>
+                                                        {getInitials(emp.name)}
+                                                    </div>
+                                                    <div className="flex-1 min-w-0">
+                                                        <p className="text-sm font-medium text-slate-900 truncate">{emp.name}</p>
+                                                        <p className="text-xs text-slate-500 truncate">{emp.email}</p>
+                                                    </div>
+                                                </div>
+                                            )
+                                        })
+                                    ) : (
+                                        <div className="text-center py-8 text-slate-500 text-sm">
+                                            No employees found
+                                        </div>
+                                    )}
+                                </div>
+                            </ScrollArea>
+                        </div>
                     </div>
                     <DialogFooter className="gap-2 sm:gap-0">
-                        <Button variant="outline" onClick={() => setOpen(false)} className="rounded-lg">
+                        <Button variant="outline" onClick={handleCloseDialog} className="rounded-lg">
                             Cancel
                         </Button>
                         <Button
                             onClick={handleAssign}
-                            disabled={!selectedEmployeeId || !selectedRoleId || assignRole.isPending}
+                            disabled={selectedEmployeeIds.length === 0 || !selectedRoleId || isAssigning}
                             className="bg-cyan-600 hover:bg-cyan-700 rounded-lg"
                         >
-                            {assignRole.isPending ? 'Assigning...' : 'Assign Role'}
+                            {isAssigning
+                                ? `Assigning to ${selectedEmployeeIds.length}...`
+                                : `Assign to ${selectedEmployeeIds.length} Employee${selectedEmployeeIds.length !== 1 ? 's' : ''}`}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

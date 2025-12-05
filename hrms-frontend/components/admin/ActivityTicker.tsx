@@ -1,19 +1,21 @@
 'use client'
 
-import React, { useEffect, useState, useMemo } from 'react'
+import React, { useEffect, useState, useMemo, useRef } from 'react'
 import { useAdminActivityFeed } from '@/hooks/useAdminActivityFeed'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Input } from '@/components/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { LogIn, LogOut, RefreshCw, Search, X, ChevronDown } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { ScrollArea } from '@/components/ui/scroll-area'
+import { LogIn, LogOut, RefreshCw, Search, X, ChevronDown, Users, CheckSquare } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useEmployees } from '@/hooks/useEmployees'
 import { toast } from 'sonner'
 import type { ActivityEvent } from '@/hooks/useAdminActivityFeed'
 import { differenceInMinutes, formatDistanceToNow, format } from 'date-fns'
-import { useRef } from 'react'
 
 export function ActivityTicker() {
     const { activities, isLoading, isFetching, refetch } = useAdminActivityFeed() as {
@@ -25,7 +27,9 @@ export function ActivityTicker() {
     const [animatingIds, setAnimatingIds] = useState<number[]>([])
     const [searchQuery, setSearchQuery] = useState('')
     const [debouncedQuery, setDebouncedQuery] = useState('')
-    const [selectedEmployeeId, setSelectedEmployeeId] = useState<number | null>(null)
+    const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<number[]>([])
+    const [employeeFilterOpen, setEmployeeFilterOpen] = useState(false)
+    const [employeeFilterSearch, setEmployeeFilterSearch] = useState('')
     // Removed list/table toggle — single table view for better UX
     const [previousLatestId, setPreviousLatestId] = useState<number | null>(null)
     const [expandedEmployeeId, setExpandedEmployeeId] = useState<number | null>(null)
@@ -79,25 +83,56 @@ export function ActivityTicker() {
         return () => clearTimeout(id)
     }, [searchQuery])
 
-    // Filter employees by search query and selected employee (search against name/email)
+    // Filter employees in dropdown based on search
+    const filteredDropdownEmployees = useMemo(() => {
+        const q = employeeFilterSearch.toLowerCase()
+        return employees.filter(emp =>
+            emp.name.toLowerCase().includes(q) || (emp.email || '').toLowerCase().includes(q)
+        )
+    }, [employees, employeeFilterSearch])
+
+    // Toggle employee selection
+    const handleToggleEmployee = (employeeId: number) => {
+        setSelectedEmployeeIds(prev =>
+            prev.includes(employeeId)
+                ? prev.filter(id => id !== employeeId)
+                : [...prev, employeeId]
+        )
+    }
+
+    // Select/deselect all filtered employees
+    const handleSelectAll = () => {
+        if (selectedEmployeeIds.length === filteredDropdownEmployees.length) {
+            setSelectedEmployeeIds([])
+        } else {
+            setSelectedEmployeeIds(filteredDropdownEmployees.map(emp => emp.employee_id))
+        }
+    }
+
+    // Clear all selections
+    const handleClearSelection = () => {
+        setSelectedEmployeeIds([])
+    }
+
+    // Filter employees by search query and selected employees (search against name/email)
     const filteredEmployees = useMemo(() => {
         const q = debouncedQuery.toLowerCase()
         return employees.filter(emp => {
             const matchesSearch = !q || emp.name.toLowerCase().includes(q) || (emp.email || '').toLowerCase().includes(q)
-            const matchesSelected = selectedEmployeeId ? emp.employee_id === selectedEmployeeId : true
+            const matchesSelected = selectedEmployeeIds.length === 0 || selectedEmployeeIds.includes(emp.employee_id)
             return matchesSearch && matchesSelected
         })
-    }, [employees, debouncedQuery, selectedEmployeeId])
+    }, [employees, debouncedQuery, selectedEmployeeIds])
 
     // Also compute filtered activities (used for counts and some logic)
     const filteredActivities = useMemo(() => {
         const q = debouncedQuery.toLowerCase()
         return activities.filter(activity => {
             const matchesSearch = !q || activity.employee_name.toLowerCase().includes(q) || activity.employee_email.toLowerCase().includes(q)
-            const matchesSelected = selectedEmployeeId ? activity.employee_id === selectedEmployeeId : true
+            const matchesSelected = selectedEmployeeIds.length === 0 || selectedEmployeeIds.includes(activity.employee_id)
             return matchesSearch && matchesSelected
         })
-    }, [activities, debouncedQuery, selectedEmployeeId])
+    }, [activities, debouncedQuery, selectedEmployeeIds])
 
     // Build latest session (pair of check-in/check-out) per employee from filtered activities,
     // but ensure we include employees who have no activities today (placeholder rows)
@@ -108,7 +143,7 @@ export function ActivityTicker() {
             const q = debouncedQuery.toLowerCase()
             // apply same search/filtering rules to activities so counts remain consistent with filters
             const matchesSearch = !q || a.employee_name.toLowerCase().includes(q) || a.employee_email.toLowerCase().includes(q)
-            const matchesSelected = selectedEmployeeId ? a.employee_id === selectedEmployeeId : true
+            const matchesSelected = selectedEmployeeIds.length === 0 || selectedEmployeeIds.includes(a.employee_id)
             if (!matchesSearch || !matchesSelected) return
             const arr = map.get(a.employee_id) || []
             arr.push(a)
@@ -241,7 +276,7 @@ export function ActivityTicker() {
         })
 
         return { sessionsByEmployee: rows, sessionsMap }
-    }, [activities, debouncedQuery, selectedEmployeeId, filteredEmployees])
+    }, [activities, debouncedQuery, selectedEmployeeIds, filteredEmployees])
 
     // Auto-collapse expanded row if it becomes non-expandable (e.g., filters changed)
     useEffect(() => {
@@ -325,21 +360,123 @@ export function ActivityTicker() {
 
                 {/* Search Bar and Employee Selector */}
                 <div className="flex items-center gap-2">
-                    <Select onValueChange={(val) => setSelectedEmployeeId(val === 'all' ? null : Number(val))} value={selectedEmployeeId ? String(selectedEmployeeId) : 'all'}>
-                        <SelectTrigger size="sm" className="min-w-[10rem]">
-                            <SelectValue>
-                                {selectedEmployeeId ? employees.find(e => e.employee_id === selectedEmployeeId)?.name : 'All employees'}
-                            </SelectValue>
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all">All employees</SelectItem>
-                            {employees.map(emp => (
-                                <SelectItem key={emp.employee_id} value={String(emp.employee_id)}>
-                                    {emp.name}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
+                    <Popover open={employeeFilterOpen} onOpenChange={setEmployeeFilterOpen}>
+                        <PopoverTrigger asChild>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                className={cn(
+                                    "min-w-[10rem] justify-between bg-white dark:bg-slate-900 border-green-200 dark:border-green-900",
+                                    selectedEmployeeIds.length > 0 && "border-green-500 bg-green-50 dark:bg-green-950"
+                                )}
+                            >
+                                <div className="flex items-center gap-2">
+                                    <Users className="h-4 w-4 text-slate-500" />
+                                    <span className="truncate">
+                                        {selectedEmployeeIds.length === 0
+                                            ? 'All employees'
+                                            : selectedEmployeeIds.length === 1
+                                                ? employees.find(e => e.employee_id === selectedEmployeeIds[0])?.name || '1 selected'
+                                                : `${selectedEmployeeIds.length} selected`}
+                                    </span>
+                                </div>
+                                <ChevronDown className="h-4 w-4 text-slate-400" />
+                            </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-72 p-0" align="start">
+                            <div className="p-2 border-b border-slate-200 dark:border-slate-700">
+                                <div className="relative">
+                                    <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                                    <Input
+                                        placeholder="Search employees..."
+                                        value={employeeFilterSearch}
+                                        onChange={(e) => setEmployeeFilterSearch(e.target.value)}
+                                        className="pl-8 h-8 text-sm"
+                                    />
+                                </div>
+                            </div>
+
+                            {/* Select All / Clear */}
+                            <div className="flex items-center justify-between p-2 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                                <div
+                                    className="flex items-center gap-2 cursor-pointer hover:text-green-600"
+                                    onClick={handleSelectAll}
+                                >
+                                    <Checkbox
+                                        checked={filteredDropdownEmployees.length > 0 && selectedEmployeeIds.length === filteredDropdownEmployees.length}
+                                        className="data-[state=checked]:bg-green-600 data-[state=checked]:border-green-600"
+                                    />
+                                    <span className="text-sm font-medium">
+                                        Select All ({filteredDropdownEmployees.length})
+                                    </span>
+                                </div>
+                                {selectedEmployeeIds.length > 0 && (
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={handleClearSelection}
+                                        className="h-6 px-2 text-xs text-slate-500 hover:text-red-600"
+                                    >
+                                        Clear
+                                    </Button>
+                                )}
+                            </div>
+
+                            {/* Employee List */}
+                            <ScrollArea className="h-[200px]">
+                                <div className="p-1">
+                                    {filteredDropdownEmployees.length > 0 ? (
+                                        filteredDropdownEmployees.map(emp => {
+                                            const isSelected = selectedEmployeeIds.includes(emp.employee_id)
+                                            return (
+                                                <div
+                                                    key={emp.employee_id}
+                                                    className={cn(
+                                                        "flex items-center gap-2 p-2 rounded-md cursor-pointer transition-colors",
+                                                        isSelected
+                                                            ? "bg-green-50 dark:bg-green-950"
+                                                            : "hover:bg-slate-100 dark:hover:bg-slate-800"
+                                                    )}
+                                                    onClick={() => handleToggleEmployee(emp.employee_id)}
+                                                >
+                                                    <Checkbox
+                                                        checked={isSelected}
+                                                        className="data-[state=checked]:bg-green-600 data-[state=checked]:border-green-600"
+                                                    />
+                                                    <div className="flex-1 min-w-0">
+                                                        <p className="text-sm font-medium truncate">{emp.name}</p>
+                                                        <p className="text-xs text-slate-500 truncate">{emp.email}</p>
+                                                    </div>
+                                                </div>
+                                            )
+                                        })
+                                    ) : (
+                                        <div className="py-6 text-center text-sm text-slate-500">
+                                            No employees found
+                                        </div>
+                                    )}
+                                </div>
+                            </ScrollArea>
+
+                            {/* Footer with count */}
+                            {selectedEmployeeIds.length > 0 && (
+                                <div className="p-2 border-t border-slate-200 dark:border-slate-700 bg-green-50 dark:bg-green-950">
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-xs text-green-700 dark:text-green-400">
+                                            {selectedEmployeeIds.length} employee{selectedEmployeeIds.length !== 1 ? 's' : ''} selected
+                                        </span>
+                                        <Button
+                                            size="sm"
+                                            className="h-6 px-2 text-xs bg-green-600 hover:bg-green-700"
+                                            onClick={() => setEmployeeFilterOpen(false)}
+                                        >
+                                            Apply Filter
+                                        </Button>
+                                    </div>
+                                </div>
+                            )}
+                        </PopoverContent>
+                    </Popover>
 
                     <div className="relative flex-1">
                         <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />

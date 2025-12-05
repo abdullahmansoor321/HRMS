@@ -11,7 +11,6 @@ import { AttendanceWidget } from '@/components/attendance/AttendanceWidget'
 import { DailySummaryCard } from '@/components/attendance/DailySummaryCard'
 import { MissingEntryModal } from '@/components/attendance/MissingEntryModal'
 import { MyRequestsHistory } from '@/components/attendance/MyRequestsHistory'
-import { RecentActivityList } from '@/components/attendance/RecentActivityList'
 import { MyMonthlyStats } from '@/components/attendance/MyMonthlyStats'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
@@ -60,6 +59,7 @@ import { useApprovalActions } from '@/hooks/useApprovalActions'
 const mainNavItems = [
     { id: 'my-attendance', label: 'My Attendance', icon: Clock },
     { id: 'my-history', label: 'My History', icon: History },
+    // 'My Activity' tab removed
     { id: 'my-requests', label: 'My Requests', icon: FileText },
 ]
 
@@ -859,33 +859,8 @@ function ApproverDashboardContent() {
                             {/* Monthly Stats Overview */}
                             <MyMonthlyStats />
 
-                            {/* Tabs for History, Activity, Requests */}
-                            <Tabs defaultValue="history" className="space-y-4">
-                                <TabsList className="bg-white border">
-                                    <TabsTrigger value="history">Attendance History</TabsTrigger>
-                                    <TabsTrigger value="activity">Recent Activity</TabsTrigger>
-                                    <TabsTrigger value="my-requests">My Requests</TabsTrigger>
-                                </TabsList>
 
-                                <TabsContent value="history">
-                                    <AttendanceSummaryTable />
-                                </TabsContent>
 
-                                <TabsContent value="activity">
-                                    <Card>
-                                        <CardHeader>
-                                            <CardTitle>Recent Activity</CardTitle>
-                                        </CardHeader>
-                                        <CardContent>
-                                            <RecentActivityList limit={10} />
-                                        </CardContent>
-                                    </Card>
-                                </TabsContent>
-
-                                <TabsContent value="my-requests">
-                                    <MyRequestsHistory />
-                                </TabsContent>
-                            </Tabs>
                         </div>
                     )}
 
@@ -899,6 +874,8 @@ function ApproverDashboardContent() {
                             <AttendanceSummaryTable />
                         </div>
                     )}
+
+                    {/* 'My Activity' removed */}
 
                     {/* ===== MY REQUESTS ===== */}
                     {activeTab === 'my-requests' && (
