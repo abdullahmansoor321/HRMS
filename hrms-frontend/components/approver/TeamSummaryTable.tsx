@@ -48,8 +48,9 @@ export function TeamSummaryTable() {
         refetch()
     }
 
-    const handleEmployeeClick = (employeeId: number) => {
-        router.push(`/approver/employee/${employeeId}`)
+    const handleEmployeeClick = (_employeeId: number) => {
+        // Per-id pages removed; click behavior intentionally disabled
+        return
     }
 
     if (isLoading) {
@@ -151,10 +152,9 @@ export function TeamSummaryTable() {
                             <TableBody>
                                 {summaries.map((member) => (
                                     <TableRow
-                                        key={member.employee_id}
-                                        className="cursor-pointer hover:bg-blue-50 transition-colors"
-                                        onClick={() => handleEmployeeClick(member.employee_id)}
-                                    >
+                                            key={member.employee_id}
+                                            className="hover:bg-blue-50 transition-colors"
+                                        >
                                         <TableCell>
                                             <div className="flex items-center gap-3">
                                                 <div className="w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center shadow-sm">
@@ -197,10 +197,6 @@ export function TeamSummaryTable() {
                                                 variant="ghost"
                                                 size="sm"
                                                 className="text-blue-600 hover:text-blue-800 hover:bg-blue-100"
-                                                onClick={(e) => {
-                                                    e.stopPropagation()
-                                                    handleEmployeeClick(member.employee_id)
-                                                }}
                                             >
                                                 View
                                                 <ChevronRight className="h-4 w-4 ml-1" />
