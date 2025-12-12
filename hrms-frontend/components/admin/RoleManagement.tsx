@@ -13,7 +13,6 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -80,12 +79,10 @@ export function RoleManagement() {
         if (editingRole) {
             return {
                 role_name: editingRole.role_name,
-                description: editingRole.description || '',
             }
         }
         return {
             role_name: '',
-            description: '',
         }
     }, [editingRole])
 
@@ -100,7 +97,6 @@ export function RoleManagement() {
 
         const payload = {
             role_name: formData.role_name,
-            description: formData.description || null,
         }
 
         if (editingRole) {
@@ -138,8 +134,7 @@ export function RoleManagement() {
     }
 
     const filteredRoles = roles?.filter(role =>
-        role.role_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        role.description?.toLowerCase().includes(searchTerm.toLowerCase())
+        role.role_name.toLowerCase().includes(searchTerm.toLowerCase())
     )
 
     if (error) {
@@ -274,11 +269,7 @@ export function RoleManagement() {
                                                 </DropdownMenu>
                                             </div>
                                         </CardHeader>
-                                        <CardContent>
-                                            <p className="text-sm text-slate-600 line-clamp-2">
-                                                {role.description || 'No description provided'}
-                                            </p>
-                                        </CardContent>
+                                        {/* description removed */}
                                     </Card>
                                 )
                             })}
@@ -337,19 +328,7 @@ export function RoleManagement() {
                                 className="bg-slate-50 focus:bg-white"
                             />
                         </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="description">Description</Label>
-                            <Textarea
-                                id="description"
-                                value={formData.description}
-                                onChange={(e) =>
-                                    setFormData({ ...formData, description: e.target.value })
-                                }
-                                placeholder="Describe this role's purpose and permissions..."
-                                rows={3}
-                                className="bg-slate-50 focus:bg-white"
-                            />
-                        </div>
+                        {/* description removed */}
                         <DialogFooter className="gap-2 sm:gap-0">
                             <Button type="button" variant="outline" onClick={() => setFormOpen(false)} className="rounded-lg">
                                 Cancel

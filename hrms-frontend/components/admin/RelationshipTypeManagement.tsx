@@ -13,7 +13,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
+// removed description textarea
 import { Checkbox } from '@/components/ui/checkbox'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -70,13 +70,11 @@ export function RelationshipTypeManagement() {
         if (editingType) {
             return {
                 type_name: editingType.type_name,
-                description: editingType.description || '',
                 used_for_attendance: editingType.used_for_attendance,
             }
         }
         return {
             type_name: '',
-            description: '',
             used_for_attendance: false,
         }
     }, [editingType])
@@ -92,7 +90,6 @@ export function RelationshipTypeManagement() {
 
         const payload = {
             type_name: formData.type_name,
-            description: formData.description || null,
             used_for_attendance: formData.used_for_attendance,
         }
 
@@ -127,8 +124,7 @@ export function RelationshipTypeManagement() {
     }
 
     const filteredTypes = relationshipTypes?.filter(t =>
-        t.type_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        t.description?.toLowerCase().includes(searchTerm.toLowerCase())
+        t.type_name.toLowerCase().includes(searchTerm.toLowerCase())
     )
 
     const attendanceTypes = filteredTypes?.filter((t) => t.used_for_attendance) || []
@@ -270,9 +266,7 @@ export function RelationshipTypeManagement() {
                                                         </DropdownMenuContent>
                                                     </DropdownMenu>
                                                 </div>
-                                                <p className="text-sm text-slate-600 mt-3">
-                                                    {type.description || 'No description provided'}
-                                                </p>
+                                                {/* description removed */}
                                             </div>
                                         ))}
                                     </div>
@@ -305,9 +299,7 @@ export function RelationshipTypeManagement() {
                                                     </div>
                                                     <div>
                                                         <p className="font-semibold text-slate-900">{type.type_name}</p>
-                                                        <p className="text-sm text-slate-500">
-                                                            {type.description || 'No description'}
-                                                        </p>
+                                                        {/* description removed */}
                                                     </div>
                                                 </div>
                                                 <DropdownMenu>
@@ -397,19 +389,7 @@ export function RelationshipTypeManagement() {
                                 className="bg-slate-50 focus:bg-white font-mono"
                             />
                         </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="description">Description</Label>
-                            <Textarea
-                                id="description"
-                                value={formData.description}
-                                onChange={(e) =>
-                                    setFormData({ ...formData, description: e.target.value })
-                                }
-                                placeholder="Describe this relationship type..."
-                                rows={3}
-                                className="bg-slate-50 focus:bg-white"
-                            />
-                        </div>
+                        {/* description removed */}
                         <div className="flex items-start space-x-3 p-4 bg-blue-50 border border-blue-100 rounded-lg">
                             <Checkbox
                                 id="used_for_attendance"
