@@ -35,9 +35,10 @@ interface EmployeeFormProps {
     open: boolean
     onOpenChange: (open: boolean) => void
     employee?: EmployeeWithRelations | null
+    mode?: 'edit' | 'view'
 }
 
-export function EmployeeForm({ open, onOpenChange, employee }: EmployeeFormProps) {
+export function EmployeeForm({ open, onOpenChange, employee, mode = 'edit' }: EmployeeFormProps) {
     const { employees, createEmployee, updateEmployee } = useEmployees()
     const { jobTitles } = useJobTitles()
     const { teams } = useTeamsData()
@@ -94,6 +95,8 @@ export function EmployeeForm({ open, onOpenChange, employee }: EmployeeFormProps
 
     const [formData, setFormData] = useState(initialFormData)
     const [showPolicyForm, setShowPolicyForm] = useState(false)
+
+    const isView = mode === 'view'
 
     // Reset form when dialog opens/closes or employee changes
     useEffect(() => {
@@ -175,11 +178,13 @@ export function EmployeeForm({ open, onOpenChange, employee }: EmployeeFormProps
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="sm:max-w-[550px] max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
-                    <DialogTitle>{employee ? 'Edit Employee' : 'Add New Employee'}</DialogTitle>
+                    <DialogTitle>{isView ? 'View Employee' : (employee ? 'Edit Employee' : 'Add New Employee')}</DialogTitle>
                     <DialogDescription>
-                        {employee
-                            ? 'Update employee information. Changes will be reflected immediately.'
-                            : 'Add a new employee to the system. They will be able to log in and use the attendance module.'}
+                        {isView
+                            ? 'Read-only view of employee information.'
+                            : (employee
+                                ? 'Update employee information. Changes will be reflected immediately.'
+                                : 'Add a new employee to the system. They will be able to log in and use the attendance module.')}
                     </DialogDescription>
                 </DialogHeader>
 
@@ -199,6 +204,7 @@ export function EmployeeForm({ open, onOpenChange, employee }: EmployeeFormProps
                                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                                     placeholder="Enter full name"
                                     required
+                                    disabled={isView}
                                 />
                             </div>
 
@@ -209,6 +215,7 @@ export function EmployeeForm({ open, onOpenChange, employee }: EmployeeFormProps
                                     value={formData.contact_no}
                                     onChange={(e) => setFormData({ ...formData, contact_no: e.target.value })}
                                     placeholder="e.g., 0345-1234567"
+                                    disabled={isView}
                                 />
                             </div>
                         </div>
@@ -222,6 +229,7 @@ export function EmployeeForm({ open, onOpenChange, employee }: EmployeeFormProps
                                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                                 placeholder="employee@arytech.com"
                                 required
+                                disabled={isView}
                             />
                             <p className="text-xs text-gray-500">
                                 This email will be used for login authentication.
@@ -241,6 +249,7 @@ export function EmployeeForm({ open, onOpenChange, employee }: EmployeeFormProps
                                 <Select
                                     value={formData.job_title_id}
                                     onValueChange={(value) => setFormData({ ...formData, job_title_id: value })}
+                                    disabled={isView}
                                 >
                                     <SelectTrigger>
                                         <SelectValue placeholder="Select job title" />
@@ -260,6 +269,7 @@ export function EmployeeForm({ open, onOpenChange, employee }: EmployeeFormProps
                                 <Select
                                     value={formData.team_id}
                                     onValueChange={(value) => setFormData({ ...formData, team_id: value })}
+                                    disabled={isView}
                                 >
                                     <SelectTrigger>
                                         <SelectValue placeholder="Select team" />
@@ -281,6 +291,7 @@ export function EmployeeForm({ open, onOpenChange, employee }: EmployeeFormProps
                                 <Select
                                     value={formData.attendance_approver_id || 'none'}
                                     onValueChange={(value) => setFormData({ ...formData, attendance_approver_id: value === 'none' ? '' : value })}
+                                    disabled={isView}
                                 >
                                     <SelectTrigger>
                                         <SelectValue placeholder="Select approver (optional)" />
@@ -305,6 +316,7 @@ export function EmployeeForm({ open, onOpenChange, employee }: EmployeeFormProps
                                     value={formData.joined_at ? parse(formData.joined_at, 'yyyy-MM-dd', new Date()) : undefined}
                                     onChange={(date: Date | undefined) => setFormData({ ...formData, joined_at: date ? format(date, 'yyyy-MM-dd') : '' })}
                                     placeholder="Select joining date"
+                                    disabled={isView}
                                 />
                             </div>
                         </div>
@@ -322,6 +334,7 @@ export function EmployeeForm({ open, onOpenChange, employee }: EmployeeFormProps
                                 <Select
                                     value={formData.policy_override_id || 'default'}
                                     onValueChange={(value) => setFormData({ ...formData, policy_override_id: value })}
+                                    disabled={isView}
                                 >
                                     <SelectTrigger className="flex-1">
                                         <SelectValue placeholder="Use team default policy" />
@@ -341,6 +354,7 @@ export function EmployeeForm({ open, onOpenChange, employee }: EmployeeFormProps
                                     size="icon"
                                     onClick={() => setShowPolicyForm(true)}
                                     title="Create new policy"
+                                    disabled={isView}
                                 >
                                     <Plus className="h-4 w-4" />
                                 </Button>
@@ -361,6 +375,7 @@ export function EmployeeForm({ open, onOpenChange, employee }: EmployeeFormProps
                                     value={formData.policy_effective_from ? parse(formData.policy_effective_from, 'yyyy-MM-dd', new Date()) : new Date()}
                                     onChange={(date: Date | undefined) => setFormData({ ...formData, policy_effective_from: date ? format(date, 'yyyy-MM-dd') : '' })}
                                     placeholder="Select effective date"
+                                    disabled={isView}
                                 />
                                 <p className="text-xs text-blue-600">
                                     Past attendance will use the policy that was active on each date.
@@ -370,13 +385,14 @@ export function EmployeeForm({ open, onOpenChange, employee }: EmployeeFormProps
                         )}
 
                         {employee && (
-                            <div className="flex items-center space-x-2 pt-2">
+                                <div className="flex items-center space-x-2 pt-2">
                                 <Checkbox
                                     id="is_active"
                                     checked={formData.is_active}
                                     onCheckedChange={(checked) =>
                                         setFormData({ ...formData, is_active: checked as boolean })
                                     }
+                                    disabled={isView}
                                 />
                                 <Label htmlFor="is_active" className="text-sm font-normal">
                                     Active Employee
@@ -387,11 +403,13 @@ export function EmployeeForm({ open, onOpenChange, employee }: EmployeeFormProps
 
                     <DialogFooter className="pt-4 border-t">
                         <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-                            Cancel
+                            {isView ? 'Close' : 'Cancel'}
                         </Button>
-                        <Button type="submit" disabled={isLoading}>
-                            {isLoading ? 'Saving...' : employee ? 'Update Employee' : 'Add Employee'}
-                        </Button>
+                        {!isView && (
+                            <Button type="submit" disabled={isLoading}>
+                                {isLoading ? 'Saving...' : employee ? 'Update Employee' : 'Add Employee'}
+                            </Button>
+                        )}
                     </DialogFooter>
                 </form>
             </DialogContent>
