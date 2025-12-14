@@ -31,6 +31,7 @@ import {
     Edit,
     UserX,
     MoreHorizontal,
+    Eye,
     Users,
     Filter,
     CheckCircle2,
@@ -78,6 +79,8 @@ export function EmployeeList() {
     const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all')
     const [formOpen, setFormOpen] = useState(false)
     const [editingEmployee, setEditingEmployee] = useState<EmployeeWithRelations | null>(null)
+    const [viewOpen, setViewOpen] = useState(false)
+    const [viewingEmployee, setViewingEmployee] = useState<EmployeeWithRelations | null>(null)
     const [deactivateDialog, setDeactivateDialog] = useState<{
         open: boolean
         employee: EmployeeWithRelations | null
@@ -86,6 +89,11 @@ export function EmployeeList() {
     const handleEdit = (employee: EmployeeWithRelations) => {
         setEditingEmployee(employee)
         setFormOpen(true)
+    }
+
+    const handleView = (employee: EmployeeWithRelations) => {
+        setViewingEmployee(employee)
+        setViewOpen(true)
     }
 
     const handleAdd = () => {
@@ -305,33 +313,45 @@ export function EmployeeList() {
                                     </div>
 
                                     {/* Actions */}
-                                    <DropdownMenu>
-                                        <DropdownMenuTrigger asChild>
-                                            <Button
-                                                variant="ghost"
-                                                size="sm"
-                                                className="h-9 w-9 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
-                                            >
-                                                <MoreHorizontal className="h-4 w-4" />
-                                            </Button>
-                                        </DropdownMenuTrigger>
-                                        <DropdownMenuContent align="end" className="w-48">
-                                            <DropdownMenuItem onClick={() => handleEdit(employee)}>
-                                                <Edit className="mr-2 h-4 w-4" />
-                                                Edit Details
-                                            </DropdownMenuItem>
-                                            <DropdownMenuSeparator />
-                                            {employee.is_active && (
-                                                <DropdownMenuItem
-                                                    onClick={() => setDeactivateDialog({ open: true, employee })}
-                                                    className="text-red-600 focus:text-red-600"
+                                    <div className="flex items-center gap-2">
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() => handleView(employee)}
+                                            className="h-9 px-3 rounded-lg"
+                                        >
+                                            <Eye className="mr-2 h-4 w-4" />
+                                            <span className="hidden sm:inline">View</span>
+                                        </Button>
+
+                                        <DropdownMenu>
+                                            <DropdownMenuTrigger asChild>
+                                                <Button
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    className="h-9 w-9 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
                                                 >
-                                                    <UserX className="mr-2 h-4 w-4" />
-                                                    Deactivate
+                                                    <MoreHorizontal className="h-4 w-4" />
+                                                </Button>
+                                            </DropdownMenuTrigger>
+                                            <DropdownMenuContent align="end" className="w-48">
+                                                <DropdownMenuItem onClick={() => handleEdit(employee)}>
+                                                    <Edit className="mr-2 h-4 w-4" />
+                                                    Edit Details
                                                 </DropdownMenuItem>
-                                            )}
-                                        </DropdownMenuContent>
-                                    </DropdownMenu>
+                                                <DropdownMenuSeparator />
+                                                {employee.is_active && (
+                                                    <DropdownMenuItem
+                                                        onClick={() => setDeactivateDialog({ open: true, employee })}
+                                                        className="text-red-600 focus:text-red-600"
+                                                    >
+                                                        <UserX className="mr-2 h-4 w-4" />
+                                                        Deactivate
+                                                    </DropdownMenuItem>
+                                                )}
+                                            </DropdownMenuContent>
+                                        </DropdownMenu>
+                                    </div>
                                 </div>
                             ))}
                         </div>
@@ -362,6 +382,8 @@ export function EmployeeList() {
             </Card>
 
             <EmployeeForm open={formOpen} onOpenChange={setFormOpen} employee={editingEmployee} />
+
+            <EmployeeForm open={viewOpen} onOpenChange={setViewOpen} employee={viewingEmployee} mode="view" />
 
             <AlertDialog
                 open={deactivateDialog.open}
