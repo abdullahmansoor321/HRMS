@@ -1,15 +1,18 @@
 'use client'
 
 import { useAttendance } from '@/hooks/useAttendance'
+import { useDailySummary } from '@/hooks/useDailySummary'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useEffect, useState } from 'react'
 import { format } from 'date-fns'
+import { Clock } from 'lucide-react'
 
 export function AttendanceWidget() {
     const { isCheckedIn, checkIn, checkOut, isCheckingIn, isCheckingOut, isLoading, todayEvents, latestEvent, checkInTime } = useAttendance()
+    const { summary: dailySummary } = useDailySummary()
     const [currentTime, setCurrentTime] = useState(new Date())
     const [mounted, setMounted] = useState(false)
 
@@ -29,7 +32,13 @@ export function AttendanceWidget() {
     }
 
     return (
-        <Card className="w-full shadow-md h-full">
+        <div className="space-y-2">
+            {/* Core Hours Banner - Always Visible */}
+            <div className="flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-r from-indigo-100 to-blue-100 rounded-lg border-2 border-indigo-300">
+                <Clock className="h-4 w-4 text-indigo-600" />
+                <p className="text-sm font-bold text-indigo-700">Core Hours: <span className="text-indigo-600">{dailySummary?.core_hours_info ? `${dailySummary.core_hours_info.start} - ${dailySummary.core_hours_info.end}` : 'Not Set'}</span></p>
+            </div>
+            <Card className="w-full shadow-md h-full">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Today&apos;s Attendance</CardTitle>
                 <Badge variant={isCheckedIn ? 'default' : 'secondary'} className={isCheckedIn ? 'bg-green-500 hover:bg-green-600' : ''}>
@@ -67,7 +76,7 @@ export function AttendanceWidget() {
                 </div>
 
                 {mounted && (
-                    <div className="mt-4 text-xs text-center text-muted-foreground"> 
+                    <div className="mt-4 text-xs text-center text-muted-foreground">
                         {todayEvents && todayEvents.length > 0 ? (
                             <p>Last activity: {format(new Date(todayEvents[todayEvents.length - 1].event_timestamp), 'hh:mm a')}</p>
                         ) : (
@@ -77,5 +86,6 @@ export function AttendanceWidget() {
                 )}
             </CardContent>
         </Card>
+        </div>
     )
 }
