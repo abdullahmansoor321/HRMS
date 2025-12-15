@@ -15,7 +15,7 @@ export interface DailySummary {
     first_check_in: string | null
     last_check_out: string | null
     worked_hours: number
-    core_hours_window: string | null
+    core_hours_info: { start: string; end: string } | null
     core_absence_hours: number
     penalty_hours: number
     base_required_hours: number
@@ -24,6 +24,7 @@ export interface DailySummary {
     status: 'OK' | 'VIOLATION' | 'NO_ATTENDANCE' | 'EXCEPTION_DAY' | 'LEAVE' | 'WEEKEND'
     exception_type?: 'HOLIDAY' | 'WEEKEND' | 'OFF_DAY' | 'HALF_DAY' | null
     sessions?: DailySummarySession[]
+    core_hours_status?: 'not_started' | 'in_progress' | 'completed' | 'not_applicable'
 }
 
 export function useDailySummary(date?: Date, employeeId?: number) {

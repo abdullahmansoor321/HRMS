@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/badge'
 import { Clock, LogIn, LogOut, AlertTriangle, CheckCircle2, Timer, Target, AlertCircle } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import { useEffect, useState } from 'react'
 
 interface DailySummaryCardProps {
@@ -142,84 +143,49 @@ export function DailySummaryCard({ summary: propSummary, isLoading: propIsLoadin
     const activeSessions = (summary.sessions || []).filter(s => !s.check_out).length
 
     return (
-        <div className="space-y-4 h-full flex flex-col">
-            {/* Main Status Card - Prominent Display - hidden for today's summary */}
-            {!isToday && (
-            <>
-            <Card className="shadow-md overflow-hidden">
-                <div 
-                    className="h-2 w-full"
-                    style={{ 
-                        backgroundColor: isToday 
-                            ? '#94a3b8'  // slate for pending/today
-                            : isOnTrack 
-                            ? '#22c55e'  // green for on track
-                            : '#ef4444'  // red for behind
-                    }}
-                />
-                <CardHeader className="pb-3">
-                    <div className="flex items-start justify-between">
-                        <div>
-                            <CardTitle className="text-base font-semibold">Today&apos;s Status</CardTitle>
-                            <p className="text-xs text-muted-foreground mt-1">{summary.core_hours_window || 'Core Hours: Not Set'}</p>
-                        </div>
-                        <Badge
-                            className={`text-sm px-3 py-1 ${
-                                isToday 
-                                    ? 'bg-slate-100 text-slate-700' 
-                                    : isOnTrack 
-                                    ? 'bg-green-100 text-green-700' 
-                                    : 'bg-red-100 text-red-700'
-                            }`}
-                        >
-                            <StatusIcon className="h-3 w-3 mr-1.5" />
-                            {isToday ? 'In Progress' : statusConfig.label}
-                        </Badge>
-                    </div>
-                </CardHeader>
-            </Card>
-            </>
-            )}
-
-                {/* Primary Metrics - Work Hours Analysis */}
-                    <div className="grid grid-cols-2 gap-3">
-                {/* Worked Hours */}
-                <Card className="shadow-sm border-l-4 border-l-green-500 h-full">
-                    <CardContent className="pt-4 pb-4 flex flex-col justify-between h-full">
-                        <div>
-                            <p className="text-xs text-muted-foreground font-medium">Worked</p>
-                            <p className="text-3xl font-bold text-green-600 mt-1">{formatHours(liveWorked)}</p>
-                        </div>
-                        {activeSessions > 0 && (
-                            <p className="text-xs text-blue-600 mt-2 font-medium">
-                                {activeSessions} session{activeSessions > 1 ? 's' : ''} active
-                            </p>
-                        )}
+        <div className="space-y-3">
+            {/* Main Metrics - 3 Column Clean */}
+            <div className="grid grid-cols-3 gap-2">
+                {/* Worked */}
+                <Card className="shadow-sm border-l-4 border-l-green-500">
+                    <CardContent className="p-3">
+                        <p className="text-xs text-gray-500 font-medium">Worked</p>
+                        <p className="text-lg font-bold text-green-600 mt-1">{formatHours(liveWorked)}</p>
+                        {activeSessions > 0 && <p className="text-xs text-blue-500 mt-1">🔵 {activeSessions}</p>}
                     </CardContent>
                 </Card>
 
-                {/* Required Hours */}
-                <Card className="shadow-sm border-l-4 border-l-blue-500 h-full">
-                    <CardContent className="pt-4 pb-4 flex flex-col justify-between h-full">
-                        <div>
-                            <p className="text-xs text-muted-foreground font-medium">Required</p>
-                            <p className="text-3xl font-bold text-blue-600 mt-1">{formatHours(requiredHours)}</p>
-                        </div>
-                            <div className="mt-2 w-full bg-gray-200 rounded-full h-1.5">
+                {/* Required */}
+                <Card className="shadow-sm border-l-4 border-l-blue-500">
+                    <CardContent className="p-3">
+                        <p className="text-xs text-gray-500 font-medium">Required Today</p>
+                        <p className="text-lg font-bold text-blue-600 mt-1">{formatHours(requiredHours)}</p>
+                        <div className="h-1.5 bg-gray-200 rounded-full mt-2 overflow-hidden">
                             <div 
-                                className={`h-1.5 rounded-full transition-all ${isOnTrack ? 'bg-green-500' : 'bg-red-500'}`}
-                                style={{ width: `${requiredHours > 0 ? Math.min(100, (liveWorked / requiredHours) * 100) : 0}%` }}
+                                className={`h-full transition-all ${isOnTrack ? 'bg-green-500' : 'bg-amber-500'}`}
+                                style={{ width: `${requiredHours > 0 ? Math.min((liveWorked / requiredHours) * 100, 100) : 0}%` }}
                             />
                         </div>
                     </CardContent>
                 </Card>
 
-                {/* Note: Balance card intentionally removed for cleaner layout (recomputed in footer or detailed view) */}
+                {/* Balance */}
+                <Card className={`shadow-sm border-l-4 ${difference >= 0 ? 'border-l-emerald-500' : 'border-l-amber-500'}`}>
+                    <CardContent className="p-3">
+                        <p className="text-xs text-gray-500 font-medium">Balance</p>
+                        <p className={`text-lg font-bold mt-1 ${difference >= 0 ? 'text-emerald-600' : 'text-amber-600'}`}>
+                            {difference >= 0 ? '+' : ''}{formatHours(Math.abs(difference))}
+                        </p>
+                        <p className={`text-xs mt-1 font-medium ${difference >= 0 ? 'text-emerald-600' : 'text-amber-600'}`}>
+                            {isOnTrack ? '✓ On track' : '⚠ Behind'}
+                        </p>
+                    </CardContent>
+                </Card>
             </div>
 
-            {/* Session Timeline Card */}
+            {/* Session Timeline Card - Only if exists */}
             {totalSessions > 0 && (
-                <Card className="shadow-md h-full">
+                <Card className="shadow-md">
                     <CardHeader className="pb-3">
                         <CardTitle className="text-sm font-semibold flex items-center gap-2">
                             <Timer className="h-4 w-4 text-blue-500" />
