@@ -64,9 +64,8 @@ const mainNavItems = [
 ]
 
 const teamNavItems = [
-    { id: 'team-overview', label: 'Team Overview', icon: LayoutDashboard },
-    { id: 'team-summary', label: 'Team Summary', icon: Users },
     { id: 'pending-requests', label: 'Pending Requests', icon: ClipboardList },
+    { id: 'team-summary', label: 'Team Attendance', icon: Users },
 ]
 
 // Tab descriptions for user guidance
@@ -110,7 +109,7 @@ function ApproverDashboardContent() {
     const { approve, reject, isApproving, isRejecting } = useApprovalActions()
 
     // Navigation state
-    const [activeTab, setActiveTab] = useState('team-overview')
+    const [activeTab, setActiveTab] = useState('my-attendance')
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 

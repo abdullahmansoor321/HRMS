@@ -62,11 +62,11 @@ const navigationGroups = [
         icon: Home,
         description: 'Overview and personal attendance',
         subItems: [
-            { id: 'overview', label: 'Overview', icon: LayoutDashboard },
             { id: 'my-attendance', label: 'My Attendance', icon: Clock },
             { id: 'my-history', label: 'My History', icon: History },
             // 'my-activity' removed
             { id: 'my-requests', label: 'My Requests', icon: FileText },
+            { id: 'overview', label: 'Team Overview', icon: LayoutDashboard },
         ]
     },
     {
@@ -176,7 +176,7 @@ const sectionDescriptions: Record<string, { title: string; subtitle: string }> =
 
 function AdminDashboardContent() {
     const { profile, signOut, isLoading } = useAuth()
-    const [activeSection, setActiveSection] = useState('overview')
+    const [activeSection, setActiveSection] = useState('my-attendance')
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
     const [expandedGroups, setExpandedGroups] = useState<string[]>(['dashboard'])

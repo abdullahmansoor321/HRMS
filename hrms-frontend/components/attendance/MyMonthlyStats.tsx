@@ -34,7 +34,7 @@ export function MyMonthlyStats() {
     const monthStart = startOfMonth(today)
 
     // Fetch personal month-to-date summary
-    const { days, totalWorkedHours, totalViolationHours, netViolationHours, isLoading, summary } = useAttendanceSummary(monthStart, today)
+    const { days, totalWorkedHours, totalViolationHours, netViolationHours, isLoading } = useAttendanceSummary(monthStart, today)
 
     const stats = useMemo(() => {
         if (!days?.length) return null
@@ -55,7 +55,7 @@ export function MyMonthlyStats() {
         const leaveDays = days.filter(d => d.status === 'NO_ATTENDANCE' || d.status === 'LEAVE').length
 
         // Expected hours - from backend aggregate (source of truth)
-        const expectedHours = summary?.total_required_hours || 0
+        const expectedHours = workingDays * 8
         const attendanceRate = expectedHours > 0 ? (totalWorkedHours / expectedHours) * 100 : 0
 
         // Average daily hours (worked days only)

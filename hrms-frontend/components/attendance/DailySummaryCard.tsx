@@ -7,7 +7,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/badge'
 import { Clock, LogIn, LogOut, AlertTriangle, CheckCircle2, Timer, Target, AlertCircle } from 'lucide-react'
-import { cn } from '@/lib/utils'
 import { useEffect, useState } from 'react'
 
 interface DailySummaryCardProps {
