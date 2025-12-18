@@ -16,6 +16,7 @@ export default function LoginPage() {
     const [password, setPassword] = useState('')
     const router = useRouter()
     const supabase = createClient()
+    const isDev = process.env.NODE_ENV === 'development'
     const { verifyAccess } = useLocationAccess()
 
     // Check if user is already logged in and redirect
@@ -137,48 +138,52 @@ export default function LoginPage() {
                 )}
 
                 <div className="space-y-5">
-                    {/* Email/Password Form */}
-                    <form onSubmit={handleEmailLogin} className="space-y-4">
-                        <div className="space-y-2">
-                            <Label htmlFor="email" className="text-sm font-medium text-gray-700">Email</Label>
-                            <Input
-                                id="email"
-                                type="email"
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                placeholder="your.email@arytech.com"
-                                required
-                                disabled={loading}
-                                className="h-11"
-                            />
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="password" className="text-sm font-medium text-gray-700">Password</Label>
-                            <Input
-                                id="password"
-                                type="password"
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                                placeholder="Enter your password"
-                                required
-                                disabled={loading}
-                                className="h-11"
-                            />
-                        </div>
-                        <Button type="submit" className="w-full h-11 bg-gray-900 hover:bg-gray-800 text-white font-medium" disabled={loading}>
-                            {loading ? 'Signing in...' : 'Sign in with Email'}
-                        </Button>
-                    </form>
+                        {isDev && (
+                        <>
+                            {/* Email/Password Form */}
+                            <form onSubmit={handleEmailLogin} className="space-y-4">
+                                <div className="space-y-2">
+                                    <Label htmlFor="email" className="text-sm font-medium text-gray-700">Email</Label>
+                                    <Input
+                                        id="email"
+                                        type="email"
+                                        value={email}
+                                        onChange={(e) => setEmail(e.target.value)}
+                                        placeholder="your.email@arytech.com"
+                                        required
+                                        disabled={loading}
+                                        className="h-11"
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="password" className="text-sm font-medium text-gray-700">Password</Label>
+                                    <Input
+                                        id="password"
+                                        type="password"
+                                        value={password}
+                                        onChange={(e) => setPassword(e.target.value)}
+                                        placeholder="Enter your password"
+                                        required
+                                        disabled={loading}
+                                        className="h-11"
+                                    />
+                                </div>
+                                <Button type="submit" className="w-full h-11 bg-gray-900 hover:bg-gray-800 text-white font-medium" disabled={loading}>
+                                    {loading ? 'Signing in...' : 'Sign in with Email'}
+                                </Button>
+                            </form>
 
-                    {/* Divider */}
-                    <div className="relative my-6">
-                        <div className="absolute inset-0 flex items-center">
-                            <span className="w-full border-t border-gray-200" />
-                        </div>
-                        <div className="relative flex justify-center text-xs uppercase">
-                            <span className="bg-white px-3 text-gray-400 font-medium">Or continue with</span>
-                        </div>
-                    </div>
+                            {/* Divider */}
+                            <div className="relative my-6">
+                                <div className="absolute inset-0 flex items-center">
+                                    <span className="w-full border-t border-gray-200" />
+                                </div>
+                                <div className="relative flex justify-center text-xs uppercase">
+                                    <span className="bg-white px-3 text-gray-400 font-medium">Or continue with</span>
+                                </div>
+                            </div>
+                        </>
+                    )}
 
                     {/* Location Verification Status */}
                     {verifyingLocation && (
