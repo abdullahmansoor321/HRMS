@@ -9,18 +9,19 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useEffect, useState } from 'react'
 import { format } from 'date-fns'
 import { Clock } from 'lucide-react'
+import { getPKTNow } from '@/lib/utils'
 
 export function AttendanceWidget() {
     const { isCheckedIn, checkIn, checkOut, isCheckingIn, isCheckingOut, isLoading, todayEvents, latestEvent, checkInTime } = useAttendance()
     const { summary: dailySummary } = useDailySummary()
-    const [currentTime, setCurrentTime] = useState(new Date())
+    const [currentTime, setCurrentTime] = useState(getPKTNow())
     const [mounted, setMounted] = useState(false)
 
     // Set mounted state and update clock every second
     useEffect(() => {
         setMounted(true)
         const timer = setInterval(() => {
-            setCurrentTime(new Date())
+            setCurrentTime(getPKTNow())
         }, 1000)
         return () => clearInterval(timer)
     }, [])

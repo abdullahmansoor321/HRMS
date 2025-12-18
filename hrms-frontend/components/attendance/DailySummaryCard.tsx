@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/badge'
 import { Clock, LogIn, LogOut, AlertTriangle, CheckCircle2, Timer, Target, AlertCircle } from 'lucide-react'
-import { cn } from '@/lib/utils'
+import { cn, parsePKT, getPKTNow } from '@/lib/utils'
 import { useEffect, useState } from 'react'
 
 interface DailySummaryCardProps {
@@ -60,7 +60,7 @@ export function DailySummaryCard({ summary: propSummary, isLoading: propIsLoadin
     const formatTime = (timestamp?: string | null) => {
         if (!timestamp) return '-'
         try {
-            return format(new Date(timestamp), 'hh:mm:ss a')
+            return format(parsePKT(timestamp), 'hh:mm:ss a')
         } catch {
             return '-'
         }
@@ -105,7 +105,7 @@ export function DailySummaryCard({ summary: propSummary, isLoading: propIsLoadin
         )
     }
 
-    const todayStr = format(new Date(), 'yyyy-MM-dd')
+    const todayStr = format(getPKTNow(), 'yyyy-MM-dd')
     const isToday = summary.date === todayStr
     const statusConfig = getStatusConfig()
     const StatusIcon = statusConfig.icon
@@ -123,7 +123,7 @@ export function DailySummaryCard({ summary: propSummary, isLoading: propIsLoadin
         if (!summary) return 0
         const openExtra = (summary.sessions || []).reduce((acc, s) => {
                 if (!s.check_out) {
-                const since = Math.max(new Date(s.check_in).getTime(), 0)
+                const since = Math.max(parsePKT(s.check_in).getTime(), 0)
                 return acc + ((now.getTime() - since) / (1000 * 60 * 60))
             }
             return acc
@@ -201,7 +201,7 @@ export function DailySummaryCard({ summary: propSummary, isLoading: propIsLoadin
                                 if (isActive) {
                                     // For active sessions, use the synced check-in time from useAttendance
                                     // This ensures the duration matches the AttendanceDashboardCard
-                                    const sessionStartDate = checkInTime ?? (latestEvent?.event_type === 'CHECK_IN' ? new Date(latestEvent.event_timestamp) : (session.check_in ? parseISO(session.check_in) : null))
+                                    const sessionStartDate = checkInTime ?? (latestEvent?.event_type === 'CHECK_IN' ? parsePKT(latestEvent.event_timestamp) : (session.check_in ? parsePKT(session.check_in) : null))
                                     if (sessionStartDate) {
                                         const diffInSeconds = differenceInSeconds(now, sessionStartDate)
                                         sessionDuration = diffInSeconds > 0 ? diffInSeconds / 3600 : 0

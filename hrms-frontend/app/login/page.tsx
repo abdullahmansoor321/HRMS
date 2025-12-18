@@ -4,12 +4,17 @@ import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { useState, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 
 export default function LoginPage() {
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState<string | null>(null)
+    const [email, setEmail] = useState('')
+    const [password, setPassword] = useState('')
     const router = useRouter()
     const supabase = createClient()
+    const isDev = process.env.NODE_ENV === 'development'
 
     // Check if user is already logged in and redirect
     useEffect(() => {
@@ -33,6 +38,24 @@ export default function LoginPage() {
 
         return () => subscription.unsubscribe()
     }, [supabase, router])
+
+    const handleEmailLogin = async (e: React.FormEvent) => {
+        e.preventDefault()
+        try {
+            setLoading(true)
+            setError(null)
+
+            const { error } = await supabase.auth.signInWithPassword({
+                email,
+                password,
+            })
+
+            if (error) throw error
+        } catch (err) {
+            setError(err instanceof Error ? err.message : 'Failed to sign in')
+            setLoading(false)
+        }
+    }
 
     const handleGoogleLogin = async () => {
         try {
@@ -84,6 +107,53 @@ export default function LoginPage() {
                 )}
 
                 <div className="space-y-5">
+                    {isDev && (
+                        <>
+                            {/* Email/Password Form - Only in Development */}
+                            <form onSubmit={handleEmailLogin} className="space-y-4">
+                                <div className="space-y-2">
+                                    <Label htmlFor="email" className="text-sm font-medium text-gray-700">Email</Label>
+                                    <Input
+                                        id="email"
+                                        type="email"
+                                        value={email}
+                                        onChange={(e) => setEmail(e.target.value)}
+                                        placeholder="your.email@arytech.com"
+                                        required
+                                        disabled={loading}
+                                        className="h-11"
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="password" className="text-sm font-medium text-gray-700">Password</Label>
+                                    <Input
+                                        id="password"
+                                        type="password"
+                                        value={password}
+                                        onChange={(e) => setPassword(e.target.value)}
+                                        placeholder="Enter your password"
+                                        required
+                                        disabled={loading}
+                                        className="h-11"
+                                    />
+                                </div>
+                                <Button type="submit" className="w-full h-11 bg-gray-900 hover:bg-gray-800 text-white font-medium" disabled={loading}>
+                                    {loading ? 'Signing in...' : 'Sign in with Email'}
+                                </Button>
+                            </form>
+
+                            {/* Divider */}
+                            <div className="relative my-6">
+                                <div className="absolute inset-0 flex items-center">
+                                    <span className="w-full border-t border-gray-200" />
+                                </div>
+                                <div className="relative flex justify-center text-xs uppercase">
+                                    <span className="bg-white px-3 text-gray-400 font-medium">Or continue with</span>
+                                </div>
+                            </div>
+                        </>
+                    )}
+
                     {/* Google Login */}
                     <Button
                         onClick={handleGoogleLogin}

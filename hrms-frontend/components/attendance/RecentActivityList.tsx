@@ -4,6 +4,7 @@ import { useRecentActivity, type AttendanceEvent } from '@/hooks/useRecentActivi
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { format } from 'date-fns'
+import { parsePKT } from '@/lib/utils'
 
 interface RecentActivityListProps {
     events?: AttendanceEvent[]
@@ -66,13 +67,13 @@ export function RecentActivityList({ events: propEvents, isLoading: propIsLoadin
                                 {event.event_type === 'CHECK_IN' ? 'Checked In' : 'Checked Out'}
                             </p>
                             <p className="text-xs text-gray-500">
-                                {format(new Date(event.event_timestamp), 'MMMM d, yyyy')}
+                                {format(parsePKT(event.event_timestamp), 'MMMM d, yyyy')}
                             </p>
                         </div>
                     </div>
                     <div className="text-right">
                         <p className="text-sm font-semibold text-gray-900">
-                            {format(new Date(event.event_timestamp), 'hh:mm a')}
+                            {format(parsePKT(event.event_timestamp), 'hh:mm a')}
                         </p>
                         {event.event_source && (
                             <Badge variant="outline" className="text-xs">

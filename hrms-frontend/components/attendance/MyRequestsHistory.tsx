@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { format } from 'date-fns'
+import { parsePKT } from '@/lib/utils'
 
 export function MyRequestsHistory() {
     const { requests, pendingCount, isLoading } = useMyRequests()
@@ -94,11 +95,11 @@ export function MyRequestsHistory() {
                                     </div>
                                     <div>
                                         <p className="font-medium text-gray-900">
-                                            {request.entry_type === 'CHECK_IN' ? 'Check In' : 'Check Out'} - {format(new Date(request.date_of_entry), 'dd MMM yyyy')}
+                                            {request.entry_type === 'CHECK_IN' ? 'Check In' : 'Check Out'} - {format(parsePKT(request.date_of_entry), 'dd MMM yyyy')}
                                         </p>
                                         <p className="text-xs text-gray-500">
-                                            Proposed: {format(new Date(request.proposed_time), 'hh:mm a')} • 
-                                            Submitted: {format(new Date(request.created_at), 'dd MMM')}
+                                            Proposed: {format(parsePKT(request.proposed_time), 'hh:mm a')} • 
+                                            Submitted: {format(parsePKT(request.created_at), 'dd MMM')}
                                         </p>
                                         <p className="text-xs text-gray-500 mt-1 line-clamp-1">
                                             {request.reason}
@@ -123,7 +124,7 @@ export function MyRequestsHistory() {
                                         {getStatusBadge(request.status)}
                                         {request.reviewed_at && (
                                             <p className="text-xs text-gray-400">
-                                                {format(new Date(request.reviewed_at), 'dd MMM')}
+                                                {format(parsePKT(request.reviewed_at), 'dd MMM')}
                                             </p>
                                         )}
                                     </div>

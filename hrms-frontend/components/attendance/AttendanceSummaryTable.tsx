@@ -17,6 +17,7 @@ import {
     TableRow,
 } from '@/components/ui/table'
 import { DateRangePicker } from '@/components/ui/date-range-picker'
+import { getPKTNow, parsePKT } from '@/lib/utils'
 
 interface AttendanceSummaryTableProps {
     employeeId?: number
@@ -24,8 +25,8 @@ interface AttendanceSummaryTableProps {
 
 export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTableProps) {
     // Default to current week starting from Monday
-    const [startDate, setStartDate] = useState<Date>(startOfWeek(new Date(), { weekStartsOn: 1 }))
-    const [endDate, setEndDate] = useState<Date>(new Date())
+    const [startDate, setStartDate] = useState<Date>(startOfWeek(getPKTNow(), { weekStartsOn: 1 }))
+    const [endDate, setEndDate] = useState<Date>(getPKTNow())
     const [expandedDates, setExpandedDates] = useState<Set<string>>(new Set())
 
     const {
@@ -52,7 +53,7 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
 
     const formatTime = (timestamp: string | null) => {
         if (!timestamp) return '-'
-        return format(new Date(timestamp), 'h:mm a')
+        return format(parsePKT(timestamp), 'h:mm a')
     }
 
     const formatHours = (hours: number) => {
@@ -61,7 +62,7 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
         const m = Math.round((hours - h) * 60)
         return `${h}:${m.toString().padStart(2, '0')}`
     }
-    const todayStr = format(new Date(), 'yyyy-MM-dd')
+    const todayStr = format(getPKTNow(), 'yyyy-MM-dd')
     const [now, setNow] = useState<Date>(() => new Date())
     useEffect(() => {
         const handle = setInterval(() => setNow(new Date()), 15 * 1000)

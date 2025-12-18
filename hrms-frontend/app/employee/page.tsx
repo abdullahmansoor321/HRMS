@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Badge } from '@/components/ui/badge'
-import { cn } from '@/lib/utils'
+import { cn, parsePKT } from '@/lib/utils'
 import {
     LayoutDashboard,
     Clock,
@@ -79,7 +79,7 @@ function EmployeeDashboardContent() {
         if (r.status === 'PENDING') return false
         if (!r.reviewed_at) return false
         if (!lastSeenTime) return true // If never seen, all reviewed are "new"
-        return new Date(r.reviewed_at) > new Date(lastSeenTime)
+        return parsePKT(r.reviewed_at) > new Date(lastSeenTime)
     }).length || 0
 
     // Mark requests as seen when viewing the requests tab

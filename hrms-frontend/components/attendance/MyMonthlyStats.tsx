@@ -27,10 +27,10 @@ import {
     CalendarDays,
     Zap
 } from 'lucide-react'
-import { cn } from '@/lib/utils'
+import { cn, getPKTNow } from '@/lib/utils'
 
 export function MyMonthlyStats() {
-    const today = new Date()
+    const today = getPKTNow()
     const monthStart = startOfMonth(today)
 
     // Fetch personal month-to-date summary
@@ -44,7 +44,7 @@ export function MyMonthlyStats() {
         const workingDays = daysInMonth.filter(d => !isWeekend(d)).length
         const daysWorked = days.filter(d => d.worked_hours > 0).length
 
-        const todayStr = format(new Date(), 'yyyy-MM-dd')
+        const todayStr = format(getPKTNow(), 'yyyy-MM-dd')
         // Days with violations - exclude today's in-progress status
         const daysWithViolations = days.filter(d => d.date !== todayStr && d.status === 'VIOLATION').length
 

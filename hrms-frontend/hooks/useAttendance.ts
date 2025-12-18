@@ -4,12 +4,13 @@ import { format } from 'date-fns'
 import { toast } from 'sonner'
 import { useAuth } from '@/contexts/AuthContext'
 import { useState } from 'react'
+import { getPKTNow, parsePKT } from '@/lib/utils'
 
 export function useAttendance() {
     const supabase = createClient()
     const queryClient = useQueryClient()
     const { profile } = useAuth()
-    const today = format(new Date(), 'yyyy-MM-dd')
+    const today = format(getPKTNow(), 'yyyy-MM-dd')
     
     // Track the check-in time immediately after checking in
     const [checkInTime, setCheckInTime] = useState<Date | null>(null)
@@ -67,7 +68,7 @@ export function useAttendance() {
     const checkInMutation = useMutation({
         mutationFn: async () => {
             // Capture check-in time BEFORE the API call to avoid network delay affecting displayed time
-            const clickTime = new Date()
+            const clickTime = getPKTNow()
             const { data: { session } } = await supabase.auth.getSession()
             const response = await fetch(
                 `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/attendance-check-in`,
@@ -93,7 +94,7 @@ export function useAttendance() {
         },
         onSuccess: (data) => {
             // Use the click time captured before API call, not current time
-            setCheckInTime(data._clickTime || new Date())
+            setCheckInTime(data._clickTime || getPKTNow())
             toast.success('Checked in successfully', {
                 description: 'Your attendance has been recorded'
             })
@@ -111,7 +112,7 @@ export function useAttendance() {
     const checkOutMutation = useMutation({
         mutationFn: async () => {
             // Capture check-out time BEFORE the API call
-            const clickTime = new Date()
+            const clickTime = getPKTNow()
             const { data: { session } } = await supabase.auth.getSession()
             const response = await fetch(
                 `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/attendance-check-out`,
