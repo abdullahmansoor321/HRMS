@@ -6,8 +6,8 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 /**
- * Parses a date string from the backend (which are in PKT UTC+5)
- * and returns a Date object with the correct UTC time.
+ * Parses a date string from the database (which are in PKT UTC+5)
+ * and returns a Date object with the correct absolute UTC time.
  */
 export function parsePKT(dateStr: string | null | undefined): Date {
   if (!dateStr) return new Date();
@@ -30,13 +30,12 @@ export function parsePKT(dateStr: string | null | undefined): Date {
 }
 
 /**
- * Returns the current time in Pakistan (PKT)
- * This returns a Date object where the "local" time components match PKT.
- * WARNING: Only use this for DISPLAY purposes (e.g. with format()).
- * For calculations (differences), use new Date() and parsePKT().
+ * Converts any date to a Date object where the local time components match Pakistan Time (PKT).
+ * Use this ONLY for display purposes (e.g. with format()).
  */
-export function getPKTNow(): Date {
-  const now = new Date();
+export function toPKT(date: Date | string | null | undefined): Date {
+  if (!date) return new Date();
+  const d = typeof date === 'string' ? parsePKT(date) : date;
   try {
     const formatter = new Intl.DateTimeFormat('en-US', {
       timeZone: 'Asia/Karachi',
@@ -48,18 +47,27 @@ export function getPKTNow(): Date {
       second: '2-digit',
       hour12: false
     });
-    
-    const parts = formatter.formatToParts(now);
-    const p: Record<string, string> = {};
-    parts.forEach(part => p[part.type] = part.value);
-    
-    // Handle potential "24" hour from some browsers
-    const hour = p.hour === '24' ? '00' : p.hour;
-    
-    const isoStr = `${p.year}-${p.month}-${p.day}T${hour}:${p.minute}:${p.second}`;
-    return new Date(isoStr);
+
+    const parts = formatter.formatToParts(d);
+    const getPart = (type: string) => parts.find(p => p.type === type)?.value;
+
+    return new Date(
+      parseInt(getPart('year')!),
+      parseInt(getPart('month')!) - 1,
+      parseInt(getPart('day')!),
+      parseInt(getPart('hour')!),
+      parseInt(getPart('minute')!),
+      parseInt(getPart('second')!)
+    );
   } catch (e) {
-    console.error("Error getting PKT time:", e);
-    return new Date();
+    console.error('Error converting to PKT:', e);
+    return d;
   }
+}
+
+/**
+ * Returns the current time in Pakistan (PKT) as a "fake local" Date object.
+ */
+export function getPKTNow(): Date {
+  return toPKT(new Date());
 }

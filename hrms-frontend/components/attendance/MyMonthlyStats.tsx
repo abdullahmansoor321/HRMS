@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useMemo, useState, useEffect } from 'react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -27,24 +27,44 @@ import {
     CalendarDays,
     Zap
 } from 'lucide-react'
-import { cn, getPKTNow } from '@/lib/utils'
+import { cn, parsePKT, getPKTNow } from '@/lib/utils'
 
 export function MyMonthlyStats() {
     const today = getPKTNow()
     const monthStart = startOfMonth(today)
 
     // Fetch personal month-to-date summary
-    const { days, totalWorkedHours, totalViolationHours, netViolationHours, isLoading, summary } = useAttendanceSummary(monthStart, today)
+    const { days, totalWorkedHours: backendTotalWorkedHours, totalViolationHours, netViolationHours, isLoading, summary } = useAttendanceSummary(monthStart, today)
+
+    const [now, setNow] = useState<Date>(() => new Date())
+    useEffect(() => {
+        const handle = setInterval(() => setNow(new Date()), 15 * 1000)
+        return () => clearInterval(handle)
+    }, [])
 
     const stats = useMemo(() => {
         if (!days?.length) return null
+
+        const todayStr = format(getPKTNow(), 'yyyy-MM-dd')
+
+        // Add live duration for today's active session to the backend total
+        const openExtra = days.reduce((acc, d) => {
+            if (d.date !== todayStr) return acc
+            const dayExtra = (d.sessions || []).reduce((sub, s) => {
+                if (s.check_out) return sub
+                const duration = (now.getTime() - parsePKT(s.check_in).getTime()) / (1000 * 60 * 60)
+                return sub + Math.max(0, duration)
+            }, 0)
+            return acc + dayExtra
+        }, 0)
+
+        const totalWorkedHours = backendTotalWorkedHours + openExtra
 
         // Calculate working days in month so far
         const daysInMonth = eachDayOfInterval({ start: monthStart, end: today })
         const workingDays = daysInMonth.filter(d => !isWeekend(d)).length
         const daysWorked = days.filter(d => d.worked_hours > 0).length
 
-        const todayStr = format(getPKTNow(), 'yyyy-MM-dd')
         // Days with violations - exclude today's in-progress status
         const daysWithViolations = days.filter(d => d.date !== todayStr && d.status === 'VIOLATION').length
 
@@ -89,7 +109,7 @@ export function MyMonthlyStats() {
             avgDailyHours,
             streak,
         }
-    }, [days, monthStart, today, totalWorkedHours, totalViolationHours, netViolationHours])
+    }, [days, monthStart, today, backendTotalWorkedHours, totalViolationHours, netViolationHours, now, summary])
 
     const formatHours = (hours: number) => {
         const h = Math.floor(Math.abs(hours))

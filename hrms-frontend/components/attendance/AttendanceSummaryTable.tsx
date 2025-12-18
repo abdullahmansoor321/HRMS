@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { format, startOfWeek, parseISO, differenceInSeconds } from 'date-fns'
 import { ChevronDown, ChevronUp } from 'lucide-react'
+import { cn, parsePKT, getPKTNow, toPKT } from '@/lib/utils'
 import {
     Table,
     TableBody,
@@ -17,7 +18,6 @@ import {
     TableRow,
 } from '@/components/ui/table'
 import { DateRangePicker } from '@/components/ui/date-range-picker'
-import { getPKTNow, parsePKT } from '@/lib/utils'
 
 interface AttendanceSummaryTableProps {
     employeeId?: number
@@ -25,8 +25,8 @@ interface AttendanceSummaryTableProps {
 
 export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTableProps) {
     // Default to current week starting from Monday
-    const [startDate, setStartDate] = useState<Date>(startOfWeek(getPKTNow(), { weekStartsOn: 1 }))
-    const [endDate, setEndDate] = useState<Date>(getPKTNow())
+    const [startDate, setStartDate] = useState<Date>(startOfWeek(new Date(), { weekStartsOn: 1 }))
+    const [endDate, setEndDate] = useState<Date>(new Date())
     const [expandedDates, setExpandedDates] = useState<Set<string>>(new Set())
 
     const {
@@ -53,7 +53,7 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
 
     const formatTime = (timestamp: string | null) => {
         if (!timestamp) return '-'
-        return format(parsePKT(timestamp), 'h:mm a')
+        return format(toPKT(timestamp), 'h:mm a')
     }
 
     const formatHours = (hours: number) => {
@@ -190,7 +190,7 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
                                 <p className="text-2xl font-bold text-green-600 dark:text-green-400 mt-2">
                                     {formatHours(totalWorkedHours + days.reduce((acc, d) => {
                                         if (d.date !== todayStr) return acc
-                                        const openExtra = (d.sessions || []).reduce((sub, s) => sub + ((s.check_out ? 0 : ((differenceInSeconds(now, parseISO(s.check_in)) / 3600)))), 0)
+                                        const openExtra = (d.sessions || []).reduce((sub, s) => sub + ((s.check_out ? 0 : ((differenceInSeconds(now, parsePKT(s.check_in)) / 3600)))), 0)
                                         return acc + openExtra
                                     }, 0))}
                                 </p>
@@ -317,7 +317,7 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
                                     const sessionCount = day.sessions?.length || 0
                                     const isExpanded = expandedDates.has(day.date)
                                     const isTodayRow = day.date === todayStr
-                                    const openExtraForDay = (day.sessions || []).reduce((acc, s) => acc + (s.check_out ? 0 : ((differenceInSeconds(now, parseISO(s.check_in)) / 3600))), 0)
+                                    const openExtraForDay = (day.sessions || []).reduce((acc, s) => acc + (s.check_out ? 0 : ((differenceInSeconds(now, parsePKT(s.check_in)) / 3600))), 0)
                                     const liveWorkedForDay = day.worked_hours + openExtraForDay
                                     const hasMultipleSessions = sessionCount > 1
 
@@ -423,8 +423,8 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
                                                             <p className="text-xs font-medium text-gray-500 mb-2">Session Details:</p>
                                                             {day.sessions.map((session, idx) => {
                                                                 let sessionDuration = session.check_in && session.check_out
-                                                                    ? (new Date(session.check_out).getTime() - new Date(session.check_in).getTime()) / (1000 * 60 * 60)
-                                                                    : (session.check_in ? (differenceInSeconds(now, parseISO(session.check_in)) / 3600) : 0)
+                                                                    ? (parsePKT(session.check_out).getTime() - parsePKT(session.check_in).getTime()) / (1000 * 60 * 60)
+                                                                    : (session.check_in ? (differenceInSeconds(now, parsePKT(session.check_in)) / 3600) : 0)
 
                                                                 // Ensure non-negative duration
                                                                 sessionDuration = Math.max(0, sessionDuration)

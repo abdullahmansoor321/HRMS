@@ -9,7 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useEffect, useState } from 'react'
 import { format } from 'date-fns'
 import { Clock } from 'lucide-react'
-import { getPKTNow } from '@/lib/utils'
+import { getPKTNow, parsePKT, toPKT } from '@/lib/utils'
 
 export function AttendanceWidget() {
     const { isCheckedIn, checkIn, checkOut, isCheckingIn, isCheckingOut, isLoading, todayEvents, latestEvent, checkInTime } = useAttendance()
@@ -79,7 +79,7 @@ export function AttendanceWidget() {
                 {mounted && (
                     <div className="mt-4 text-xs text-center text-muted-foreground">
                         {todayEvents && todayEvents.length > 0 ? (
-                            <p>Last activity: {format(new Date(todayEvents[todayEvents.length - 1].event_timestamp), 'hh:mm a')}</p>
+                            <p>Last activity: {format(toPKT(todayEvents[todayEvents.length - 1].event_timestamp), 'hh:mm a')}</p>
                         ) : (
                             <p>No activity today</p>
                         )}

@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/badge'
 import { Clock, LogIn, LogOut, AlertTriangle, CheckCircle2, Timer, Target, AlertCircle } from 'lucide-react'
-import { cn, parsePKT, getPKTNow } from '@/lib/utils'
+import { cn, parsePKT, getPKTNow, toPKT } from '@/lib/utils'
 import { useEffect, useState } from 'react'
 
 interface DailySummaryCardProps {
@@ -60,7 +60,7 @@ export function DailySummaryCard({ summary: propSummary, isLoading: propIsLoadin
     const formatTime = (timestamp?: string | null) => {
         if (!timestamp) return '-'
         try {
-            return format(parsePKT(timestamp), 'hh:mm:ss a')
+            return format(toPKT(timestamp), 'hh:mm:ss a')
         } catch {
             return '-'
         }
@@ -121,14 +121,20 @@ export function DailySummaryCard({ summary: propSummary, isLoading: propIsLoadin
     // Calculate live worked hours: base + in-progress sessions
     const liveWorkedHours = () => {
         if (!summary) return 0
-        const openExtra = (summary.sessions || []).reduce((acc, s) => {
-                if (!s.check_out) {
-                const since = Math.max(parsePKT(s.check_in).getTime(), 0)
-                return acc + ((now.getTime() - since) / (1000 * 60 * 60))
-            }
-            return acc
-        }, 0)
-        return summary.worked_hours + openExtra
+        
+        const baseWorked = summary.worked_hours || 0
+        
+        // Find active session (one without check_out)
+        const activeSession = (summary.sessions || []).find(s => !s.check_out)
+        
+        if (activeSession) {
+            // For active sessions, calculate from check_in to now
+            const since = parsePKT(activeSession.check_in).getTime()
+            const duration = (now.getTime() - since) / (1000 * 60 * 60)
+            return baseWorked + Math.max(0, duration)
+        }
+        
+        return baseWorked
     }
 
     // Calculate metrics for better insights
@@ -151,7 +157,6 @@ export function DailySummaryCard({ summary: propSummary, isLoading: propIsLoadin
                     <CardContent className="p-3">
                         <p className="text-xs text-gray-500 font-medium">Worked</p>
                         <p className="text-lg font-bold text-green-600 mt-1">{formatHours(liveWorked)}</p>
-                        {activeSessions > 0 && <p className="text-xs text-blue-500 mt-1">🔵 {activeSessions}</p>}
                     </CardContent>
                 </Card>
 
