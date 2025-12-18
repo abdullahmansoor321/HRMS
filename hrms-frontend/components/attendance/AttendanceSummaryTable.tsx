@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { format, startOfWeek, parseISO, differenceInSeconds } from 'date-fns'
 import { ChevronDown, ChevronUp } from 'lucide-react'
+import { cn, parsePKT, getPKTNow, toPKT } from '@/lib/utils'
 import {
     Table,
     TableBody,
@@ -52,7 +53,7 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
 
     const formatTime = (timestamp: string | null) => {
         if (!timestamp) return '-'
-        return format(new Date(timestamp), 'h:mm a')
+        return format(toPKT(timestamp), 'h:mm a')
     }
 
     const formatHours = (hours: number) => {
@@ -61,7 +62,7 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
         const m = Math.round((hours - h) * 60)
         return `${h}:${m.toString().padStart(2, '0')}`
     }
-    const todayStr = format(new Date(), 'yyyy-MM-dd')
+    const todayStr = format(getPKTNow(), 'yyyy-MM-dd')
     const [now, setNow] = useState<Date>(() => new Date())
     useEffect(() => {
         const handle = setInterval(() => setNow(new Date()), 15 * 1000)
@@ -189,7 +190,7 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
                                 <p className="text-2xl font-bold text-green-600 dark:text-green-400 mt-2">
                                     {formatHours(totalWorkedHours + days.reduce((acc, d) => {
                                         if (d.date !== todayStr) return acc
-                                        const openExtra = (d.sessions || []).reduce((sub, s) => sub + ((s.check_out ? 0 : ((differenceInSeconds(now, parseISO(s.check_in)) / 3600)))), 0)
+                                        const openExtra = (d.sessions || []).reduce((sub, s) => sub + ((s.check_out ? 0 : ((differenceInSeconds(now, parsePKT(s.check_in)) / 3600)))), 0)
                                         return acc + openExtra
                                     }, 0))}
                                 </p>
@@ -316,7 +317,7 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
                                     const sessionCount = day.sessions?.length || 0
                                     const isExpanded = expandedDates.has(day.date)
                                     const isTodayRow = day.date === todayStr
-                                    const openExtraForDay = (day.sessions || []).reduce((acc, s) => acc + (s.check_out ? 0 : ((differenceInSeconds(now, parseISO(s.check_in)) / 3600))), 0)
+                                    const openExtraForDay = (day.sessions || []).reduce((acc, s) => acc + (s.check_out ? 0 : ((differenceInSeconds(now, parsePKT(s.check_in)) / 3600))), 0)
                                     const liveWorkedForDay = day.worked_hours + openExtraForDay
                                     const hasMultipleSessions = sessionCount > 1
 
@@ -422,8 +423,8 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
                                                             <p className="text-xs font-medium text-gray-500 mb-2">Session Details:</p>
                                                             {day.sessions.map((session, idx) => {
                                                                 let sessionDuration = session.check_in && session.check_out
-                                                                    ? (new Date(session.check_out).getTime() - new Date(session.check_in).getTime()) / (1000 * 60 * 60)
-                                                                    : (session.check_in ? (differenceInSeconds(now, parseISO(session.check_in)) / 3600) : 0)
+                                                                    ? (parsePKT(session.check_out).getTime() - parsePKT(session.check_in).getTime()) / (1000 * 60 * 60)
+                                                                    : (session.check_in ? (differenceInSeconds(now, parsePKT(session.check_in)) / 3600) : 0)
 
                                                                 // Ensure non-negative duration
                                                                 sessionDuration = Math.max(0, sessionDuration)

@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/badge'
 import { Clock, LogIn, LogOut, AlertTriangle, CheckCircle2, Timer, Target, AlertCircle } from 'lucide-react'
+import { cn, parsePKT, getPKTNow, toPKT } from '@/lib/utils'
 import { useEffect, useState } from 'react'
 
 interface DailySummaryCardProps {
@@ -59,7 +60,7 @@ export function DailySummaryCard({ summary: propSummary, isLoading: propIsLoadin
     const formatTime = (timestamp?: string | null) => {
         if (!timestamp) return '-'
         try {
-            return format(new Date(timestamp), 'hh:mm:ss a')
+            return format(toPKT(timestamp), 'hh:mm:ss a')
         } catch {
             return '-'
         }
@@ -104,7 +105,7 @@ export function DailySummaryCard({ summary: propSummary, isLoading: propIsLoadin
         )
     }
 
-    const todayStr = format(new Date(), 'yyyy-MM-dd')
+    const todayStr = format(getPKTNow(), 'yyyy-MM-dd')
     const isToday = summary.date === todayStr
     const statusConfig = getStatusConfig()
     const StatusIcon = statusConfig.icon
@@ -120,14 +121,20 @@ export function DailySummaryCard({ summary: propSummary, isLoading: propIsLoadin
     // Calculate live worked hours: base + in-progress sessions
     const liveWorkedHours = () => {
         if (!summary) return 0
-        const openExtra = (summary.sessions || []).reduce((acc, s) => {
-                if (!s.check_out) {
-                const since = Math.max(new Date(s.check_in).getTime(), 0)
-                return acc + ((now.getTime() - since) / (1000 * 60 * 60))
-            }
-            return acc
-        }, 0)
-        return summary.worked_hours + openExtra
+        
+        const baseWorked = summary.worked_hours || 0
+        
+        // Find active session (one without check_out)
+        const activeSession = (summary.sessions || []).find(s => !s.check_out)
+        
+        if (activeSession) {
+            // For active sessions, calculate from check_in to now
+            const since = parsePKT(activeSession.check_in).getTime()
+            const duration = (now.getTime() - since) / (1000 * 60 * 60)
+            return baseWorked + Math.max(0, duration)
+        }
+        
+        return baseWorked
     }
 
     // Calculate metrics for better insights
@@ -150,7 +157,6 @@ export function DailySummaryCard({ summary: propSummary, isLoading: propIsLoadin
                     <CardContent className="p-3">
                         <p className="text-xs text-gray-500 font-medium">Worked</p>
                         <p className="text-lg font-bold text-green-600 mt-1">{formatHours(liveWorked)}</p>
-                        {activeSessions > 0 && <p className="text-xs text-blue-500 mt-1">🔵 {activeSessions}</p>}
                     </CardContent>
                 </Card>
 
@@ -200,7 +206,7 @@ export function DailySummaryCard({ summary: propSummary, isLoading: propIsLoadin
                                 if (isActive) {
                                     // For active sessions, use the synced check-in time from useAttendance
                                     // This ensures the duration matches the AttendanceDashboardCard
-                                    const sessionStartDate = checkInTime ?? (latestEvent?.event_type === 'CHECK_IN' ? new Date(latestEvent.event_timestamp) : (session.check_in ? parseISO(session.check_in) : null))
+                                    const sessionStartDate = checkInTime ?? (latestEvent?.event_type === 'CHECK_IN' ? parsePKT(latestEvent.event_timestamp) : (session.check_in ? parsePKT(session.check_in) : null))
                                     if (sessionStartDate) {
                                         const diffInSeconds = differenceInSeconds(now, sessionStartDate)
                                         sessionDuration = diffInSeconds > 0 ? diffInSeconds / 3600 : 0

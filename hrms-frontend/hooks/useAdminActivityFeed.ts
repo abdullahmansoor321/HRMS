@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useQuery } from '@tanstack/react-query'
 import { format } from 'date-fns'
 import { useEffect, useState } from 'react'
+import { parsePKT, getPKTNow } from '@/lib/utils'
 
 export interface ActivityEvent {
     event_id: number
@@ -20,7 +21,7 @@ export function useAdminActivityFeed() {
     const { data: activities, isLoading, isFetching, error, refetch } = useQuery<ActivityEvent[], Error>({
         queryKey: ['admin-activity-feed'],
         queryFn: async () => {
-            const today = format(new Date(), 'yyyy-MM-dd')
+            const today = format(getPKTNow(), 'yyyy-MM-dd')
             const startOfDay = `${today}T00:00:00`
             const endOfDay = `${today}T23:59:59`
 
@@ -52,8 +53,8 @@ export function useAdminActivityFeed() {
                 employee_email: event.Employees?.email || 'N/A',
                 event_type: event.event_type,
                 event_timestamp: event.event_timestamp,
-                formatted_time: format(new Date(event.event_timestamp), 'hh:mm a'),
-                formatted_date: format(new Date(event.event_timestamp), 'MMM dd'),
+                formatted_time: format(parsePKT(event.event_timestamp), 'hh:mm a'),
+                formatted_date: format(parsePKT(event.event_timestamp), 'MMM dd'),
             }))
 
             return formattedEvents

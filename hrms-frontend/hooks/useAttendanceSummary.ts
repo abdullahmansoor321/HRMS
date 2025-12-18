@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useQuery } from '@tanstack/react-query'
 import { format, subDays } from 'date-fns'
 import { useAuth } from '@/contexts/AuthContext'
+import { getPKTNow } from '@/lib/utils'
 
 export interface DailySummaryItem {
     date: string
@@ -42,7 +43,7 @@ export function useAttendanceSummary(
     const { profile } = useAuth()
     
     // Default to last 30 days if not specified
-    const defaultEndDate = new Date()
+    const defaultEndDate = getPKTNow()
     const defaultStartDate = subDays(defaultEndDate, 30)
     
     const start = startDate ? format(startDate, 'yyyy-MM-dd') : format(defaultStartDate, 'yyyy-MM-dd')

@@ -4,12 +4,13 @@ import { format } from 'date-fns'
 import { toast } from 'sonner'
 import { useAuth } from '@/contexts/AuthContext'
 import { useState } from 'react'
+import { getPKTNow } from '@/lib/utils'
 
 export function useAttendance() {
     const supabase = createClient()
     const queryClient = useQueryClient()
     const { profile } = useAuth()
-    const today = format(new Date(), 'yyyy-MM-dd')
+    const today = format(getPKTNow(), 'yyyy-MM-dd')
     
     // Track the check-in time immediately after checking in
     const [checkInTime, setCheckInTime] = useState<Date | null>(null)

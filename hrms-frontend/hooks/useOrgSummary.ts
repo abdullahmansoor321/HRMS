@@ -2,10 +2,11 @@ import { createClient } from '@/lib/supabase/client'
 import { useQuery } from '@tanstack/react-query'
 import { startOfDay, endOfDay, format } from 'date-fns'
 import { OrganizationSummary, AttendanceEvent } from '@/types/api'
+import { parsePKT, getPKTNow } from '@/lib/utils'
 
 export function useOrgSummary(date?: string) {
     const supabase = createClient()
-    const targetDate = date ? new Date(date) : new Date()
+    const targetDate = date ? new Date(date) : getPKTNow()
     const dateStr = format(targetDate, 'yyyy-MM-dd')
 
     const { data: summary, isLoading, error } = useQuery({
@@ -63,16 +64,16 @@ export function useOrgSummary(date?: string) {
 
             employeeEvents.forEach((evts) => {
                 // Sort by time
-                evts.sort((a, b) => new Date(a.event_timestamp).getTime() - new Date(b.event_timestamp).getTime())
+                evts.sort((a, b) => parsePKT(a.event_timestamp).getTime() - parsePKT(b.event_timestamp).getTime())
 
                 let workedMs = 0
                 let lastCheckIn: Date | null = null
 
                 evts.forEach(e => {
                     if (e.event_type === 'CHECK_IN') {
-                        lastCheckIn = new Date(e.event_timestamp)
+                        lastCheckIn = parsePKT(e.event_timestamp)
                     } else if (e.event_type === 'CHECK_OUT' && lastCheckIn) {
-                        workedMs += new Date(e.event_timestamp).getTime() - lastCheckIn.getTime()
+                        workedMs += parsePKT(e.event_timestamp).getTime() - lastCheckIn.getTime()
                         lastCheckIn = null
                     }
                 })
