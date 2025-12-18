@@ -1,13 +1,15 @@
 import { createClient } from '@/lib/supabase/client'
 import { useQuery } from '@tanstack/react-query'
-import { startOfDay, endOfDay, format } from 'date-fns'
+import { startOfDay, endOfDay } from 'date-fns'
 import { OrganizationSummary, AttendanceEvent } from '@/types/api'
-import { parsePKT, getPKTNow } from '@/lib/utils'
+import { useAuth } from '@/contexts/AuthContext'
 
 export function useOrgSummary(date?: string) {
     const supabase = createClient()
-    const targetDate = date ? new Date(date) : getPKTNow()
-    const dateStr = format(targetDate, 'yyyy-MM-dd')
+    const { profile } = useAuth()
+    // Use server date from auth-me response as default
+    const dateStr = date || profile?.serverDate || new Date().toISOString().split('T')[0]
+    const targetDate = new Date(dateStr + 'T00:00:00')
 
     const { data: summary, isLoading, error } = useQuery({
         queryKey: ['org-summary', dateStr],
@@ -63,17 +65,17 @@ export function useOrgSummary(date?: string) {
             let employeesWithHours = 0
 
             employeeEvents.forEach((evts) => {
-                // Sort by time
-                evts.sort((a, b) => parsePKT(a.event_timestamp).getTime() - parsePKT(b.event_timestamp).getTime())
+                // Sort by time - timestamps from DB are in ISO format
+                evts.sort((a, b) => new Date(a.event_timestamp).getTime() - new Date(b.event_timestamp).getTime())
 
                 let workedMs = 0
                 let lastCheckIn: Date | null = null
 
                 evts.forEach(e => {
                     if (e.event_type === 'CHECK_IN') {
-                        lastCheckIn = parsePKT(e.event_timestamp)
+                        lastCheckIn = new Date(e.event_timestamp)
                     } else if (e.event_type === 'CHECK_OUT' && lastCheckIn) {
-                        workedMs += parsePKT(e.event_timestamp).getTime() - lastCheckIn.getTime()
+                        workedMs += new Date(e.event_timestamp).getTime() - lastCheckIn.getTime()
                         lastCheckIn = null
                     }
                 })

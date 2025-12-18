@@ -1,16 +1,15 @@
 import { createClient } from '@/lib/supabase/client'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { format } from 'date-fns'
 import { toast } from 'sonner'
 import { useAuth } from '@/contexts/AuthContext'
 import { useState } from 'react'
-import { getPKTNow } from '@/lib/utils'
 
 export function useAttendance() {
     const supabase = createClient()
     const queryClient = useQueryClient()
     const { profile } = useAuth()
-    const today = format(getPKTNow(), 'yyyy-MM-dd')
+    // Use server date directly from auth-me response (YYYY-MM-DD format)
+    const today = profile?.serverDate || new Date().toISOString().split('T')[0]
     
     // Track the check-in time immediately after checking in
     const [checkInTime, setCheckInTime] = useState<Date | null>(null)

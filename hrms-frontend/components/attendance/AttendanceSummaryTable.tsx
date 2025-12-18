@@ -2,13 +2,13 @@
 
 import React, { useState, useEffect } from 'react'
 import { useAttendanceSummary, type DailySummaryItem } from '@/hooks/useAttendanceSummary'
+import { useServerTime, formatTimestamp, formatDateShort } from '@/hooks/useServerTime'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
-import { format, startOfWeek, parseISO, differenceInSeconds } from 'date-fns'
 import { ChevronDown, ChevronUp } from 'lucide-react'
-import { cn, parsePKT, getPKTNow, toPKT } from '@/lib/utils'
+import { cn } from '@/lib/utils'
 import {
     Table,
     TableBody,
@@ -19,15 +19,41 @@ import {
 } from '@/components/ui/table'
 import { DateRangePicker } from '@/components/ui/date-range-picker'
 
+// Helper to get start of week (Monday) from a date string
+function getStartOfWeek(dateStr: string): Date {
+    const [year, month, day] = dateStr.split('-').map(Number)
+    const date = new Date(year, month - 1, day)
+    const dayOfWeek = date.getDay()
+    // Adjust to Monday (day 1). If Sunday (0), go back 6 days
+    const diff = dayOfWeek === 0 ? 6 : dayOfWeek - 1
+    date.setDate(date.getDate() - diff)
+    return date
+}
+
+// Helper to convert date string to Date object
+function dateStringToDate(dateStr: string): Date {
+    const [year, month, day] = dateStr.split('-').map(Number)
+    return new Date(year, month - 1, day)
+}
+
 interface AttendanceSummaryTableProps {
     employeeId?: number
 }
 
 export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTableProps) {
-    // Default to current week starting from Monday
-    const [startDate, setStartDate] = useState<Date>(startOfWeek(new Date(), { weekStartsOn: 1 }))
-    const [endDate, setEndDate] = useState<Date>(new Date())
+    const { serverDate, mounted } = useServerTime()
+    // Default date range state - initialized once serverDate is available
+    const [startDate, setStartDate] = useState<Date | undefined>(undefined)
+    const [endDate, setEndDate] = useState<Date | undefined>(undefined)
     const [expandedDates, setExpandedDates] = useState<Set<string>>(new Set())
+
+    // Initialize dates once serverDate is available - default to current week starting Monday
+    useEffect(() => {
+        if (serverDate && !startDate && !endDate) {
+            setEndDate(dateStringToDate(serverDate))
+            setStartDate(getStartOfWeek(serverDate))
+        }
+    }, [serverDate, startDate, endDate])
 
     const {
         days,
@@ -53,7 +79,7 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
 
     const formatTime = (timestamp: string | null) => {
         if (!timestamp) return '-'
-        return format(toPKT(timestamp), 'h:mm a')
+        return formatTimestamp(timestamp)
     }
 
     const formatHours = (hours: number) => {
@@ -62,12 +88,8 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
         const m = Math.round((hours - h) * 60)
         return `${h}:${m.toString().padStart(2, '0')}`
     }
-    const todayStr = format(getPKTNow(), 'yyyy-MM-dd')
-    const [now, setNow] = useState<Date>(() => new Date())
-    useEffect(() => {
-        const handle = setInterval(() => setNow(new Date()), 15 * 1000)
-        return () => clearInterval(handle)
-    }, [])
+    // Use server date as today string
+    const todayStr = serverDate || ''
 
     const getStatusLabel = (item: DailySummaryItem) => {
         switch (item.status) {
@@ -148,7 +170,8 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
         refetch()
     }
 
-    if (isLoading) {
+    // Show loading state if dates are not yet initialized or data is loading
+    if (!mounted || !startDate || !endDate || isLoading) {
         return (
             <Card>
                 <CardHeader>
@@ -188,11 +211,7 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
                             <div>
                                 <p className="text-xs font-medium text-green-700 dark:text-green-300 uppercase tracking-wider">Hours Logged</p>
                                 <p className="text-2xl font-bold text-green-600 dark:text-green-400 mt-2">
-                                    {formatHours(totalWorkedHours + days.reduce((acc, d) => {
-                                        if (d.date !== todayStr) return acc
-                                        const openExtra = (d.sessions || []).reduce((sub, s) => sub + ((s.check_out ? 0 : ((differenceInSeconds(now, parsePKT(s.check_in)) / 3600)))), 0)
-                                        return acc + openExtra
-                                    }, 0))}
+                                    {formatHours(totalWorkedHours)}
                                 </p>
                             </div>
                             <div className="text-3xl text-green-200 dark:text-green-900">📊</div>
@@ -317,8 +336,8 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
                                     const sessionCount = day.sessions?.length || 0
                                     const isExpanded = expandedDates.has(day.date)
                                     const isTodayRow = day.date === todayStr
-                                    const openExtraForDay = (day.sessions || []).reduce((acc, s) => acc + (s.check_out ? 0 : ((differenceInSeconds(now, parsePKT(s.check_in)) / 3600))), 0)
-                                    const liveWorkedForDay = day.worked_hours + openExtraForDay
+                                    // Use backend-calculated worked_hours directly
+                                    const liveWorkedForDay = day.worked_hours
                                     const hasMultipleSessions = sessionCount > 1
 
                                     return (
@@ -343,7 +362,7 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
                                                         {hasMultipleSessions && (
                                                             isExpanded ? <ChevronUp className="h-4 w-4 text-gray-500" /> : <ChevronDown className="h-4 w-4 text-gray-500" />
                                                         )}
-                                                        {format(new Date(day.date), 'dd-MMM')}
+                                                        {formatDateShort(day.date)}
                                                     </div>
                                                 </TableCell>
                                                 <TableCell>
@@ -422,12 +441,8 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
                                                         <div className="ml-6 space-y-1">
                                                             <p className="text-xs font-medium text-gray-500 mb-2">Session Details:</p>
                                                             {day.sessions.map((session, idx) => {
-                                                                let sessionDuration = session.check_in && session.check_out
-                                                                    ? (parsePKT(session.check_out).getTime() - parsePKT(session.check_in).getTime()) / (1000 * 60 * 60)
-                                                                    : (session.check_in ? (differenceInSeconds(now, parsePKT(session.check_in)) / 3600) : 0)
-
-                                                                // Ensure non-negative duration
-                                                                sessionDuration = Math.max(0, sessionDuration)
+                                                                // Use backend-provided hours if available
+                                                                const sessionDuration = session.hours || 0
                                                                 return (
                                                                     <div key={idx} className={`flex items-center gap-4 text-sm py-1 px-3 bg-white rounded border ${session.is_orphan ? 'border-orange-300 bg-orange-50' : ''}`}>
                                                                         <span className="text-gray-500 font-medium w-20">Session {idx + 1}</span>

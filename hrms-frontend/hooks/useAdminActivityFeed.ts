@@ -2,7 +2,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useQuery } from '@tanstack/react-query'
 import { format } from 'date-fns'
 import { useEffect, useState } from 'react'
-import { parsePKT, getPKTNow } from '@/lib/utils'
+import { useAuth } from '@/contexts/AuthContext'
 
 export interface ActivityEvent {
     event_id: number
@@ -17,11 +17,13 @@ export interface ActivityEvent {
 
 export function useAdminActivityFeed() {
     const supabase = createClient()
+    const { profile } = useAuth()
 
     const { data: activities, isLoading, isFetching, error, refetch } = useQuery<ActivityEvent[], Error>({
-        queryKey: ['admin-activity-feed'],
+        queryKey: ['admin-activity-feed', profile?.serverDate],
         queryFn: async () => {
-            const today = format(getPKTNow(), 'yyyy-MM-dd')
+            // Use server date from auth-me response
+            const today = profile?.serverDate || new Date().toISOString().split('T')[0]
             const startOfDay = `${today}T00:00:00`
             const endOfDay = `${today}T23:59:59`
 
@@ -46,6 +48,7 @@ export function useAdminActivityFeed() {
             if (eventsError) throw eventsError
 
             // Transform and format the data
+            // Timestamps from DB are in ISO format, safe to parse directly
             const formattedEvents: ActivityEvent[] = (events || []).map((event: any) => ({
                 event_id: event.event_id,
                 employee_id: event.employee_id,
@@ -53,12 +56,13 @@ export function useAdminActivityFeed() {
                 employee_email: event.Employees?.email || 'N/A',
                 event_type: event.event_type,
                 event_timestamp: event.event_timestamp,
-                formatted_time: format(parsePKT(event.event_timestamp), 'hh:mm a'),
-                formatted_date: format(parsePKT(event.event_timestamp), 'MMM dd'),
+                formatted_time: format(new Date(event.event_timestamp), 'hh:mm a'),
+                formatted_date: format(new Date(event.event_timestamp), 'MMM dd'),
             }))
 
             return formattedEvents
         },
+        enabled: !!profile?.serverDate,
         staleTime: 5000, // 5 seconds - keep fresh but not excessive
         refetchInterval: 10000, // Auto-refresh every 10 seconds for live updates
         refetchOnWindowFocus: true,

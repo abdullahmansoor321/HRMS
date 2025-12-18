@@ -1,30 +1,16 @@
 'use client'
 
 import { useAttendance } from '@/hooks/useAttendance'
+import { useServerTime, formatTimestamp } from '@/hooks/useServerTime'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useEffect, useState } from 'react'
-import { format } from 'date-fns'
 import { Clock, CheckCircle2, AlertCircle, TrendingUp, LogIn, LogOut } from 'lucide-react'
-import { getPKTNow, parsePKT, toPKT } from '@/lib/utils'
 
 export function AttendanceDashboardCard() {
-    const { isCheckedIn, checkIn, checkOut, isCheckingIn, isCheckingOut, isLoading, todayEvents, latestEvent, checkInTime } = useAttendance()
-    const [currentTime, setCurrentTime] = useState(getPKTNow())
-    const [mounted, setMounted] = useState(false)
-
-    useEffect(() => {
-        setMounted(true)
-        const timer = setInterval(() => {
-            setCurrentTime(getPKTNow())
-        }, 1000)
-        return () => clearInterval(timer)
-    }, [])
-
-    // We no longer show duration in the left panel; keep mounted for clock and other UI
-    useEffect(() => setMounted(true), [])
+    const { isCheckedIn, checkIn, checkOut, isCheckingIn, isCheckingOut, isLoading, todayEvents } = useAttendance()
+    const { currentTime24, currentTime12, serverDate, mounted } = useServerTime()
 
     if (isLoading) {
         return <Skeleton className="h-full w-full rounded-xl" />
@@ -66,9 +52,9 @@ export function AttendanceDashboardCard() {
                 <CardContent className="pt-6 pb-6 text-center">
                     <p className="text-xs text-muted-foreground mb-3 uppercase tracking-wider font-medium">Current Time</p>
                     <p className="text-5xl font-bold text-blue-600 dark:text-blue-400 font-mono tracking-tight">
-                        {mounted ? format(currentTime, 'HH:mm:ss') : '--:--:--'}
+                        {mounted ? currentTime24 : '--:--:--'}
                     </p>
-                    <p className="text-sm text-muted-foreground mt-2">{mounted ? format(currentTime, 'EEEE, MMM d') : '---'}</p>
+                    <p className="text-sm text-muted-foreground mt-2">{mounted ? serverDate : '---'}</p>
                 </CardContent>
             </Card>
 
@@ -114,7 +100,7 @@ export function AttendanceDashboardCard() {
                                 <div className="flex justify-between items-center pt-2 border-t">
                                     <span className="text-xs text-muted-foreground">Last Activity</span>
                                     <span className="text-sm font-medium text-gray-900 dark:text-gray-100">
-                                        {format(toPKT(todayEvents[todayEvents.length - 1].event_timestamp), 'hh:mm a')}
+                                        {formatTimestamp(todayEvents[todayEvents.length - 1].event_timestamp)}
                                     </span>
                                 </div>
                             )}

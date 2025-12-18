@@ -2,29 +2,17 @@
 
 import { useAttendance } from '@/hooks/useAttendance'
 import { useDailySummary } from '@/hooks/useDailySummary'
+import { useServerTime, formatTimestamp } from '@/hooks/useServerTime'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useEffect, useState } from 'react'
-import { format } from 'date-fns'
 import { Clock } from 'lucide-react'
-import { getPKTNow, parsePKT, toPKT } from '@/lib/utils'
 
 export function AttendanceWidget() {
-    const { isCheckedIn, checkIn, checkOut, isCheckingIn, isCheckingOut, isLoading, todayEvents, latestEvent, checkInTime } = useAttendance()
+    const { isCheckedIn, checkIn, checkOut, isCheckingIn, isCheckingOut, isLoading, todayEvents } = useAttendance()
     const { summary: dailySummary } = useDailySummary()
-    const [currentTime, setCurrentTime] = useState(getPKTNow())
-    const [mounted, setMounted] = useState(false)
-
-    // Set mounted state and update clock every second
-    useEffect(() => {
-        setMounted(true)
-        const timer = setInterval(() => {
-            setCurrentTime(getPKTNow())
-        }, 1000)
-        return () => clearInterval(timer)
-    }, [])
+    const { currentTime12, mounted } = useServerTime()
 
     // No live duration displayed here to avoid inconsistencies across UI.
 
@@ -48,7 +36,7 @@ export function AttendanceWidget() {
             </CardHeader>
             <CardContent className="flex flex-col justify-between h-full">
                 <div className="text-2xl font-bold text-center py-4">
-                    {mounted ? format(currentTime, 'hh:mm:ss a') : '--:--:-- --'}
+                    {mounted ? currentTime12 : '--:--:-- --'}
                 </div>
 
                 {/* Duration display removed to avoid inconsistent readings across components */}
@@ -79,7 +67,7 @@ export function AttendanceWidget() {
                 {mounted && (
                     <div className="mt-4 text-xs text-center text-muted-foreground">
                         {todayEvents && todayEvents.length > 0 ? (
-                            <p>Last activity: {format(toPKT(todayEvents[todayEvents.length - 1].event_timestamp), 'hh:mm a')}</p>
+                            <p>Last activity: {formatTimestamp(todayEvents[todayEvents.length - 1].event_timestamp)}</p>
                         ) : (
                             <p>No activity today</p>
                         )}

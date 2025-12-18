@@ -1,8 +1,25 @@
 import { createClient } from '@/lib/supabase/client'
 import { useQuery } from '@tanstack/react-query'
-import { format, subDays } from 'date-fns'
 import { useAuth } from '@/contexts/AuthContext'
-import { getPKTNow } from '@/lib/utils'
+
+// Helper to get date string N days before a given date string
+function getDateNDaysAgo(dateStr: string, n: number): string {
+    const [year, month, day] = dateStr.split('-').map(Number)
+    const date = new Date(Date.UTC(year, month - 1, day))
+    date.setUTCDate(date.getUTCDate() - n)
+    const y = date.getUTCFullYear()
+    const m = String(date.getUTCMonth() + 1).padStart(2, '0')
+    const d = String(date.getUTCDate()).padStart(2, '0')
+    return `${y}-${m}-${d}`
+}
+
+// Helper to format Date to YYYY-MM-DD string
+function formatDateToString(date: Date): string {
+    const y = date.getFullYear()
+    const m = String(date.getMonth() + 1).padStart(2, '0')
+    const d = String(date.getDate()).padStart(2, '0')
+    return `${y}-${m}-${d}`
+}
 
 export interface DailySummaryItem {
     date: string
@@ -35,19 +52,23 @@ export interface AggregateSummary {
 }
 
 export function useAttendanceSummary(
-    startDate?: Date,
-    endDate?: Date,
+    startDate?: Date | string,
+    endDate?: Date | string,
     employeeId?: number
 ) {
     const supabase = createClient()
     const { profile } = useAuth()
     
-    // Default to last 30 days if not specified
-    const defaultEndDate = getPKTNow()
-    const defaultStartDate = subDays(defaultEndDate, 30)
+    // Use server date from auth-me response as default end date
+    const serverDate = profile?.serverDate || ''
     
-    const start = startDate ? format(startDate, 'yyyy-MM-dd') : format(defaultStartDate, 'yyyy-MM-dd')
-    const end = endDate ? format(endDate, 'yyyy-MM-dd') : format(defaultEndDate, 'yyyy-MM-dd')
+    // Convert Date objects to strings if needed, otherwise use strings directly
+    const start = startDate 
+        ? (typeof startDate === 'string' ? startDate : formatDateToString(startDate))
+        : (serverDate ? getDateNDaysAgo(serverDate, 30) : '')
+    const end = endDate 
+        ? (typeof endDate === 'string' ? endDate : formatDateToString(endDate))
+        : serverDate
     const targetEmployeeId = employeeId || profile?.employee_id
 
     const { data: summary, isLoading, error, refetch } = useQuery({

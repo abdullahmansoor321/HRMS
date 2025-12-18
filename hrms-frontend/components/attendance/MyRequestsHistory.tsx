@@ -7,8 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { format } from 'date-fns'
-import { parsePKT } from '@/lib/utils'
+import { formatTimestamp, formatDateString, formatDateShort, extractDate } from '@/hooks/useServerTime'
 
 export function MyRequestsHistory() {
     const { requests, pendingCount, isLoading } = useMyRequests()
@@ -95,11 +94,11 @@ export function MyRequestsHistory() {
                                     </div>
                                     <div>
                                         <p className="font-medium text-gray-900">
-                                            {request.entry_type === 'CHECK_IN' ? 'Check In' : 'Check Out'} - {format(parsePKT(request.date_of_entry), 'dd MMM yyyy')}
+                                            {request.entry_type === 'CHECK_IN' ? 'Check In' : 'Check Out'} - {formatDateString(request.date_of_entry)}
                                         </p>
                                         <p className="text-xs text-gray-500">
-                                            Proposed: {format(parsePKT(request.proposed_time), 'hh:mm a')} • 
-                                            Submitted: {format(parsePKT(request.created_at), 'dd MMM')}
+                                            Proposed: {formatTimestamp(request.proposed_time)} • 
+                                            Submitted: {formatDateShort(extractDate(request.created_at))}
                                         </p>
                                         <p className="text-xs text-gray-500 mt-1 line-clamp-1">
                                             {request.reason}
@@ -124,7 +123,7 @@ export function MyRequestsHistory() {
                                         {getStatusBadge(request.status)}
                                         {request.reviewed_at && (
                                             <p className="text-xs text-gray-400">
-                                                {format(parsePKT(request.reviewed_at), 'dd MMM')}
+                                                {formatDateShort(extractDate(request.reviewed_at))}
                                             </p>
                                         )}
                                     </div>

@@ -1,17 +1,11 @@
 'use client'
 
-import { useMemo, useState, useEffect } from 'react'
+import { useMemo } from 'react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAttendanceSummary } from '@/hooks/useAttendanceSummary'
-import {
-    startOfMonth,
-    format,
-    eachDayOfInterval,
-    isWeekend,
-    differenceInDays
-} from 'date-fns'
+import { useServerTime } from '@/hooks/useServerTime'
 import {
     TrendingUp,
     TrendingDown,
@@ -27,42 +21,70 @@ import {
     CalendarDays,
     Zap
 } from 'lucide-react'
-import { cn, parsePKT, getPKTNow } from '@/lib/utils'
+import { cn } from '@/lib/utils'
+
+// Helper to parse YYYY-MM-DD string to get start of month
+function getStartOfMonth(dateStr: string): string {
+    const [year, month] = dateStr.split('-')
+    return `${year}-${month}-01`
+}
+
+// Helper to get all days between two date strings (inclusive)
+function getDaysBetween(startStr: string, endStr: string): string[] {
+    const days: string[] = []
+    const [startYear, startMonth, startDay] = startStr.split('-').map(Number)
+    const [endYear, endMonth, endDay] = endStr.split('-').map(Number)
+    
+    // Create dates without timezone conversion
+    let current = new Date(Date.UTC(startYear, startMonth - 1, startDay))
+    const end = new Date(Date.UTC(endYear, endMonth - 1, endDay))
+    
+    while (current <= end) {
+        const year = current.getUTCFullYear()
+        const month = String(current.getUTCMonth() + 1).padStart(2, '0')
+        const day = String(current.getUTCDate()).padStart(2, '0')
+        days.push(`${year}-${month}-${day}`)
+        current.setUTCDate(current.getUTCDate() + 1)
+    }
+    return days
+}
+
+// Helper to check if a date string is a weekend
+function isWeekendDate(dateStr: string): boolean {
+    const [year, month, day] = dateStr.split('-').map(Number)
+    const date = new Date(Date.UTC(year, month - 1, day))
+    const dayOfWeek = date.getUTCDay()
+    return dayOfWeek === 0 || dayOfWeek === 6
+}
+
+// Format month name from date string
+function formatMonthYear(dateStr: string): string {
+    const [year, month] = dateStr.split('-').map(Number)
+    const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+    return `${months[month - 1]} ${year}`
+}
 
 export function MyMonthlyStats() {
-    const today = getPKTNow()
-    const monthStart = startOfMonth(today)
+    const { serverDate } = useServerTime()
+    // Use server date to determine today - no Date parsing
+    const todayStr = serverDate || ''
+    const monthStartStr = todayStr ? getStartOfMonth(todayStr) : ''
 
-    // Fetch personal month-to-date summary
-    const { days, totalWorkedHours: backendTotalWorkedHours, totalViolationHours, netViolationHours, isLoading, summary } = useAttendanceSummary(monthStart, today)
-
-    const [now, setNow] = useState<Date>(() => new Date())
-    useEffect(() => {
-        const handle = setInterval(() => setNow(new Date()), 15 * 1000)
-        return () => clearInterval(handle)
-    }, [])
+    // Fetch personal month-to-date summary - pass string dates directly
+    const { days, totalWorkedHours: backendTotalWorkedHours, totalViolationHours, netViolationHours, isLoading, summary } = useAttendanceSummary(
+        monthStartStr || undefined,
+        todayStr || undefined
+    )
 
     const stats = useMemo(() => {
-        if (!days?.length) return null
+        if (!days?.length || !todayStr) return null
 
-        const todayStr = format(getPKTNow(), 'yyyy-MM-dd')
+        // Use worked_hours directly from backend (includes active session calculation)
+        const totalWorkedHours = backendTotalWorkedHours
 
-        // Add live duration for today's active session to the backend total
-        const openExtra = days.reduce((acc, d) => {
-            if (d.date !== todayStr) return acc
-            const dayExtra = (d.sessions || []).reduce((sub, s) => {
-                if (s.check_out) return sub
-                const duration = (now.getTime() - parsePKT(s.check_in).getTime()) / (1000 * 60 * 60)
-                return sub + Math.max(0, duration)
-            }, 0)
-            return acc + dayExtra
-        }, 0)
-
-        const totalWorkedHours = backendTotalWorkedHours + openExtra
-
-        // Calculate working days in month so far
-        const daysInMonth = eachDayOfInterval({ start: monthStart, end: today })
-        const workingDays = daysInMonth.filter(d => !isWeekend(d)).length
+        // Calculate working days in month so far using string-based dates
+        const daysInMonth = getDaysBetween(monthStartStr, todayStr)
+        const workingDays = daysInMonth.filter(d => !isWeekendDate(d)).length
         const daysWorked = days.filter(d => d.worked_hours > 0).length
 
         // Days with violations - exclude today's in-progress status
@@ -82,8 +104,9 @@ export function MyMonthlyStats() {
         const avgDailyHours = daysWorked > 0 ? totalWorkedHours / daysWorked : 0
 
         // Streak calculation (consecutive OK days from today backwards)
+        // Sort by date string (YYYY-MM-DD format sorts correctly)
         let streak = 0
-        const sortedDays = [...days].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+        const sortedDays = [...days].sort((a, b) => b.date.localeCompare(a.date))
         for (const day of sortedDays) {
             if (day.status === 'OK' || (day.status === 'WEEKEND' && day.worked_hours > 0)) {
                 streak++
@@ -95,7 +118,7 @@ export function MyMonthlyStats() {
         const totalViolationHoursExcludingToday = days.reduce((sum, d) => d.date === todayStr ? sum : sum + (d.violation_hours || 0), 0)
 
         return {
-            monthName: format(today, 'MMMM yyyy'),
+            monthName: formatMonthYear(todayStr),
             workingDays,
             daysWorked,
             totalWorkedHours,
@@ -109,7 +132,7 @@ export function MyMonthlyStats() {
             avgDailyHours,
             streak,
         }
-    }, [days, monthStart, today, backendTotalWorkedHours, totalViolationHours, netViolationHours, now, summary])
+    }, [days, monthStartStr, todayStr, backendTotalWorkedHours, totalViolationHours, netViolationHours, summary])
 
     const formatHours = (hours: number) => {
         const h = Math.floor(Math.abs(hours))

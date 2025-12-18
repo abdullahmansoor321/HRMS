@@ -2,13 +2,12 @@
 
 import { useDailySummary, type DailySummary } from '@/hooks/useDailySummary'
 import { useAttendance } from '@/hooks/useAttendance'
-import { format, parseISO, differenceInSeconds } from 'date-fns'
+import { useServerTime, formatTimestamp } from '@/hooks/useServerTime'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/badge'
 import { Clock, LogIn, LogOut, AlertTriangle, CheckCircle2, Timer, Target, AlertCircle } from 'lucide-react'
-import { cn, parsePKT, getPKTNow, toPKT } from '@/lib/utils'
-import { useEffect, useState } from 'react'
+import { cn } from '@/lib/utils'
 
 interface DailySummaryCardProps {
     summary?: DailySummary | null
@@ -22,15 +21,11 @@ export function DailySummaryCard({ summary: propSummary, isLoading: propIsLoadin
     const summary = propSummary !== undefined ? propSummary : hookData.summary
     const isLoading = propIsLoading !== undefined ? propIsLoading : hookData.isLoading
     
-    // Get the active check-in time from useAttendance for synced duration calculation
-    const { isCheckedIn, checkInTime, latestEvent } = useAttendance()
-
-    // Live clock for in-progress sessions (update every 15 seconds)
-    const [now, setNow] = useState<Date>(() => new Date())
-    useEffect(() => {
-        const handle = setInterval(() => setNow(new Date()), 15 * 1000)
-        return () => clearInterval(handle)
-    }, [])
+    // Get the active check-in status from useAttendance
+    const { isCheckedIn } = useAttendance()
+    
+    // Use server time for live clock
+    const { serverDate } = useServerTime()
 
     const formatHours = (hours: number) => {
         const h = Math.floor(hours)
@@ -59,11 +54,7 @@ export function DailySummaryCard({ summary: propSummary, isLoading: propIsLoadin
 
     const formatTime = (timestamp?: string | null) => {
         if (!timestamp) return '-'
-        try {
-            return format(toPKT(timestamp), 'hh:mm:ss a')
-        } catch {
-            return '-'
-        }
+        return formatTimestamp(timestamp)
     }
 
     const getStatusConfig = () => {
@@ -105,7 +96,7 @@ export function DailySummaryCard({ summary: propSummary, isLoading: propIsLoadin
         )
     }
 
-    const todayStr = format(getPKTNow(), 'yyyy-MM-dd')
+    const todayStr = serverDate || ''
     const isToday = summary.date === todayStr
     const statusConfig = getStatusConfig()
     const StatusIcon = statusConfig.icon
@@ -118,23 +109,10 @@ export function DailySummaryCard({ summary: propSummary, isLoading: propIsLoadin
 
     
 
-    // Calculate live worked hours: base + in-progress sessions
+    // Use worked hours directly from backend (includes active session calculation on server)
     const liveWorkedHours = () => {
         if (!summary) return 0
-        
-        const baseWorked = summary.worked_hours || 0
-        
-        // Find active session (one without check_out)
-        const activeSession = (summary.sessions || []).find(s => !s.check_out)
-        
-        if (activeSession) {
-            // For active sessions, calculate from check_in to now
-            const since = parsePKT(activeSession.check_in).getTime()
-            const duration = (now.getTime() - since) / (1000 * 60 * 60)
-            return baseWorked + Math.max(0, duration)
-        }
-        
-        return baseWorked
+        return summary.worked_hours || 0
     }
 
     // Calculate metrics for better insights
@@ -201,25 +179,8 @@ export function DailySummaryCard({ summary: propSummary, isLoading: propIsLoadin
                         <div className="space-y-2">
                             {summary.sessions!.map((session, idx) => {
                                 const isActive = !session.check_out
-                                let sessionDuration = 0
-                                
-                                if (isActive) {
-                                    // For active sessions, use the synced check-in time from useAttendance
-                                    // This ensures the duration matches the AttendanceDashboardCard
-                                    const sessionStartDate = checkInTime ?? (latestEvent?.event_type === 'CHECK_IN' ? parsePKT(latestEvent.event_timestamp) : (session.check_in ? parsePKT(session.check_in) : null))
-                                    if (sessionStartDate) {
-                                        const diffInSeconds = differenceInSeconds(now, sessionStartDate)
-                                        sessionDuration = diffInSeconds > 0 ? diffInSeconds / 3600 : 0
-                                    } else {
-                                        sessionDuration = 0
-                                    }
-                                } else {
-                                    // For completed sessions, use the backend duration
-                                    sessionDuration = session.duration_hours || 0
-                                }
-                                
-                                // Ensure non-negative duration
-                                sessionDuration = Math.max(0, sessionDuration)
+                                // Use backend-provided duration for all sessions
+                                const sessionDuration = Math.max(0, session.duration_hours || session.hours || 0)
                                 return (
                                     <div 
                                         key={idx} 

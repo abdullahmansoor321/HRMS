@@ -2,7 +2,6 @@ import { createClient } from '@/lib/supabase/client'
 import { useQuery } from '@tanstack/react-query'
 import { format } from 'date-fns'
 import { useAuth } from '@/contexts/AuthContext'
-import { getPKTNow } from '@/lib/utils'
 
 export interface DailySummarySession {
     check_in: string
@@ -31,7 +30,8 @@ export interface DailySummary {
 export function useDailySummary(date?: Date, employeeId?: number) {
     const supabase = createClient()
     const { profile } = useAuth()
-    const targetDate = date ? format(date, 'yyyy-MM-dd') : format(getPKTNow(), 'yyyy-MM-dd')
+    // Use server date from auth-me response as default
+    const targetDate = date ? format(date, 'yyyy-MM-dd') : (profile?.serverDate || new Date().toISOString().split('T')[0])
     const targetEmployeeId = employeeId || profile?.employee_id
 
     const { data: summary, isLoading, error, refetch } = useQuery({
