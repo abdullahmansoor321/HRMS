@@ -1,15 +1,58 @@
 import { createClient } from '@/lib/supabase/client'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { format } from 'date-fns'
 import { toast } from 'sonner'
 import { useAuth } from '@/contexts/AuthContext'
 import { useState } from 'react'
+import { useLocationAccess } from './useLocationAccess'
+
+/**
+ * Call backend verify-access Edge Function with JWT authentication
+ */
+async function verifyAccessWithBackend(latitude: number | null, longitude: number | null, userIp: string | null): Promise<{ allowed: boolean; method: string; reason: string }> {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  
+  const supabase = createClient();
+  const { data: { session } } = await supabase.auth.getSession();
+
+  if (!session?.access_token) {
+    throw new Error('Not authenticated');
+  }
+
+  const edgeFunctionUrl = `${supabaseUrl}/functions/v1/verify-access`;
+
+  console.log('[Attendance] Backend verification - GPS:', latitude, longitude, 'IP:', userIp);
+
+  const response = await fetch(edgeFunctionUrl, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${session.access_token}`,
+    },
+    body: JSON.stringify({
+      latitude,
+      longitude,
+      user_ip: userIp,
+    }),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    console.error('[Attendance] Backend error:', response.status, errorText);
+    throw new Error(`Verification failed (${response.status})`);
+  }
+
+  const result = await response.json();
+  console.log('[Attendance] Backend verification result:', result);
+  return result;
+}
 
 export function useAttendance() {
     const supabase = createClient()
     const queryClient = useQueryClient()
     const { profile } = useAuth()
-    // Use server date directly from auth-me response (YYYY-MM-DD format)
-    const today = profile?.serverDate || new Date().toISOString().split('T')[0]
+    const { verifyAccess } = useLocationAccess()
+    const today = format(new Date(), 'yyyy-MM-dd')
     
     // Track the check-in time immediately after checking in
     const [checkInTime, setCheckInTime] = useState<Date | null>(null)
@@ -66,6 +109,48 @@ export function useAttendance() {
     // Check In Mutation
     const checkInMutation = useMutation({
         mutationFn: async () => {
+            // Step 1: Get location data
+            console.log('[useAttendance] Getting location for check-in...')
+            const verification = await verifyAccess()
+
+            if (!verification.allowed) {
+                throw new Error('Could not get location data')
+            }
+
+            // Step 2: Verify with backend (requires JWT)
+            console.log('[useAttendance] Verifying with backend...')
+            const gpsLocation = await (async () => {
+              return new Promise<any>((resolve) => {
+                navigator.geolocation.getCurrentPosition(
+                  (pos) => resolve({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }),
+                  () => resolve(null),
+                  { enableHighAccuracy: true, timeout: 8000 }
+                )
+              })
+            })()
+
+            const userIp = await (async () => {
+              try {
+                const res = await fetch('https://api.ipify.org?format=json', { signal: AbortSignal.timeout(5000) })
+                return (await res.json()).ip
+              } catch {
+                return null
+              }
+            })()
+
+            const backendVerification = await verifyAccessWithBackend(
+              gpsLocation?.latitude || null,
+              gpsLocation?.longitude || null,
+              userIp
+            )
+
+            if (!backendVerification.allowed) {
+                throw new Error(backendVerification.reason)
+            }
+
+            console.log(`[useAttendance] Location verified via ${backendVerification.method}`)
+
+            // Step 3: Proceed with check-in after location verification
             // Capture check-in time BEFORE the API call to avoid network delay affecting displayed time
             const clickTime = new Date()
             const { data: { session } } = await supabase.auth.getSession()
@@ -78,7 +163,8 @@ export function useAttendance() {
                         'Content-Type': 'application/json',
                     },
                     body: JSON.stringify({
-                        client_timestamp: clickTime.toISOString()
+                        client_timestamp: clickTime.toISOString(),
+                        verification_method: backendVerification.method,
                     })
                 }
             )
@@ -103,13 +189,75 @@ export function useAttendance() {
             queryClient.invalidateQueries({ queryKey: ['attendance-summary'] })
         },
         onError: (error: Error) => {
-            toast.error(error.message)
+            console.error('[useAttendance] Check-in error:', error.message)
+            const message = error.message
+            
+            // Parse backend verification errors for better UX
+            if (message.includes('from office')) {
+                toast.error('📍 Location Verification Failed', {
+                    description: message.includes('km from office') 
+                        ? `You're too far from the office. ${message}`
+                        : message
+                })
+            } else if (message.includes('not whitelisted')) {
+                toast.error('🔒 Network Verification Failed', {
+                    description: 'Your network is not recognized. Please check your connection.'
+                })
+            } else if (message.includes('location data')) {
+                toast.error('📡 Unable to get location', {
+                    description: 'Please enable location services and try again.'
+                })
+            } else {
+                toast.error('Check-in Failed', { description: message })
+            }
         },
     })
 
     // Check Out Mutation
     const checkOutMutation = useMutation({
         mutationFn: async () => {
+            // Step 1: Get location data
+            console.log('[useAttendance] Getting location for check-out...')
+            const verification = await verifyAccess()
+
+            if (!verification.allowed) {
+                throw new Error('Could not get location data')
+            }
+
+            // Step 2: Verify with backend (requires JWT)
+            console.log('[useAttendance] Verifying with backend...')
+            const gpsLocation = await (async () => {
+              return new Promise<any>((resolve) => {
+                navigator.geolocation.getCurrentPosition(
+                  (pos) => resolve({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }),
+                  () => resolve(null),
+                  { enableHighAccuracy: true, timeout: 8000 }
+                )
+              })
+            })()
+
+            const userIp = await (async () => {
+              try {
+                const res = await fetch('https://api.ipify.org?format=json', { signal: AbortSignal.timeout(5000) })
+                return (await res.json()).ip
+              } catch {
+                return null
+              }
+            })()
+
+            const backendVerification = await verifyAccessWithBackend(
+              gpsLocation?.latitude || null,
+              gpsLocation?.longitude || null,
+              userIp
+            )
+
+            if (!backendVerification.allowed) {
+                throw new Error(backendVerification.reason)
+            }
+
+            console.log(`[useAttendance] Location verified via ${backendVerification.method}`)
+
+            // Step 3: Proceed with check-out after location verification
             // Capture check-out time BEFORE the API call
             const clickTime = new Date()
             const { data: { session } } = await supabase.auth.getSession()
@@ -122,7 +270,8 @@ export function useAttendance() {
                         'Content-Type': 'application/json',
                     },
                     body: JSON.stringify({
-                        client_timestamp: clickTime.toISOString()
+                        client_timestamp: clickTime.toISOString(),
+                        verification_method: backendVerification.method,
                     })
                 }
             )
@@ -145,7 +294,27 @@ export function useAttendance() {
             queryClient.invalidateQueries({ queryKey: ['attendance-summary'] })
         },
         onError: (error: Error) => {
-            toast.error(error.message)
+            console.error('[useAttendance] Check-out error:', error.message)
+            const message = error.message
+            
+            // Parse backend verification errors for better UX
+            if (message.includes('from office')) {
+                toast.error('📍 Location Verification Failed', {
+                    description: message.includes('km from office') 
+                        ? `You're too far from the office. ${message}`
+                        : message
+                })
+            } else if (message.includes('not whitelisted')) {
+                toast.error('🔒 Network Verification Failed', {
+                    description: 'Your network is not recognized. Please check your connection.'
+                })
+            } else if (message.includes('location data')) {
+                toast.error('📡 Unable to get location', {
+                    description: 'Please enable location services and try again.'
+                })
+            } else {
+                toast.error('Check-out Failed', { description: message })
+            }
         },
     })
 
