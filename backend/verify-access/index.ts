@@ -107,6 +107,13 @@ serve(async (req) => {
     }
 
     // Access denied - neither geofence nor IP matched
+    const gpsAvailable = latitude !== null && longitude !== null;
+    const ipWhitelisted = user_ip && allowedIps.includes(user_ip);
+    let reason = '';
+
+    if (gpsAvailable && !ipWhitelisted) {
+      // GPS is good, but IP failed
+    // Access denied - neither geofence nor IP matched
     let reason = 'Backend verification failed';
     if (latitude !== null && longitude !== null) {
       const distance = calculateHaversineDistance(
