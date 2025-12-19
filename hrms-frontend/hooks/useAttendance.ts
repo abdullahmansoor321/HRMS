@@ -192,19 +192,34 @@ export function useAttendance() {
             console.error('[useAttendance] Check-in error:', error.message)
             const message = error.message
             
-            // Parse backend verification errors for better UX
-            if (message.includes('from office')) {
-                toast.error('📍 Location Verification Failed', {
-                    description: message.includes('km from office') 
-                        ? `You're too far from the office. ${message}`
-                        : message
+            // Parse backend verification errors with clear distinction between location and IP issues
+            if (message.includes('Location verified') && message.includes('IP is not whitelisted')) {
+                // Location OK ✓, but IP failed ✗ - THIS IS YOUR MOBILE DATA CASE!
+                toast.error('🔒 Mobile Network Not Whitelisted', {
+                    description: 'Your location is fine, but this mobile IP is not registered. Contact your admin with your current IP.'
+                })
+            } else if (message.includes('GPS not available') && message.includes('not whitelisted')) {
+                // Both failed
+                toast.error('⚠️ Verification Failed', {
+                    description: 'Enable location services and check your network connection.'
+                })
+            } else if (message.includes('from office') && message.includes('max:')) {
+                // Outside geofence - extract distance
+                const match = message.match(/(\\d+)m from office/)
+                const distance = match ? match[1] : 'too far'
+                toast.error('📍 Too Far From Office', {
+                    description: `You're ${distance}m away. Please move closer.`
+                })
+            } else if (message.includes('GPS not available')) {
+                toast.error('📡 Location Services Disabled', {
+                    description: 'Please enable location on your device and try again.'
                 })
             } else if (message.includes('not whitelisted')) {
-                toast.error('🔒 Network Verification Failed', {
-                    description: 'Your network is not recognized. Please check your connection.'
+                toast.error('🔒 Network Not Authorized', {
+                    description: 'Your network IP is not recognized. Contact your admin.'
                 })
             } else if (message.includes('location data')) {
-                toast.error('📡 Unable to get location', {
+                toast.error('📡 Unable to Get Location', {
                     description: 'Please enable location services and try again.'
                 })
             } else {
@@ -297,19 +312,34 @@ export function useAttendance() {
             console.error('[useAttendance] Check-out error:', error.message)
             const message = error.message
             
-            // Parse backend verification errors for better UX
-            if (message.includes('from office')) {
-                toast.error('📍 Location Verification Failed', {
-                    description: message.includes('km from office') 
-                        ? `You're too far from the office. ${message}`
-                        : message
+            // Parse backend verification errors with clear distinction between location and IP issues
+            if (message.includes('Location verified') && message.includes('IP is not whitelisted')) {
+                // Location OK ✓, but IP failed ✗ - THIS IS YOUR MOBILE DATA CASE!
+                toast.error('🔒 Mobile Network Not Whitelisted', {
+                    description: 'Your location is fine, but this mobile IP is not registered. Contact your admin with your current IP.'
+                })
+            } else if (message.includes('GPS not available') && message.includes('not whitelisted')) {
+                // Both failed
+                toast.error('⚠️ Verification Failed', {
+                    description: 'Enable location services and check your network connection.'
+                })
+            } else if (message.includes('from office') && message.includes('max:')) {
+                // Outside geofence - extract distance
+                const match = message.match(/(\\d+)m from office/)
+                const distance = match ? match[1] : 'too far'
+                toast.error('📍 Too Far From Office', {
+                    description: `You're ${distance}m away. Please move closer.`
+                })
+            } else if (message.includes('GPS not available')) {
+                toast.error('📡 Location Services Disabled', {
+                    description: 'Please enable location on your device and try again.'
                 })
             } else if (message.includes('not whitelisted')) {
-                toast.error('🔒 Network Verification Failed', {
-                    description: 'Your network is not recognized. Please check your connection.'
+                toast.error('🔒 Network Not Authorized', {
+                    description: 'Your network IP is not recognized. Contact your admin.'
                 })
             } else if (message.includes('location data')) {
-                toast.error('📡 Unable to get location', {
+                toast.error('📡 Unable to Get Location', {
                     description: 'Please enable location services and try again.'
                 })
             } else {
