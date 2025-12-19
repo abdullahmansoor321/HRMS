@@ -201,7 +201,7 @@ export function DailySummaryCard({ summary: propSummary, isLoading: propIsLoadin
                             {summary.sessions!.map((session, idx) => {
                                 const isActive = !session.check_out
                                 // Use backend-provided duration for all sessions
-                                const sessionDuration = Math.max(0, session.duration_hours || session.hours || 0)
+                                const sessionDuration = Math.max(0, session.duration_hours || 0)
                                 return (
                                     <div
                                         key={idx}

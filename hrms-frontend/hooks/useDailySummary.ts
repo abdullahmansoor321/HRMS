@@ -108,9 +108,9 @@ export function useDailySummary(date?: Date, employeeId?: number) {
                     table: 'AttendanceEvents',
                     filter: `employee_id=eq.${targetEmployeeId}`,
                 },
-                (payload) => {
+                (payload: any) => {
                     // Check if the event is for today's date
-                    const eventDate = payload.new?.event_timestamp?.split('T')[0] || payload.old?.event_timestamp?.split('T')[0]
+                    const eventDate = (payload.new as any)?.event_timestamp?.split('T')[0] || (payload.old as any)?.event_timestamp?.split('T')[0]
                     if (eventDate === targetDate) {
                         console.debug('[useDailySummary] Attendance event detected, refetching...', payload)
                         // Immediately refetch on any attendance change
