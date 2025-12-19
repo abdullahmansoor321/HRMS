@@ -19,14 +19,22 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { DatePicker } from '@/components/ui/date-picker'
 import { TimePicker } from '@/components/ui/time-picker'
-import { Clock, LogIn, LogOut, AlertCircle, CheckCircle2, Calendar, Clock3 } from 'lucide-react'
+import { Clock, LogIn, LogOut, AlertCircle, CheckCircle2, Calendar, Clock3, ShieldAlert } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Card } from '@/components/ui/card'
+import { toast } from 'sonner'
 
 interface AttendanceEvent {
     event_id: number
     event_type: 'CHECK_IN' | 'CHECK_OUT'
     event_timestamp: string
+}
+
+interface PendingRequest {
+    request_id: number
+    entry_type: 'CHECK_IN' | 'CHECK_OUT'
+    proposed_time: string
+    status: string
 }
 
 type RequestMode = 'full_session' | 'checkout_only'
@@ -44,25 +52,37 @@ export function MissingEntryModal() {
     
     // Existing attendance data for selected date
     const [existingEvents, setExistingEvents] = useState<AttendanceEvent[]>([])
+    // Existing PENDING requests for selected date (to detect conflicts)
+    const [pendingRequests, setPendingRequests] = useState<PendingRequest[]>([])
     const [isLoadingEvents, setIsLoadingEvents] = useState(false)
     const [requestMode, setRequestMode] = useState<RequestMode>('full_session')
+
+    // Form error state
+    const [formError, setFormError] = useState<string | null>(null)
+    const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+    // Conflict warnings (non-blocking but informative)
+    const [conflictWarnings, setConflictWarnings] = useState<string[]>([])
 
     const sevenDaysAgo = subDays(new Date(), 7)
     const today = new Date()
 
-    // Fetch existing attendance events when date changes
+    // Fetch existing attendance events AND pending requests when date changes
     useEffect(() => {
         if (!date || !profile?.employee_id) {
             setExistingEvents([])
+            setPendingRequests([])
             setRequestMode('full_session')
+            setConflictWarnings([])
             return
         }
 
-        const fetchEvents = async () => {
+        const fetchEventsAndRequests = async () => {
             setIsLoadingEvents(true)
+            setConflictWarnings([])
             const dateStr = format(date, 'yyyy-MM-dd')
             
-            const { data, error } = await supabase
+            // Fetch existing attendance events
+            const { data: eventsData, error: eventsError } = await supabase
                 .from('AttendanceEvents')
                 .select('event_id, event_type, event_timestamp')
                 .eq('employee_id', profile.employee_id)
@@ -70,12 +90,20 @@ export function MissingEntryModal() {
                 .lt('event_timestamp', `${dateStr}T23:59:59`)
                 .order('event_timestamp', { ascending: true })
 
-            if (!error && data) {
-                setExistingEvents(data)
+            // Fetch pending requests for this date (to detect potential conflicts)
+            const { data: pendingData, error: pendingError } = await supabase
+                .from('MissingEntryRequests')
+                .select('request_id, entry_type, proposed_time, status')
+                .eq('employee_id', profile.employee_id)
+                .eq('date_of_entry', dateStr)
+                .eq('status', 'PENDING')
+                .order('proposed_time', { ascending: true })
+
+            if (!eventsError && eventsData) {
+                setExistingEvents(eventsData)
                 
                 // Determine mode based on existing events
-                // Only checkout_only if the LAST event is a CHECK_IN without matching CHECK_OUT
-                const lastEvent = data[data.length - 1]
+                const lastEvent = eventsData[eventsData.length - 1]
                 
                 if (lastEvent && lastEvent.event_type === 'CHECK_IN') {
                     // Dangling check-in - needs checkout only
@@ -83,16 +111,33 @@ export function MissingEntryModal() {
                     setCheckInTime(format(new Date(lastEvent.event_timestamp), 'HH:mm'))
                 } else {
                     // Either no events, or last event is CHECK_OUT (complete sessions)
-                    // User can add a new full session
                     setRequestMode('full_session')
                     setCheckInTime('')
                 }
                 setCheckOutTime('')
             }
+
+            if (!pendingError && pendingData) {
+                setPendingRequests(pendingData)
+                
+                // Generate warnings if there are pending requests
+                const warnings: string[] = []
+                const pendingCheckIns = pendingData.filter(r => r.entry_type === 'CHECK_IN')
+                const pendingCheckOuts = pendingData.filter(r => r.entry_type === 'CHECK_OUT')
+                
+                if (pendingCheckIns.length > 0) {
+                    warnings.push(`You have ${pendingCheckIns.length} pending CHECK_IN request(s) for this date awaiting approval`)
+                }
+                if (pendingCheckOuts.length > 0) {
+                    warnings.push(`You have ${pendingCheckOuts.length} pending CHECK_OUT request(s) for this date awaiting approval`)
+                }
+                setConflictWarnings(warnings)
+            }
+
             setIsLoadingEvents(false)
         }
 
-        fetchEvents()
+        fetchEventsAndRequests()
     }, [date, profile?.employee_id, supabase])
 
     const resetForm = () => {
@@ -101,11 +146,30 @@ export function MissingEntryModal() {
         setCheckOutTime('')
         setReason('')
         setExistingEvents([])
+        setPendingRequests([])
         setRequestMode('full_session')
+        setConflictWarnings([])
+        setFormError(null)
+        setFieldErrors({})
     }
 
+    /**
+     * Validate times and check for conflicts against:
+     * 1. Existing AttendanceEvents in DB
+     * 2. Pending MissingEntryRequests (not yet approved)
+     * 
+     * This mirrors the backend validation in missing-entry-approve to prevent
+     * submitting requests that will be rejected by the approver.
+     */
     const validateTimes = (): string | null => {
-        if (!date) return 'Please select a date'
+        // Clear previous errors
+        setFormError(null)
+        setFieldErrors({})
+
+        if (!date) {
+            setFieldErrors(prev => ({ ...prev, date: 'Please select a date' }))
+            return 'Please select a date'
+        }
         
         const dateStr = format(date, 'yyyy-MM-dd')
         const now = new Date()
@@ -115,36 +179,159 @@ export function MissingEntryModal() {
         sevenDaysAgoCheck.setDate(sevenDaysAgoCheck.getDate() - 7)
         sevenDaysAgoCheck.setHours(0, 0, 0, 0)
         if (date < sevenDaysAgoCheck) {
+            setFieldErrors(prev => ({ ...prev, date: 'Requests can only be submitted for dates within the last 7 days' }))
             return 'Requests can only be submitted for dates within the last 7 days'
         }
 
         if (requestMode === 'full_session') {
-            if (!checkInTime) return 'Please select check-in time'
-            if (!checkOutTime) return 'Please select check-out time'
+            if (!checkInTime) {
+                setFieldErrors(prev => ({ ...prev, checkInTime: 'Please select check-in time' }))
+                return 'Please select check-in time'
+            }
+            if (!checkOutTime) {
+                setFieldErrors(prev => ({ ...prev, checkOutTime: 'Please select check-out time' }))
+                return 'Please select check-out time'
+            }
             
             const checkInDateTime = new Date(`${dateStr}T${checkInTime}`)
             const checkOutDateTime = new Date(`${dateStr}T${checkOutTime}`)
             
-            if (checkInDateTime > now) return 'Check-in time cannot be in the future'
-            if (checkOutDateTime > now) return 'Check-out time cannot be in the future'
-            if (checkOutDateTime <= checkInDateTime) return 'Check-out must be after check-in'
+            if (checkInDateTime > now) {
+                setFieldErrors(prev => ({ ...prev, checkInTime: 'Check-in time cannot be in the future' }))
+                return 'Check-in time cannot be in the future'
+            }
+            if (checkOutDateTime > now) {
+                setFieldErrors(prev => ({ ...prev, checkOutTime: 'Check-out time cannot be in the future' }))
+                return 'Check-out time cannot be in the future'
+            }
+            if (checkOutDateTime <= checkInDateTime) {
+                setFieldErrors(prev => ({ ...prev, checkOutTime: 'Check-out must be after check-in' }))
+                return 'Check-out must be after check-in'
+            }
+
+            // === BACKEND-MATCHING CONFLICT DETECTION FOR CHECK_IN ===
+            const checkInTimestamp = `${dateStr} ${checkInTime}:00`
+            const checkOutTimestamp = `${dateStr} ${checkOutTime}:00`
+            
+            // Normalize timestamp format: convert ISO format (T) to space-separated format
+            const normalizeTimestamp = (ts: string) => ts.replace('T', ' ').substring(0, 19)
+            
+            // Combine existing events + pending requests to simulate post-approval state
+            const allEvents = [
+                ...existingEvents.map(e => ({ 
+                    type: e.event_type, 
+                    time: normalizeTimestamp(e.event_timestamp),
+                    source: 'approved' as const
+                })),
+                ...pendingRequests.map(r => ({ 
+                    type: r.entry_type, 
+                    time: normalizeTimestamp(r.proposed_time),
+                    source: 'pending' as const
+                }))
+            ].sort((a, b) => a.time.localeCompare(b.time))
+
+            // Find event immediately before proposed CHECK_IN
+            const eventBeforeCheckIn = allEvents
+                .filter(e => e.time <= checkInTimestamp)
+                .pop()
+
+            // CHECK_IN conflict: Cannot have another CHECK_IN before without CHECK_OUT
+            if (eventBeforeCheckIn && eventBeforeCheckIn.type === 'CHECK_IN') {
+                const msg = eventBeforeCheckIn.source === 'pending'
+                    ? 'You already have a pending CHECK_IN request before this time. Wait for approval or cancel it first.'
+                    : 'There is already a CHECK_IN before this time without a CHECK_OUT. Add a CHECK_OUT for that session first.'
+                setFieldErrors(prev => ({ ...prev, checkInTime: msg }))
+                return msg
+            }
+
+            // === OVERLAP DETECTION ===
+            // Check for any COMPLETE existing sessions that overlap with our proposed session
+            // A session can be from: approved events OR pending requests
+            // So we need to check BOTH existingEvents AND pendingRequests
+            
+            let checkInIndex = 0
+            for (let i = 0; i < allEvents.length; i++) {
+                if (allEvents[i].type === 'CHECK_IN') {
+                    checkInIndex = i
+                    // Find the corresponding CHECK_OUT for this CHECK_IN
+                    const correspondingCheckOut = allEvents.slice(i + 1).find(e => e.type === 'CHECK_OUT')
+                    if (correspondingCheckOut) {
+                        const existingSessionStart = allEvents[i].time
+                        const existingSessionEnd = correspondingCheckOut.time
+                        
+                        // Check if our proposed session overlaps with this existing session
+                        // Overlap exists if: our CHECK_IN < existing CHECK_OUT AND our CHECK_OUT > existing CHECK_IN
+                        const overlapCondition = checkInTimestamp < existingSessionEnd && checkOutTimestamp > existingSessionStart
+                        
+                        if (overlapCondition) {
+                            const overlapStart = format(new Date(existingSessionStart.replace(' ', 'T')), 'h:mm a')
+                            const overlapEnd = format(new Date(existingSessionEnd.replace(' ', 'T')), 'h:mm a')
+                            const msg = `Your session overlaps with existing session from ${overlapStart} to ${overlapEnd}. Choose different times.`
+                            setFieldErrors(prev => ({ ...prev, checkInTime: msg }))
+                            return msg
+                        }
+                    }
+                }
+            }
+
+            // Check if there's any event BETWEEN our CHECK_IN and CHECK_OUT times (would create invalid sequence)
+            const eventBetween = allEvents.find(e => e.time > checkInTimestamp && e.time < checkOutTimestamp)
+            if (eventBetween) {
+                const eventTime = format(new Date(eventBetween.time.replace(' ', 'T')), 'h:mm a')
+                const eventLabel = eventBetween.type === 'CHECK_IN' ? 'check-in' : 'check-out'
+                const msg = `There is a ${eventLabel} at ${eventTime} between your check-in and check-out. Adjust your times.`
+                setFieldErrors(prev => ({ ...prev, checkOutTime: msg }))
+                return msg
+            }
+
         } else {
-            if (!checkOutTime) return 'Please select check-out time'
+            // checkout_only mode
+            if (!checkOutTime) {
+                setFieldErrors(prev => ({ ...prev, checkOutTime: 'Please select check-out time' }))
+                return 'Please select check-out time'
+            }
             
             const checkOutDateTime = new Date(`${dateStr}T${checkOutTime}`)
-            if (checkOutDateTime > now) return 'Check-out time cannot be in the future'
+            if (checkOutDateTime > now) {
+                setFieldErrors(prev => ({ ...prev, checkOutTime: 'Check-out time cannot be in the future' }))
+                return 'Check-out time cannot be in the future'
+            }
             
             // Ensure checkout is after the dangling check-in (last event)
             if (existingEvents.length > 0) {
                 const lastCheckIn = existingEvents[existingEvents.length - 1]
                 const lastCheckInTime = new Date(lastCheckIn.event_timestamp)
+                
+                // For checkout-only, ensure it's after the dangling CHECK_IN
                 if (checkOutDateTime <= lastCheckInTime) {
-                    return `Check-out must be after the check-in at ${format(lastCheckInTime, 'h:mm a')}`
+                    const message = `Check-out must be after the check-in at ${format(lastCheckInTime, 'h:mm a')}`
+                    setFieldErrors(prev => ({ ...prev, checkOutTime: message }))
+                    return message
                 }
+            }
+
+            // Check for existing pending CHECK_OUT requests for this date
+            const pendingCheckOuts = pendingRequests.filter(r => r.entry_type === 'CHECK_OUT')
+            if (pendingCheckOuts.length > 0) {
+                const msg = 'You already have a pending CHECK_OUT request for this date. Wait for approval or cancel it first.'
+                setFieldErrors(prev => ({ ...prev, checkOutTime: msg }))
+                return msg
+            }
+
+            // Check for CHECK_OUT events after proposed time
+            const checkOutTimestamp = `${dateStr} ${checkOutTime}:00`
+            const eventAfter = existingEvents.find(e => e.event_timestamp > checkOutTimestamp)
+            if (eventAfter && eventAfter.event_type === 'CHECK_OUT') {
+                const msg = 'There is already a CHECK_OUT after this time. This would create duplicate check-outs.'
+                setFieldErrors(prev => ({ ...prev, checkOutTime: msg }))
+                return msg
             }
         }
 
-        if (!reason.trim()) return 'Please provide a reason'
+        if (!reason.trim()) {
+            setFieldErrors(prev => ({ ...prev, reason: 'Please provide a reason' }))
+            return 'Please provide a reason'
+        }
         
         return null
     }
@@ -154,7 +341,8 @@ export function MissingEntryModal() {
 
         const validationError = validateTimes()
         if (validationError) {
-            alert(validationError)
+            setFormError(validationError)
+            toast.error(validationError)
             return
         }
 
@@ -162,53 +350,76 @@ export function MissingEntryModal() {
 
         // Submit requests based on mode
         if (requestMode === 'full_session') {
-            // Submit check-in request
-            await new Promise<void>((resolve, reject) => {
-                submitRequest(
-                    {
-                        date_of_entry: dateStr,
-                        entry_type: 'CHECK_IN',
-                        proposed_time: `${dateStr} ${checkInTime}:00`,
-                        reason,
-                    },
-                    {
-                        onSuccess: () => resolve(),
-                        onError: () => reject(),
-                    }
-                )
-            })
+            try {
+                // Submit check-in request
+                await new Promise<void>((resolve, reject) => {
+                    submitRequest(
+                        {
+                            date_of_entry: dateStr,
+                            entry_type: 'CHECK_IN',
+                            proposed_time: `${dateStr} ${checkInTime}:00`,
+                            reason,
+                        },
+                        {
+                            onSuccess: () => resolve(),
+                            onError: (err) => reject(err),
+                        }
+                    )
+                })
 
-            // Submit check-out request
-            submitRequest(
-                {
-                    date_of_entry: dateStr,
-                    entry_type: 'CHECK_OUT',
-                    proposed_time: `${dateStr} ${checkOutTime}:00`,
-                    reason,
-                },
-                {
-                    onSuccess: () => {
-                        setOpen(false)
-                        resetForm()
-                    },
-                }
-            )
+                // Submit check-out request
+                await new Promise<void>((resolve, reject) => {
+                    submitRequest(
+                        {
+                            date_of_entry: dateStr,
+                            entry_type: 'CHECK_OUT',
+                            proposed_time: `${dateStr} ${checkOutTime}:00`,
+                            reason,
+                        },
+                        {
+                            onSuccess: () => resolve(),
+                            onError: (err) => reject(err),
+                        }
+                    )
+                })
+
+                toast.success('Session request submitted', {
+                    description: 'Both check-in and check-out requests have been submitted for approval'
+                })
+                setOpen(false)
+                resetForm()
+            } catch (err: any) {
+                const msg = err?.message || 'Failed to submit requests. Please try again.'
+                setFormError(msg)
+                toast.error(msg)
+            }
         } else {
-            // Only checkout needed
-            submitRequest(
-                {
-                    date_of_entry: dateStr,
-                    entry_type: 'CHECK_OUT',
-                    proposed_time: `${dateStr} ${checkOutTime}:00`,
-                    reason,
-                },
-                {
-                    onSuccess: () => {
-                        setOpen(false)
-                        resetForm()
-                    },
-                }
-            )
+            // Only checkout needed (dangling check-in exists)
+            try {
+                await new Promise<void>((resolve, reject) => {
+                    submitRequest(
+                        {
+                            date_of_entry: dateStr,
+                            entry_type: 'CHECK_OUT',
+                            proposed_time: `${dateStr} ${checkOutTime}:00`,
+                            reason,
+                        },
+                        {
+                            onSuccess: () => resolve(),
+                            onError: (err) => reject(err),
+                        }
+                    )
+                })
+                toast.success('Check-out request submitted', {
+                    description: 'Your missing check-out request has been submitted for approval'
+                })
+                setOpen(false)
+                resetForm()
+            } catch (err: any) {
+                const msg = err?.message || 'Failed to submit request. Please try again.'
+                setFormError(msg)
+                toast.error(msg)
+            }
         }
     }
 
@@ -241,6 +452,14 @@ export function MissingEntryModal() {
                 <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-8 py-4 overflow-y-auto flex-1">
                     {/* LEFT COLUMN: Date & Review */}
                     <div className="space-y-6 border-r border-slate-200 pr-8">
+                        {/* Form error card */}
+                        {formError && (
+                            <div className="mb-4">
+                                <div className="rounded-md bg-red-50 border border-red-100 p-4">
+                                    <p className="font-medium text-red-800">{formError}</p>
+                                </div>
+                            </div>
+                        )}
                         {/* Step 1: Date Selection */}
                         <div className="space-y-3">
                             <div className="flex items-center gap-2 pb-2 border-b">
@@ -249,11 +468,12 @@ export function MissingEntryModal() {
                             </div>
                             <DatePicker
                                 value={date}
-                                onChange={setDate}
+                                onChange={(d) => { setDate(d); setFieldErrors(prev => ({ ...prev, date: '' })); setFormError(null); }}
                                 placeholder="Select date"
                                 minDate={sevenDaysAgo}
                                 maxDate={today}
                             />
+                            {fieldErrors.date && <p className="text-sm text-red-600 mt-1">{fieldErrors.date}</p>}
                             <p className="text-xs text-slate-500">
                                 Last 7 days only
                             </p>
@@ -266,6 +486,21 @@ export function MissingEntryModal() {
                                     <Clock className="h-4 w-4 text-blue-600" />
                                     <h3 className="font-semibold text-slate-900">Current Entries</h3>
                                 </div>
+
+                                {/* Pending Requests Warning */}
+                                {conflictWarnings.length > 0 && (
+                                    <Card className="p-3 bg-amber-50 border-amber-200">
+                                        <div className="flex items-start gap-2">
+                                            <ShieldAlert className="h-4 w-4 text-amber-600 mt-0.5 shrink-0" />
+                                            <div className="space-y-1">
+                                                <div className="text-sm font-medium text-amber-800">Pending Requests</div>
+                                                {conflictWarnings.map((warning, idx) => (
+                                                    <div key={idx} className="text-xs text-amber-700">{warning}</div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    </Card>
+                                )}
                                 
                                 <Card className="p-4 bg-gradient-to-br from-blue-50 to-slate-50 border-slate-200">
                                     <div className="text-xs font-medium text-slate-600 mb-3 uppercase tracking-wide">
@@ -381,9 +616,10 @@ export function MissingEntryModal() {
                                                 </Label>
                                                 <TimePicker
                                                     value={checkInTime}
-                                                    onChange={setCheckInTime}
+                                                    onChange={(v) => { setCheckInTime(v); setFieldErrors(prev => ({ ...prev, checkInTime: '' })); setFormError(null); }}
                                                     placeholder="HH:MM"
                                                 />
+                                                {fieldErrors.checkInTime && <p className="text-sm text-red-600 mt-1">{fieldErrors.checkInTime}</p>}
                                             </div>
                                         ) : (
                                             <div className="rounded-lg bg-green-50 border border-green-200 p-4">
@@ -405,9 +641,10 @@ export function MissingEntryModal() {
                                             </Label>
                                             <TimePicker
                                                 value={checkOutTime}
-                                                onChange={setCheckOutTime}
+                                                onChange={(v) => { setCheckOutTime(v); setFieldErrors(prev => ({ ...prev, checkOutTime: '' })); setFormError(null); }}
                                                 placeholder="HH:MM"
                                             />
+                                            {fieldErrors.checkOutTime && <p className="text-sm text-red-600 mt-1">{fieldErrors.checkOutTime}</p>}
                                         </div>
                                     </div>
                                 </div>
@@ -420,11 +657,12 @@ export function MissingEntryModal() {
                                     </div>
                                     <Textarea
                                         value={reason}
-                                        onChange={(e) => setReason(e.target.value)}
+                                        onChange={(e) => { setReason(e.target.value); setFieldErrors(prev => ({ ...prev, reason: '' })); setFormError(null); }}
                                         placeholder="Why was this entry missed? (e.g., forgot to clock in/out, system issue, network problem, etc.)"
                                         className="min-h-[100px] resize-none"
                                         required
                                     />
+                                    {fieldErrors.reason && <p className="text-sm text-red-600 mt-1">{fieldErrors.reason}</p>}
                                 </div>
                             </>
                         )}

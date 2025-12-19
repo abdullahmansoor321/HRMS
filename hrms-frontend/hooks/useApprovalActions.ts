@@ -25,6 +25,36 @@ export function useApprovalActions() {
         })
     }
 
+    // Silent approve - no toast, for use in batch/session operations
+    const approveSilentMutation = useMutation({
+        mutationFn: async (requestId: number) => {
+            const { data: { session } } = await supabase.auth.getSession()
+
+            const response = await fetch(
+                `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/missing-entry-approve`,
+                {
+                    method: 'POST',
+                    headers: {
+                        Authorization: `Bearer ${session?.access_token}`,
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ request_id: requestId }),
+                }
+            )
+
+            if (!response.ok) {
+                const errorData = await response.json()
+                throw new Error(errorData.error || errorData.message || 'Failed to approve request')
+            }
+
+            return response.json()
+        },
+        onSuccess: () => {
+            // Silent - no toast, just invalidate queries
+            invalidateRelatedQueries()
+        },
+    })
+
     const approveMutation = useMutation({
         mutationFn: async (requestId: number) => {
             const { data: { session } } = await supabase.auth.getSession()
@@ -60,6 +90,36 @@ export function useApprovalActions() {
                 description: error.message,
                 duration: 5000,
             })
+        },
+    })
+
+    // Silent reject - no toast, for use in batch/session operations
+    const rejectSilentMutation = useMutation({
+        mutationFn: async (requestId: number) => {
+            const { data: { session } } = await supabase.auth.getSession()
+
+            const response = await fetch(
+                `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/missing-entry-reject`,
+                {
+                    method: 'POST',
+                    headers: {
+                        Authorization: `Bearer ${session?.access_token}`,
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ request_id: requestId }),
+                }
+            )
+
+            if (!response.ok) {
+                const errorData = await response.json()
+                throw new Error(errorData.error || errorData.message || 'Failed to reject request')
+            }
+
+            return response.json()
+        },
+        onSuccess: () => {
+            // Silent - no toast, just invalidate queries
+            invalidateRelatedQueries()
         },
     })
 
@@ -103,7 +163,10 @@ export function useApprovalActions() {
     return {
         approve: approveMutation.mutate,
         reject: rejectMutation.mutate,
-        isApproving: approveMutation.isPending,
-        isRejecting: rejectMutation.isPending,
+        // Silent versions for batch/session operations (caller handles toasts)
+        approveSilent: approveSilentMutation.mutate,
+        rejectSilent: rejectSilentMutation.mutate,
+        isApproving: approveMutation.isPending || approveSilentMutation.isPending,
+        isRejecting: rejectMutation.isPending || rejectSilentMutation.isPending,
     }
 }

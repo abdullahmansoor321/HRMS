@@ -286,21 +286,21 @@ export function EmployeeForm({ open, onOpenChange, employee, mode = 'edit' }: Em
                         </div>
 
                         <div className="grid grid-cols-2 gap-4">
-                            <div className="space-y-2">
+                            <div className="space-y-2 min-w-0">
                                 <Label htmlFor="attendance_approver">Attendance Approver</Label>
                                 <Select
                                     value={formData.attendance_approver_id || 'none'}
                                     onValueChange={(value) => setFormData({ ...formData, attendance_approver_id: value === 'none' ? '' : value })}
                                     disabled={isView}
                                 >
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Select approver (optional)" />
+                                    <SelectTrigger className="w-full">
+                                        <SelectValue className="truncate" placeholder="Select approver (optional)" />
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="none">No Approver Assigned</SelectItem>
                                         {potentialApprovers.map((emp) => (
                                             <SelectItem key={emp.employee_id} value={emp.employee_id.toString()}>
-                                                {emp.name} ({emp.email})
+                                                {emp.name}
                                             </SelectItem>
                                         ))}
                                     </SelectContent>

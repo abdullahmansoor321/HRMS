@@ -124,6 +124,15 @@ export function RoleManagement() {
 
     const handleDelete = async () => {
         if (deleteDialog.role) {
+            // Prevent deletion of default employee role on the frontend
+            if (deleteDialog.role.role_name.toLowerCase() === 'employee') {
+                // Show a friendly message and do nothing
+                // We don't import toast here directly; use an alert as lightweight fallback
+                alert('The default "employee" role cannot be deleted.')
+                setDeleteDialog({ open: false, role: null })
+                return
+            }
+
             await deleteRole.mutateAsync(deleteDialog.role.role_id)
             setDeleteDialog({ open: false, role: null })
         }
@@ -253,18 +262,33 @@ export function RoleManagement() {
                                                         </Button>
                                                     </DropdownMenuTrigger>
                                                     <DropdownMenuContent align="end" className="w-44">
-                                                        <DropdownMenuItem onClick={() => handleEdit(role)}>
-                                                            <Edit className="mr-2 h-4 w-4" />
-                                                            Edit Role
-                                                        </DropdownMenuItem>
+                                                        {/* Disable editing/deleting for the default employee role */}
+                                                        {role.role_name.toLowerCase() === 'employee' ? (
+                                                            <DropdownMenuItem disabled className="text-slate-400 cursor-not-allowed">
+                                                                <Edit className="mr-2 h-4 w-4" />
+                                                                Edit Role
+                                                            </DropdownMenuItem>
+                                                        ) : (
+                                                            <DropdownMenuItem onClick={() => handleEdit(role)}>
+                                                                <Edit className="mr-2 h-4 w-4" />
+                                                                Edit Role
+                                                            </DropdownMenuItem>
+                                                        )}
                                                         <DropdownMenuSeparator />
-                                                        <DropdownMenuItem
-                                                            onClick={() => setDeleteDialog({ open: true, role })}
-                                                            className="text-red-600 focus:text-red-600"
-                                                        >
-                                                            <Trash2 className="mr-2 h-4 w-4" />
-                                                            Delete Role
-                                                        </DropdownMenuItem>
+                                                        {role.role_name.toLowerCase() === 'employee' ? (
+                                                            <DropdownMenuItem disabled className="text-slate-400 cursor-not-allowed">
+                                                                <Trash2 className="mr-2 h-4 w-4" />
+                                                                Delete Role
+                                                            </DropdownMenuItem>
+                                                        ) : (
+                                                            <DropdownMenuItem
+                                                                onClick={() => setDeleteDialog({ open: true, role })}
+                                                                className="text-red-600 focus:text-red-600"
+                                                            >
+                                                                <Trash2 className="mr-2 h-4 w-4" />
+                                                                Delete Role
+                                                            </DropdownMenuItem>
+                                                        )}
                                                     </DropdownMenuContent>
                                                 </DropdownMenu>
                                             </div>

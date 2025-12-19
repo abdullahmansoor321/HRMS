@@ -326,43 +326,71 @@ export function AssignRoleManagement() {
 
                                     {/* Roles */}
                                     <div className="flex flex-wrap gap-2 items-center">
-                                        {emp.roles.map((role) => {
-                                            const Icon = getRoleIcon(role.role_name)
-                                            return (
-                                                <div
-                                                    key={role.employee_role_id}
-                                                    className="flex items-center gap-1"
-                                                >
-                                                    <Badge
-                                                        variant="outline"
-                                                        className={cn(
-                                                            "transition-colors cursor-default",
-                                                            getRoleBadgeStyle(role.role_name)
+                                        {(() => {
+                                            // Ensure every employee shows the default "Employee" tag.
+                                            const roleNames = emp.roles.map(r => r.role_name.toLowerCase())
+                                            const rolesToRender = [...emp.roles]
+                                            if (!roleNames.includes('employee')) {
+                                                // Add a virtual role entry to display protected employee tag
+                                                rolesToRender.unshift({
+                                                    employee_role_id: 0,
+                                                    role_id: -1,
+                                                    role_name: 'Employee',
+                                                })
+                                            }
+
+                                            return rolesToRender.map((role) => {
+                                                const Icon = getRoleIcon(role.role_name)
+                                                const isDefault = role.role_name.toLowerCase() === 'employee'
+
+                                                return (
+                                                    <div
+                                                        key={role.employee_role_id || `default-${emp.employee_id}`}
+                                                        className="flex items-center gap-1"
+                                                    >
+                                                        <Badge
+                                                            variant="outline"
+                                                            className={cn(
+                                                                "transition-colors cursor-default",
+                                                                getRoleBadgeStyle(role.role_name)
+                                                            )}
+                                                        >
+                                                            <Icon className="h-3 w-3 mr-1" />
+                                                            {role.role_name}
+                                                        </Badge>
+                                                        {isDefault ? (
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="sm"
+                                                                disabled
+                                                                title="Default role cannot be revoked"
+                                                                className="h-6 w-6 p-0 text-slate-400 rounded-full cursor-not-allowed"
+                                                            >
+                                                                <Trash2 className="h-3 w-3" />
+                                                            </Button>
+                                                        ) : (
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="sm"
+                                                                className="h-6 w-6 p-0 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                                                                onClick={() =>
+                                                                    setRevokeDialog({
+                                                                        open: true,
+                                                                        assignment: {
+                                                                            employee_role_id: role.employee_role_id,
+                                                                            name: emp.name,
+                                                                            role: role.role_name,
+                                                                        },
+                                                                    })
+                                                                }
+                                                            >
+                                                                <Trash2 className="h-3 w-3" />
+                                                            </Button>
                                                         )}
-                                                    >
-                                                        <Icon className="h-3 w-3 mr-1" />
-                                                        {role.role_name}
-                                                    </Badge>
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="sm"
-                                                        className="h-6 w-6 p-0 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
-                                                        onClick={() =>
-                                                            setRevokeDialog({
-                                                                open: true,
-                                                                assignment: {
-                                                                    employee_role_id: role.employee_role_id,
-                                                                    name: emp.name,
-                                                                    role: role.role_name,
-                                                                },
-                                                            })
-                                                        }
-                                                    >
-                                                        <Trash2 className="h-3 w-3" />
-                                                    </Button>
-                                                </div>
-                                            )
-                                        })}
+                                                    </div>
+                                                )
+                                            })
+                                        })()}
                                     </div>
                                 </div>
                             ))}
