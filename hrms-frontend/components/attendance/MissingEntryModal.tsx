@@ -49,7 +49,7 @@ export function MissingEntryModal() {
     const [checkInTime, setCheckInTime] = useState('')
     const [checkOutTime, setCheckOutTime] = useState('')
     const [reason, setReason] = useState('')
-    
+
     // Existing attendance data for selected date
     const [existingEvents, setExistingEvents] = useState<AttendanceEvent[]>([])
     // Existing PENDING requests for selected date (to detect conflicts)
@@ -80,7 +80,7 @@ export function MissingEntryModal() {
             setIsLoadingEvents(true)
             setConflictWarnings([])
             const dateStr = format(date, 'yyyy-MM-dd')
-            
+
             // Fetch existing attendance events
             const { data: eventsData, error: eventsError } = await supabase
                 .from('AttendanceEvents')
@@ -101,10 +101,10 @@ export function MissingEntryModal() {
 
             if (!eventsError && eventsData) {
                 setExistingEvents(eventsData)
-                
+
                 // Determine mode based on existing events
                 const lastEvent = eventsData[eventsData.length - 1]
-                
+
                 if (lastEvent && lastEvent.event_type === 'CHECK_IN') {
                     // Dangling check-in - needs checkout only
                     setRequestMode('checkout_only')
@@ -119,12 +119,12 @@ export function MissingEntryModal() {
 
             if (!pendingError && pendingData) {
                 setPendingRequests(pendingData)
-                
+
                 // Generate warnings if there are pending requests
                 const warnings: string[] = []
                 const pendingCheckIns = pendingData.filter(r => r.entry_type === 'CHECK_IN')
                 const pendingCheckOuts = pendingData.filter(r => r.entry_type === 'CHECK_OUT')
-                
+
                 if (pendingCheckIns.length > 0) {
                     warnings.push(`You have ${pendingCheckIns.length} pending CHECK_IN request(s) for this date awaiting approval`)
                 }
@@ -170,7 +170,7 @@ export function MissingEntryModal() {
             setFieldErrors(prev => ({ ...prev, date: 'Please select a date' }))
             return 'Please select a date'
         }
-        
+
         const dateStr = format(date, 'yyyy-MM-dd')
         const now = new Date()
 
@@ -192,10 +192,10 @@ export function MissingEntryModal() {
                 setFieldErrors(prev => ({ ...prev, checkOutTime: 'Please select check-out time' }))
                 return 'Please select check-out time'
             }
-            
+
             const checkInDateTime = new Date(`${dateStr}T${checkInTime}`)
             const checkOutDateTime = new Date(`${dateStr}T${checkOutTime}`)
-            
+
             if (checkInDateTime > now) {
                 setFieldErrors(prev => ({ ...prev, checkInTime: 'Check-in time cannot be in the future' }))
                 return 'Check-in time cannot be in the future'
@@ -212,19 +212,19 @@ export function MissingEntryModal() {
             // === BACKEND-MATCHING CONFLICT DETECTION FOR CHECK_IN ===
             const checkInTimestamp = `${dateStr} ${checkInTime}:00`
             const checkOutTimestamp = `${dateStr} ${checkOutTime}:00`
-            
+
             // Normalize timestamp format: convert ISO format (T) to space-separated format
             const normalizeTimestamp = (ts: string) => ts.replace('T', ' ').substring(0, 19)
-            
+
             // Combine existing events + pending requests to simulate post-approval state
             const allEvents = [
-                ...existingEvents.map(e => ({ 
-                    type: e.event_type, 
+                ...existingEvents.map(e => ({
+                    type: e.event_type,
                     time: normalizeTimestamp(e.event_timestamp),
                     source: 'approved' as const
                 })),
-                ...pendingRequests.map(r => ({ 
-                    type: r.entry_type, 
+                ...pendingRequests.map(r => ({
+                    type: r.entry_type,
                     time: normalizeTimestamp(r.proposed_time),
                     source: 'pending' as const
                 }))
@@ -248,7 +248,7 @@ export function MissingEntryModal() {
             // Check for any COMPLETE existing sessions that overlap with our proposed session
             // A session can be from: approved events OR pending requests
             // So we need to check BOTH existingEvents AND pendingRequests
-            
+
             let checkInIndex = 0
             for (let i = 0; i < allEvents.length; i++) {
                 if (allEvents[i].type === 'CHECK_IN') {
@@ -258,11 +258,11 @@ export function MissingEntryModal() {
                     if (correspondingCheckOut) {
                         const existingSessionStart = allEvents[i].time
                         const existingSessionEnd = correspondingCheckOut.time
-                        
+
                         // Check if our proposed session overlaps with this existing session
                         // Overlap exists if: our CHECK_IN < existing CHECK_OUT AND our CHECK_OUT > existing CHECK_IN
                         const overlapCondition = checkInTimestamp < existingSessionEnd && checkOutTimestamp > existingSessionStart
-                        
+
                         if (overlapCondition) {
                             const overlapStart = format(new Date(existingSessionStart.replace(' ', 'T')), 'h:mm a')
                             const overlapEnd = format(new Date(existingSessionEnd.replace(' ', 'T')), 'h:mm a')
@@ -290,18 +290,18 @@ export function MissingEntryModal() {
                 setFieldErrors(prev => ({ ...prev, checkOutTime: 'Please select check-out time' }))
                 return 'Please select check-out time'
             }
-            
+
             const checkOutDateTime = new Date(`${dateStr}T${checkOutTime}`)
             if (checkOutDateTime > now) {
                 setFieldErrors(prev => ({ ...prev, checkOutTime: 'Check-out time cannot be in the future' }))
                 return 'Check-out time cannot be in the future'
             }
-            
+
             // Ensure checkout is after the dangling check-in (last event)
             if (existingEvents.length > 0) {
                 const lastCheckIn = existingEvents[existingEvents.length - 1]
                 const lastCheckInTime = new Date(lastCheckIn.event_timestamp)
-                
+
                 // For checkout-only, ensure it's after the dangling CHECK_IN
                 if (checkOutDateTime <= lastCheckInTime) {
                     const message = `Check-out must be after the check-in at ${format(lastCheckInTime, 'h:mm a')}`
@@ -332,7 +332,7 @@ export function MissingEntryModal() {
             setFieldErrors(prev => ({ ...prev, reason: 'Please provide a reason' }))
             return 'Please provide a reason'
         }
-        
+
         return null
     }
 
@@ -501,12 +501,12 @@ export function MissingEntryModal() {
                                         </div>
                                     </Card>
                                 )}
-                                
+
                                 <Card className="p-4 bg-gradient-to-br from-blue-50 to-slate-50 border-slate-200">
                                     <div className="text-xs font-medium text-slate-600 mb-3 uppercase tracking-wide">
                                         {format(date, 'EEE, MMM d')}
                                     </div>
-                                    
+
                                     <div className="space-y-2">
                                         {existingEvents.length === 0 ? (
                                             <div className="rounded-lg p-4 bg-slate-50 border-2 border-dashed border-slate-300 text-center">
@@ -516,7 +516,7 @@ export function MissingEntryModal() {
                                             <>
                                                 {/* Group events into sessions */}
                                                 {(() => {
-                                                    const sessions: Array<{checkIn?: AttendanceEvent, checkOut?: AttendanceEvent}> = []
+                                                    const sessions: Array<{ checkIn?: AttendanceEvent, checkOut?: AttendanceEvent }> = []
                                                     for (let i = 0; i < existingEvents.length; i++) {
                                                         const event = existingEvents[i]
                                                         if (event.event_type === 'CHECK_IN') {
@@ -529,10 +529,10 @@ export function MissingEntryModal() {
                                                             }
                                                         }
                                                     }
-                                                    
+
                                                     // Reverse to show latest sessions first
                                                     sessions.reverse()
-                                                    
+
                                                     return sessions.map((session, idx) => (
                                                         <div key={idx} className="rounded-lg p-2 bg-white border border-slate-200">
                                                             <div className="text-[10px] font-bold text-slate-400 uppercase mb-1">
@@ -549,7 +549,7 @@ export function MissingEntryModal() {
                                                                 <div className="flex items-center gap-1.5">
                                                                     <LogOut className="h-3 w-3 text-red-600" />
                                                                     <span className="font-semibold text-red-700">
-                                                                        {session.checkOut 
+                                                                        {session.checkOut
                                                                             ? format(new Date(session.checkOut.event_timestamp), 'h:mm a')
                                                                             : <span className="italic text-slate-400">Pending</span>
                                                                         }
@@ -567,17 +567,17 @@ export function MissingEntryModal() {
                                 {/* Mode Indicator */}
                                 <div className={cn(
                                     "rounded-lg p-3 border-l-4 text-sm transition-all",
-                                    requestMode === 'full_session' 
-                                        ? "bg-blue-50 border-l-blue-500 text-blue-700" 
+                                    requestMode === 'full_session'
+                                        ? "bg-blue-50 border-l-blue-500 text-blue-700"
                                         : "bg-amber-50 border-l-amber-500 text-amber-700"
                                 )}>
                                     <div className="font-semibold mb-1">
-                                        {requestMode === 'full_session' 
+                                        {requestMode === 'full_session'
                                             ? "📋 New Session Mode"
                                             : "📋 Checkout Only Mode"}
                                     </div>
                                     <div className="text-xs">
-                                        {requestMode === 'full_session' 
+                                        {requestMode === 'full_session'
                                             ? existingEvents.length > 0
                                                 ? "You can add a missing session at any time (even between existing sessions)"
                                                 : "Create your first session for this day"
@@ -674,8 +674,8 @@ export function MissingEntryModal() {
                         Cancel
                     </Button>
                     {date && !isLoadingEvents && (
-                        <Button 
-                            type="submit" 
+                        <Button
+                            type="submit"
                             disabled={isSubmitting || !canSubmit()}
                             className="min-w-[140px] bg-blue-600 hover:bg-blue-700"
                             onClick={handleSubmit}

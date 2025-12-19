@@ -2,11 +2,13 @@ import { createClient } from '@/lib/supabase/client'
 import { useQuery } from '@tanstack/react-query'
 import { format } from 'date-fns'
 import { useAuth } from '@/contexts/AuthContext'
+import { useEffect } from 'react'
 
 export interface DailySummarySession {
     check_in: string
     check_out: string | null
     duration_hours: number
+    is_ongoing?: boolean
 }
 
 export interface DailySummary {
@@ -25,6 +27,8 @@ export interface DailySummary {
     exception_type?: 'HOLIDAY' | 'WEEKEND' | 'OFF_DAY' | 'HALF_DAY' | null
     sessions?: DailySummarySession[]
     core_hours_status?: 'not_started' | 'in_progress' | 'completed' | 'not_applicable'
+    is_ongoing_session?: boolean
+    server_timestamp?: string
 }
 
 export function useDailySummary(date?: Date, employeeId?: number) {
@@ -41,6 +45,15 @@ export function useDailySummary(date?: Date, employeeId?: number) {
 
             const { data: { session } } = await supabase.auth.getSession()
 
+            // opt-in debug flag via localStorage or request body
+            const debugFlag = typeof window !== 'undefined' && (localStorage.getItem('summaryDebug') === 'true')
+
+            const bodyObj: any = {
+                date: targetDate,
+                employee_id: targetEmployeeId,
+            }
+            if (debugFlag) bodyObj.debug = true
+
             const response = await fetch(
                 `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/summary-daily`,
                 {
@@ -49,10 +62,7 @@ export function useDailySummary(date?: Date, employeeId?: number) {
                         Authorization: `Bearer ${session?.access_token}`,
                         'Content-Type': 'application/json',
                     },
-                    body: JSON.stringify({
-                        date: targetDate,
-                        employee_id: targetEmployeeId,
-                    }),
+                    body: JSON.stringify(bodyObj),
                 }
             )
 
@@ -61,13 +71,59 @@ export function useDailySummary(date?: Date, employeeId?: number) {
                 throw new Error(error.message || 'Failed to fetch daily summary')
             }
 
-            return response.json() as Promise<DailySummary>
+            const json = await response.json() as DailySummary & { _debug?: any }
+
+            // Temporary client-side debug logs (enable with localStorage.setItem('summaryDebug','true'))
+            try {
+                if (debugFlag) {
+                    console.debug('[useDailySummary] summary-daily raw response:', json)
+                    if (json._debug) console.debug('[useDailySummary] _debug:', json._debug)
+                    if (json._debug && json._debug.events_count > 0 && json._debug.worked_hours === 0) {
+                        console.warn('[useDailySummary] Detected events_count > 0 but worked_hours === 0')
+                    }
+                }
+            } catch (e) {
+                // ignore logging errors
+            }
+
+            return json
         },
         enabled: !!targetEmployeeId,
         staleTime: 15000, // 15 seconds for seamless updates
         refetchInterval: 20000, // Poll every 20 seconds for smooth daily summary refresh
         refetchOnWindowFocus: true, // Always refresh when user returns
     })
+
+    // Subscribe to real-time attendance events for this employee on the target date
+    useEffect(() => {
+        if (!targetEmployeeId || !targetDate) return
+
+        const subscription = supabase
+            .channel(`attendance-events:employee-${targetEmployeeId}:${targetDate}`)
+            .on(
+                'postgres_changes',
+                {
+                    event: '*',
+                    schema: 'public',
+                    table: 'AttendanceEvents',
+                    filter: `employee_id=eq.${targetEmployeeId}`,
+                },
+                (payload) => {
+                    // Check if the event is for today's date
+                    const eventDate = payload.new?.event_timestamp?.split('T')[0] || payload.old?.event_timestamp?.split('T')[0]
+                    if (eventDate === targetDate) {
+                        console.debug('[useDailySummary] Attendance event detected, refetching...', payload)
+                        // Immediately refetch on any attendance change
+                        refetch()
+                    }
+                }
+            )
+            .subscribe()
+
+        return () => {
+            subscription.unsubscribe()
+        }
+    }, [targetEmployeeId, targetDate, refetch, supabase])
 
     return {
         summary,

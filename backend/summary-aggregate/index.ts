@@ -29,7 +29,7 @@ function roundTo(num: number, decimals: number) {
   return parseFloat(num.toFixed(decimals));
 }
 
-function calculateWorkedTime(events: any[]) {
+function calculateWorkedTime(events: any[], nowPKT: Date) {
   let totalMs = 0;
   let lastCheckIn: Date | null = null;
   for (const event of events) {
@@ -40,6 +40,10 @@ function calculateWorkedTime(events: any[]) {
       totalMs += eventTime.getTime() - lastCheckIn.getTime();
       lastCheckIn = null;
     }
+  }
+  // Include ongoing session: if still checked in, count time from lastCheckIn until now
+  if (lastCheckIn) {
+    totalMs += nowPKT.getTime() - lastCheckIn.getTime();
   }
   return totalMs;
 }
@@ -77,7 +81,7 @@ function calculatePresenceInWindow(events: any[], windowStart: Date, windowEnd: 
   return totalMs;
 }
 
-function buildSessions(events: any[]) {
+function buildSessions(events: any[], nowPKT: Date) {
   const sessions: any[] = [];
   let lastCheckIn: any = null;
   for (const event of events) {
@@ -100,11 +104,15 @@ function buildSessions(events: any[]) {
     }
   }
   if (lastCheckIn) {
-    sessions.push({ 
-      check_in: lastCheckIn.event_timestamp, 
-      check_out: null, 
-      hours: null,
-      is_orphan: true
+    // Ongoing session: calculate hours from check-in until now
+    const inTs = lastCheckIn.event_timestamp;
+    const hours = (nowPKT.getTime() - new Date(inTs).getTime()) / (1000 * 60 * 60);
+    sessions.push({
+      check_in: inTs,
+      check_out: null,
+      hours: roundTo(hours, 2),
+      is_orphan: false,
+      is_ongoing: true
     });
   }
   return sessions;
@@ -278,8 +286,8 @@ serve(async (req) => {
 
       const hasCoreHours = policy.core_hours_start && policy.core_hours_end;
 
-      const sessions = buildSessions(events);
-      const worked_ms = calculateWorkedTime(events);
+      const sessions = buildSessions(events, nowPKT);
+      const worked_ms = calculateWorkedTime(events, nowPKT);
       const worked_hours = roundTo(worked_ms / (1000 * 60 * 60), 2);
       
       const first_check_in = events.find((e: any) => e.event_type === 'CHECK_IN')?.event_timestamp || null;
@@ -462,7 +470,12 @@ serve(async (req) => {
       currentDate.setDate(currentDate.getDate() + 1);
     }
 
-    const netViolation = Math.max(0, totalViolation - totalCompensatory);
+    // net_violation_hours calculation:
+    // Positive = shortfall/violation (employee owes hours)
+    // Negative = credit/surplus (employee has extra hours)
+    // Formula: violations - compensatory = net amount owed
+    // If result is negative, employee has a credit
+    const netViolation = totalViolation - totalCompensatory;
 
     // Reverse days array so latest date appears first
     days.reverse();

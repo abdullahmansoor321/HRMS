@@ -69,11 +69,24 @@ export function MyMonthlyStats() {
     // Use server date to determine today - no Date parsing
     const todayStr = serverDate || ''
     const monthStartStr = todayStr ? getStartOfMonth(todayStr) : ''
+    
+    // Get yesterday's date (day before today)
+    function getYesterdayStr(dateStr: string): string {
+        const [year, month, day] = dateStr.split('-').map(Number)
+        const date = new Date(Date.UTC(year, month - 1, day))
+        date.setUTCDate(date.getUTCDate() - 1)
+        const y = date.getUTCFullYear()
+        const m = String(date.getUTCMonth() + 1).padStart(2, '0')
+        const d = String(date.getUTCDate()).padStart(2, '0')
+        return `${y}-${m}-${d}`
+    }
+    
+    const yesterdayStr = todayStr ? getYesterdayStr(todayStr) : ''
 
-    // Fetch personal month-to-date summary - pass string dates directly
+    // Fetch personal month-to-date summary - use yesterday as end date
     const { days, totalWorkedHours: backendTotalWorkedHours, totalViolationHours, netViolationHours, isLoading, summary } = useAttendanceSummary(
         monthStartStr || undefined,
-        todayStr || undefined
+        yesterdayStr || undefined
     )
 
     const stats = useMemo(() => {
@@ -87,8 +100,8 @@ export function MyMonthlyStats() {
         const workingDays = daysInMonth.filter(d => !isWeekendDate(d)).length
         const daysWorked = days.filter(d => d.worked_hours > 0).length
 
-        // Days with violations - exclude today's in-progress status
-        const daysWithViolations = days.filter(d => d.date !== todayStr && d.status === 'VIOLATION').length
+        // Days with violations
+        const daysWithViolations = days.filter(d => d.status === 'VIOLATION').length
 
         // Days OK (no violations)
         const daysOK = days.filter(d => d.status === 'OK').length
@@ -103,7 +116,7 @@ export function MyMonthlyStats() {
         // Average daily hours (worked days only)
         const avgDailyHours = daysWorked > 0 ? totalWorkedHours / daysWorked : 0
 
-        // Streak calculation (consecutive OK days from today backwards)
+        // Streak calculation (consecutive OK days from last backwards)
         // Sort by date string (YYYY-MM-DD format sorts correctly)
         let streak = 0
         const sortedDays = [...days].sort((a, b) => b.date.localeCompare(a.date))
@@ -115,14 +128,12 @@ export function MyMonthlyStats() {
             }
         }
 
-        const totalViolationHoursExcludingToday = days.reduce((sum, d) => d.date === todayStr ? sum : sum + (d.violation_hours || 0), 0)
-
         return {
             monthName: formatMonthYear(todayStr),
             workingDays,
             daysWorked,
             totalWorkedHours,
-            totalViolationHours: totalViolationHoursExcludingToday,
+            totalViolationHours,
             netViolationHours,
             daysWithViolations,
             daysOK,
@@ -210,7 +221,7 @@ export function MyMonthlyStats() {
                         <p className="text-2xl md:text-3xl font-bold text-blue-700">
                             {formatHours(stats.totalWorkedHours)}
                         </p>
-                        <p className="text-xs text-blue-600 mt-1">Total Hours</p>
+                        <p className="text-xs text-blue-600 mt-1">Total Worked Hours</p>
                     </div>
 
                     {/* Daily Average */}
@@ -224,43 +235,15 @@ export function MyMonthlyStats() {
                         <p className="text-xs text-emerald-600 mt-1">Daily Average</p>
                     </div>
 
-                    {/* Net Balance */}
-                    <div className={cn(
-                        "rounded-xl p-4 border",
-                        stats.netViolationHours > 0
-                            ? "bg-gradient-to-br from-red-50 to-rose-50 border-red-100"
-                            : stats.netViolationHours < 0
-                                ? "bg-gradient-to-br from-emerald-50 to-green-50 border-emerald-100"
-                                : "bg-gradient-to-br from-slate-50 to-slate-100 border-slate-100"
-                    )}>
+                    {/* Required Hours */}
+                    <div className="bg-gradient-to-br from-sky-50 to-blue-50 rounded-xl p-4 border border-sky-100">
                         <div className="flex items-center justify-between mb-2">
-                            {stats.netViolationHours > 0 ? (
-                                <TrendingDown className="h-5 w-5 text-red-600" />
-                            ) : stats.netViolationHours < 0 ? (
-                                <TrendingUp className="h-5 w-5 text-emerald-600" />
-                            ) : (
-                                <Minus className="h-5 w-5 text-slate-400" />
-                            )}
-                            {stats.netViolationHours < 0 && (
-                                <Badge className="bg-emerald-100 text-emerald-600 text-[10px] border-0">
-                                    Credit
-                                </Badge>
-                            )}
+                            <Target className="h-5 w-5 text-sky-600" />
                         </div>
-                        <p className={cn(
-                            "text-2xl md:text-3xl font-bold",
-                            stats.netViolationHours > 0 ? "text-red-700" :
-                                stats.netViolationHours < 0 ? "text-emerald-700" : "text-slate-500"
-                        )}>
-                            {formatHours(stats.netViolationHours)}
+                        <p className="text-2xl md:text-3xl font-bold text-sky-700">
+                            {formatHours(stats.expectedHours)}
                         </p>
-                        <p className={cn(
-                            "text-xs mt-1",
-                            stats.netViolationHours > 0 ? "text-red-600" :
-                                stats.netViolationHours < 0 ? "text-emerald-600" : "text-slate-500"
-                        )}>
-                            Net Balance
-                        </p>
+                        <p className="text-xs text-sky-600 mt-1">Required Hours</p>
                     </div>
 
                     {/* Attendance Rate */}

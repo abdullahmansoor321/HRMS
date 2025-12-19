@@ -12,7 +12,7 @@ export function TeamTable() {
         return (
             <Card>
                 <CardHeader>
-                    <CardTitle>Team Overview</CardTitle>
+                    <CardTitle>Live Feed</CardTitle>
                 </CardHeader>
                 <CardContent>
                     <div className="space-y-3">
@@ -29,7 +29,7 @@ export function TeamTable() {
         return (
             <Card>
                 <CardHeader>
-                    <CardTitle>Team Overview</CardTitle>
+                    <CardTitle>Live Feed</CardTitle>
                 </CardHeader>
                 <CardContent>
                     <div className="text-center py-8">
@@ -43,7 +43,7 @@ export function TeamTable() {
     return (
         <Card>
             <CardHeader>
-                <CardTitle>Team Overview</CardTitle>
+                <CardTitle>Live Feed</CardTitle>
             </CardHeader>
             <CardContent>
                 <div className="overflow-x-auto">

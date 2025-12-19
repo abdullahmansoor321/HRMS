@@ -33,17 +33,28 @@ export function TimePicker({
       return [9, 0] // default
     }
 
-    const parts = timeStr.split(':')
-    if (parts.length !== 2) {
-      return [9, 0] // invalid format
+    // Accept formats: "HH:mm", "H:mm", "h:mm AM/PM", "hh:mmAM" etc.
+    const ampmMatch = timeStr.match(/^(\d{1,2}):(\d{2})\s*([AaPp][Mm])?$/)
+    if (!ampmMatch) {
+      return [9, 0]
     }
 
-    const h = parseInt(parts[0], 10)
-    const m = parseInt(parts[1], 10)
+    let h = parseInt(ampmMatch[1], 10)
+    const m = parseInt(ampmMatch[2], 10)
+    const ampm = ampmMatch[3]
 
-    // Validate parsed values are valid numbers and in valid ranges
+    if (ampm) {
+      const upper = ampm.toUpperCase()
+      if (upper === 'AM') {
+        if (h === 12) h = 0
+      } else {
+        if (h < 12) h = h + 12
+      }
+    }
+
+    // Validate ranges
     if (isNaN(h) || isNaN(m) || h < 0 || h > 23 || m < 0 || m > 59) {
-      return [9, 0] // invalid values
+      return [9, 0]
     }
 
     return [h, m]
@@ -89,6 +100,25 @@ export function TimePicker({
     onChange?.(formatTime(h, m))
   }
 
+  // --- 12-hour UI helpers ---
+  const getDisplayHour = (h: number) => (h % 12) || 12
+  const getPeriod = (h: number) => (h >= 12 ? 'PM' : 'AM')
+
+  const setDisplayHourAndPeriod = (displayHour: number, period: 'AM' | 'PM') => {
+    // Convert 12-hour (1-12 + period) to 0-23
+    const normalized = displayHour % 12
+    const newHours = period === 'PM' ? (normalized + 12) : normalized
+    handleTimeSelect(newHours === 24 ? 12 : newHours, minutes)
+  }
+
+  const togglePeriod = (period: 'AM' | 'PM') => {
+    const currentPeriod = getPeriod(hours)
+    if (currentPeriod === period) return
+    // Flip by adding/subtracting 12
+    const newHours = hours >= 12 ? hours - 12 : hours + 12
+    handleTimeSelect(newHours, minutes)
+  }
+
   const incrementHours = () => {
     const newHours = (hours + 1) % 24
     handleTimeSelect(newHours, minutes)
@@ -99,13 +129,14 @@ export function TimePicker({
     handleTimeSelect(newHours, minutes)
   }
 
+  // Use 1-minute resolution for smoother control
   const incrementMinutes = () => {
-    const newMinutes = (minutes + 5) % 60
+    const newMinutes = (minutes + 1) % 60
     handleTimeSelect(hours, newMinutes)
   }
 
   const decrementMinutes = () => {
-    const newMinutes = minutes === 0 ? 55 : Math.max(0, minutes - 5)
+    const newMinutes = minutes === 0 ? 59 : Math.max(0, minutes - 1)
     handleTimeSelect(hours, newMinutes)
   }
 
@@ -158,31 +189,33 @@ export function TimePicker({
         <div className="space-y-4">
           {/* Manual input with increment/decrement */}
           <div className="flex items-center justify-center gap-3">
-            {/* Hours */}
+            {/* Hours (12-hour input) */}
             <div className="flex flex-col items-center gap-1">
               <Button
                 size="sm"
                 variant="ghost"
                 className="h-7 w-12 p-0 hover:bg-accent transition-colors duration-200"
                 onClick={incrementHours}
+                aria-label="Increase hour"
               >
                 <ChevronUp className="h-4 w-4" />
               </Button>
               <Input
                 type="number"
-                min={0}
-                max={23}
-                value={hours}
+                min={1}
+                max={12}
+                value={getDisplayHour(hours)}
                 onChange={(e) => {
-                  const h = Math.min(23, Math.max(0, parseInt(e.target.value) || 0))
-                  handleTimeSelect(h, minutes)
+                  const dh = Math.min(12, Math.max(1, parseInt(e.target.value) || 1))
+                  const period = getPeriod(hours)
+                  setDisplayHourAndPeriod(dh, period)
                 }}
                 onWheel={(e) => {
                   e.preventDefault()
                   if (e.deltaY < 0) incrementHours()
                   else decrementHours()
                 }}
-                aria-label="Hours (0-23)"
+                aria-label="Hours (1-12)"
                 className="w-16 text-center h-12 text-lg font-semibold transition-all duration-200 focus:ring-2 focus:ring-primary"
               />
               <Button
@@ -190,6 +223,7 @@ export function TimePicker({
                 variant="ghost"
                 className="h-7 w-12 p-0 hover:bg-accent transition-colors duration-200"
                 onClick={decrementHours}
+                aria-label="Decrease hour"
               >
                 <ChevronDown className="h-4 w-4" />
               </Button>
@@ -197,13 +231,14 @@ export function TimePicker({
 
             <span className="text-2xl font-bold text-muted-foreground" aria-hidden="true">:</span>
 
-            {/* Minutes */}
+            {/* Minutes (1-minute resolution) */}
             <div className="flex flex-col items-center gap-1">
               <Button
                 size="sm"
                 variant="ghost"
                 className="h-7 w-12 p-0 hover:bg-accent transition-colors duration-200"
                 onClick={incrementMinutes}
+                aria-label="Increase minutes"
               >
                 <ChevronUp className="h-4 w-4" />
               </Button>
@@ -211,7 +246,7 @@ export function TimePicker({
                 type="number"
                 min={0}
                 max={59}
-                step={5}
+                step={1}
                 value={minutes.toString().padStart(2, '0')}
                 onChange={(e) => {
                   const m = Math.min(59, Math.max(0, parseInt(e.target.value) || 0))
@@ -230,9 +265,34 @@ export function TimePicker({
                 variant="ghost"
                 className="h-7 w-12 p-0 hover:bg-accent transition-colors duration-200"
                 onClick={decrementMinutes}
+                aria-label="Decrease minutes"
               >
                 <ChevronDown className="h-4 w-4" />
               </Button>
+            </div>
+
+            {/* AM/PM toggle */}
+            <div className="flex flex-col items-center gap-1 ml-3">
+              <div className="grid grid-cols-2 gap-1">
+                <Button
+                  size="sm"
+                  variant={getPeriod(hours) === 'AM' ? 'default' : 'ghost'}
+                  onClick={() => togglePeriod('AM')}
+                  className="h-8 px-3 text-sm"
+                  aria-pressed={getPeriod(hours) === 'AM'}
+                >
+                  AM
+                </Button>
+                <Button
+                  size="sm"
+                  variant={getPeriod(hours) === 'PM' ? 'default' : 'ghost'}
+                  onClick={() => togglePeriod('PM')}
+                  className="h-8 px-3 text-sm"
+                  aria-pressed={getPeriod(hours) === 'PM'}
+                >
+                  PM
+                </Button>
+              </div>
             </div>
           </div>
 

@@ -93,8 +93,13 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
 
     const getStatusLabel = (item: DailySummaryItem) => {
         switch (item.status) {
-            case 'OK':
-                return 'Present'
+            case 'OK': {
+                const required = item.effective_required_hours ?? item.base_required_hours ?? 0
+                const overtime = item.worked_hours - required
+                return overtime > 0
+                    ? `Overtime (+${formatHours(overtime)})`
+                    : 'Present'
+            }
             case 'VIOLATION':
                 return 'Violation'
             case 'NO_ATTENDANCE':
@@ -123,8 +128,15 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
     const getStatusBadge = (item: DailySummaryItem) => {
         const label = getStatusLabel(item)
         switch (item.status) {
-            case 'OK':
-                return <Badge className="bg-green-100 text-green-700 hover:bg-green-100">{label}</Badge>
+            case 'OK': {
+                const required = item.effective_required_hours ?? item.base_required_hours ?? 0
+                const overtime = item.worked_hours - required
+                // Overtime should be shown with purple styling
+                if (overtime > 0) {
+                    return <Badge className="bg-purple-100 text-purple-700 hover:bg-purple-100" title={`Overtime: +${formatHours(overtime)} compensation`}>{label}</Badge>
+                }
+                return <Badge className="bg-green-100 text-green-700 hover:bg-green-100" title="No Violation">{label}</Badge>
+            }
             case 'VIOLATION':
                 return <Badge variant="destructive">{label}{item.violation_hours > 0 ? ` (-${formatHours(item.violation_hours)})` : ''}</Badge>
             case 'NO_ATTENDANCE':
@@ -430,7 +442,7 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
                                                             </Badge>
                                                         )
                                                     ) : (
-                                                        <Badge className="bg-green-100 text-green-700 hover:bg-green-100" title="Present: No violations recorded">Present</Badge>
+                                                        getStatusBadge(day)
                                                     )}
                                                 </TableCell>
                                             </TableRow>

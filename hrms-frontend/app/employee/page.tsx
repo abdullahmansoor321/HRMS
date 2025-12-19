@@ -3,20 +3,13 @@
 import { useState, useEffect } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import { ProtectedRoute } from '@/components/ProtectedRoute'
-import { AttendanceWidget } from '@/components/attendance/AttendanceWidget'
-import { DailySummaryCard } from '@/components/attendance/DailySummaryCard'
 import { MissingEntryModal } from '@/components/attendance/MissingEntryModal'
-import { AttendanceSummaryTable } from '@/components/attendance/AttendanceSummaryTable'
-import { MyRequestsHistory } from '@/components/attendance/MyRequestsHistory'
-import { MyMonthlyStats } from '@/components/attendance/MyMonthlyStats'
+import { SelfDashboard, TabDescriptionBanner, selfDashboardTabDescriptions, adminApproverTabDescriptions, type SelfDashboardTab } from '@/components/dashboard'
 import { useMyRequests } from '@/hooks/useMyRequests'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 import {
-    LayoutDashboard,
     Clock,
     History,
     FileText,
@@ -28,42 +21,24 @@ import {
     X,
     Building2,
     Briefcase,
-    HelpCircle,
-    CheckCircle,
-    AlertTriangle,
 } from 'lucide-react'
-
-// Tab descriptions for user guidance
-const tabDescriptions: Record<string, { title: string; description: string; color: string }> = {
-    'overview': {
-        title: 'Welcome to Your Dashboard',
-        description: 'Check in/out for the day, view your daily attendance summary, and track your recent activity. Use the "Request Missing Entry" button if you forgot to check in or out.',
-        color: 'blue'
-    },
-    'attendance': {
-        title: 'Your Attendance History',
-        description: 'View your complete attendance records over any date range. This includes daily worked hours, violations, and leave days. Use the date picker to analyze specific periods.',
-        color: 'green'
-    },
-    'requests': {
-        title: 'Missing Entry Requests',
-        description: 'Track all your missing entry requests here. You can see pending requests awaiting approval, approved entries, and any rejected requests with reasons.',
-        color: 'amber'
-    },
-}
 
 // Navigation items
 const navItems = [
-    { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'attendance', label: 'Attendance History', icon: History },
-    // 'activity' (Recent Activity) removed
-    { id: 'requests', label: 'My Requests', icon: FileText },
+    { id: 'my-attendance' as SelfDashboardTab, label: 'My Attendance', icon: Clock },
+    { id: 'my-history' as SelfDashboardTab, label: 'My History', icon: History },
+    { id: 'my-requests' as SelfDashboardTab, label: 'My Requests', icon: FileText },
 ]
+
+// Section mapping to shared descriptions
+const getSectionInfo = (section: string) => {
+    return selfDashboardTabDescriptions[section] || adminApproverTabDescriptions[section]
+}
 
 function EmployeeDashboardContent() {
     const { profile, signOut, isLoading } = useAuth()
     const { requests } = useMyRequests()
-    const [activeTab, setActiveTab] = useState('overview')
+    const [activeTab, setActiveTab] = useState<SelfDashboardTab>('my-attendance')
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
     const [lastSeenTime, setLastSeenTime] = useState<string | null>(null)
@@ -79,13 +54,12 @@ function EmployeeDashboardContent() {
         if (r.status === 'PENDING') return false
         if (!r.reviewed_at) return false
         if (!lastSeenTime) return true // If never seen, all reviewed are "new"
-        // Parse timestamp directly (ISO format from DB)
         return new Date(r.reviewed_at) > new Date(lastSeenTime)
     }).length || 0
 
     // Mark requests as seen when viewing the requests tab
     useEffect(() => {
-        if (activeTab === 'requests' && recentlyReviewedCount > 0) {
+        if (activeTab === 'my-requests' && recentlyReviewedCount > 0) {
             const now = new Date().toISOString()
             localStorage.setItem('hrms_requests_last_seen', now)
             setLastSeenTime(now)
@@ -103,7 +77,7 @@ function EmployeeDashboardContent() {
         )
     }
 
-    const handleNavClick = (id: string) => {
+    const handleNavClick = (id: SelfDashboardTab) => {
         setActiveTab(id)
         setMobileMenuOpen(false)
     }
@@ -111,7 +85,7 @@ function EmployeeDashboardContent() {
     const NavItem = ({ item, collapsed }: { item: typeof navItems[0], collapsed: boolean }) => {
         const Icon = item.icon
         const isActive = activeTab === item.id
-        const isRequests = item.id === 'requests'
+        const isRequests = item.id === 'my-requests'
         const showBadge = isRequests && recentlyReviewedCount > 0
 
         return (
@@ -279,85 +253,11 @@ function EmployeeDashboardContent() {
 
                 {/* Page Content */}
                 <main className="flex-1 p-4 lg:p-6 overflow-auto">
-                    {/* Tab Description Card */}
-                    {tabDescriptions[activeTab] && (
-                        <div className={cn(
-                            "mb-6 p-4 rounded-lg border",
-                            tabDescriptions[activeTab].color === 'blue' && "bg-blue-50 border-blue-200",
-                            tabDescriptions[activeTab].color === 'green' && "bg-green-50 border-green-200",
-                            tabDescriptions[activeTab].color === 'amber' && "bg-amber-50 border-amber-200",
-                        )}>
-                            <div className="flex items-start gap-3">
-                                <div className={cn(
-                                    "p-2 rounded-lg",
-                                    tabDescriptions[activeTab].color === 'blue' && "bg-blue-100",
-                                    tabDescriptions[activeTab].color === 'green' && "bg-green-100",
-                                    tabDescriptions[activeTab].color === 'amber' && "bg-amber-100",
-                                )}>
-                                    <HelpCircle className={cn(
-                                        "h-5 w-5",
-                                        tabDescriptions[activeTab].color === 'blue' && "text-blue-600",
-                                        tabDescriptions[activeTab].color === 'green' && "text-green-600",
-                                        tabDescriptions[activeTab].color === 'amber' && "text-amber-600",
-                                    )} />
-                                </div>
-                                <div>
-                                    <h3 className={cn(
-                                        "font-semibold",
-                                        tabDescriptions[activeTab].color === 'blue' && "text-blue-900",
-                                        tabDescriptions[activeTab].color === 'green' && "text-green-900",
-                                        tabDescriptions[activeTab].color === 'amber' && "text-amber-900",
-                                    )}>{tabDescriptions[activeTab].title}</h3>
-                                    <p className={cn(
-                                        "text-sm mt-1",
-                                        tabDescriptions[activeTab].color === 'blue' && "text-blue-700",
-                                        tabDescriptions[activeTab].color === 'green' && "text-green-700",
-                                        tabDescriptions[activeTab].color === 'amber' && "text-amber-700",
-                                    )}>{tabDescriptions[activeTab].description}</p>
-                                </div>
-                            </div>
-                        </div>
-                    )}
+                    {/* Tab Description Banner (shared component) */}
+                    <TabDescriptionBanner tabInfo={getSectionInfo(activeTab)} />
 
-                    {/* Dashboard Overview */}
-                    {activeTab === 'overview' && (
-                        <div className="space-y-6">
-                            {/* Today's Attendance - Full Width */}
-                            <AttendanceWidget />
-
-                            {/* Daily Summary (Worked/Required cards + Work Sessions) */}
-                            <DailySummaryCard />
-
-                            {/* Monthly Stats Overview */}
-                            <MyMonthlyStats />
-
-
-                        </div>
-                    )}
-
-                    {/* Attendance History */}
-                    {activeTab === 'attendance' && (
-                        <div className="space-y-4">
-                            <div className="flex items-center gap-2 mb-4">
-                                <History className="h-5 w-5 text-blue-600" />
-                                <h3 className="text-lg font-semibold text-gray-900">Attendance History</h3>
-                            </div>
-                            <AttendanceSummaryTable />
-                        </div>
-                    )}
-
-                    {/* 'Recent Activity' removed */}
-
-                    {/* My Requests */}
-                    {activeTab === 'requests' && (
-                        <div className="space-y-4">
-                            <div className="flex items-center gap-2 mb-4">
-                                <FileText className="h-5 w-5 text-blue-600" />
-                                <h3 className="text-lg font-semibold text-gray-900">My Missing Entry Requests</h3>
-                            </div>
-                            <MyRequestsHistory />
-                        </div>
-                    )}
+                    {/* Shared Self Dashboard Component */}
+                    <SelfDashboard activeTab={activeTab} />
                 </main>
 
                 {/* Footer */}

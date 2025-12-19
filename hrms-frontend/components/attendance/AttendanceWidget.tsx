@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Clock } from 'lucide-react'
+import { Clock, Zap } from 'lucide-react'
 
 export function AttendanceWidget() {
     const { isCheckedIn, checkIn, checkOut, isCheckingIn, isCheckingOut, isLoading, todayEvents } = useAttendance()
@@ -22,6 +22,7 @@ export function AttendanceWidget() {
 
     return (
         <div className="space-y-2">
+
             {/* Core Hours Banner - Always Visible */}
             <div className="flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-r from-indigo-100 to-blue-100 rounded-lg border-2 border-indigo-300">
                 <Clock className="h-4 w-4 text-indigo-600" />

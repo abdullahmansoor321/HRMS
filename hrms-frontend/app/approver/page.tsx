@@ -7,43 +7,32 @@ import { useApproverTeam } from '@/hooks/useApproverTeam'
 import { useApproverRequests } from '@/hooks/useApproverRequests'
 import { useTeamSummary } from '@/hooks/useTeamSummary'
 import { AttendanceSummaryTable } from '@/components/attendance/AttendanceSummaryTable'
-import { AttendanceWidget } from '@/components/attendance/AttendanceWidget'
-import { DailySummaryCard } from '@/components/attendance/DailySummaryCard'
 import { MissingEntryModal } from '@/components/attendance/MissingEntryModal'
-import { MyRequestsHistory } from '@/components/attendance/MyRequestsHistory'
-import { MyMonthlyStats } from '@/components/attendance/MyMonthlyStats'
+import { SelfDashboard, PendingRequestsSection, TabDescriptionBanner, selfDashboardTabDescriptions, adminApproverTabDescriptions, type SelfDashboardTab } from '@/components/dashboard'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { DateRangePicker } from '@/components/ui/date-range-picker'
-import { format, startOfWeek } from 'date-fns'
-import Link from 'next/link'
+import { startOfWeek } from 'date-fns'
 import { cn } from '@/lib/utils'
 import {
     LogOut,
     FileText,
-    Check,
     Users,
     Clock,
-    AlertTriangle,
-    Calendar,
     ChevronRight,
     ChevronLeft,
     UserCircle,
     ClipboardList,
     User,
-    LayoutDashboard,
     History,
     Menu,
     X,
     Building2,
-    Briefcase,
     Search,
     HelpCircle,
-    Info,
 } from 'lucide-react'
 import {
     Table,
@@ -53,63 +42,32 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table'
-import { useApprovalActions } from '@/hooks/useApprovalActions'
 
-// Navigation items
+// Navigation items for self-attendance
 const mainNavItems = [
-    { id: 'my-attendance', label: 'My Attendance', icon: Clock },
-    { id: 'my-history', label: 'My History', icon: History },
-    // 'My Activity' tab removed
-    { id: 'my-requests', label: 'My Requests', icon: FileText },
+    { id: 'my-attendance' as SelfDashboardTab, label: 'My Attendance', icon: Clock },
+    { id: 'my-history' as SelfDashboardTab, label: 'My History', icon: History },
+    { id: 'my-requests' as SelfDashboardTab, label: 'My Requests', icon: FileText },
 ]
 
+// Navigation items for team management
 const teamNavItems = [
     { id: 'pending-requests', label: 'Pending Requests', icon: ClipboardList },
     { id: 'team-summary', label: 'Team Attendance', icon: Users },
 ]
 
-// Tab descriptions for user guidance
-const tabDescriptions: Record<string, { title: string; description: string; color: string }> = {
-    'team-overview': {
-        title: 'Team Overview Dashboard',
-        description: 'Get a quick snapshot of your team\'s attendance status. View pending requests that need your attention, team attendance summary, and quickly navigate to detailed views.',
-        color: 'blue'
-    },
-    'team-summary': {
-        title: 'Detailed Team Summary',
-        description: 'Analyze your team members\' attendance over any date range. Click on any employee row to view their complete attendance history and records.',
-        color: 'green'
-    },
-    'pending-requests': {
-        title: 'Pending Approval Requests',
-        description: 'Review and process missing entry requests from your team members. Approve valid requests or reject with a reason. Requests are sorted by submission date.',
-        color: 'amber'
-    },
-    'my-attendance': {
-        title: 'Your Personal Attendance',
-        description: 'Track your own attendance for the day. Check in/out and view your daily summary. Use the "Request Missing Entry" button if needed.',
-        color: 'blue'
-    },
-    'my-history': {
-        title: 'Your Attendance History',
-        description: 'View your complete attendance records. Analyze your worked hours, violations, and leave days over any time period.',
-        color: 'green'
-    },
-    'my-requests': {
-        title: 'Your Missing Entry Requests',
-        description: 'Track the status of your own missing entry requests. View pending, approved, and rejected requests.',
-        color: 'amber'
-    },
+// Section mapping to shared descriptions
+const getSectionInfo = (section: string) => {
+    return selfDashboardTabDescriptions[section] || adminApproverTabDescriptions[section]
 }
 
 function ApproverDashboardContent() {
     const { profile, signOut, isLoading: authLoading } = useAuth()
     const { team } = useApproverTeam()
-    const { requests, isLoading: requestsLoading } = useApproverRequests()
-    const { approve, reject, isApproving, isRejecting } = useApprovalActions()
+    const { requests } = useApproverRequests()
 
     // Navigation state
-    const [activeTab, setActiveTab] = useState('my-attendance')
+    const [activeTab, setActiveTab] = useState<string>('my-attendance')
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
@@ -124,12 +82,6 @@ function ApproverDashboardContent() {
     const [searchTerm, setSearchTerm] = useState('')
 
     const { summaries, isLoading: summaryLoading, refetch } = useTeamSummary(startDate, endDate)
-
-    // Filter team members by search term
-    const filteredTeam = team?.filter(member =>
-        member.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        member.email?.toLowerCase().includes(searchTerm.toLowerCase())
-    ) || []
 
     // Filter summaries by search term
     const filteredSummaries = summaries?.filter(member =>
@@ -166,7 +118,7 @@ function ApproverDashboardContent() {
         )
     }
 
-    const NavItem = ({ item, collapsed }: { item: typeof mainNavItems[0], collapsed: boolean }) => {
+    const NavItem = ({ item, collapsed }: { item: { id: string; label: string; icon: any }, collapsed: boolean }) => {
         const Icon = item.icon
         const isActive = activeTab === item.id
         const isPendingRequests = item.id === 'pending-requests'
@@ -202,6 +154,10 @@ function ApproverDashboardContent() {
             </button>
         )
     }
+
+    // Check if current tab is a self-dashboard tab
+    const isSelfDashboardTab = mainNavItems.some(item => item.id === activeTab)
+    const currentTabInfo = getSectionInfo(activeTab)
 
     return (
         <div className="min-h-screen bg-gray-50 flex">
@@ -371,213 +327,12 @@ function ApproverDashboardContent() {
 
                 {/* Page Content */}
                 <main className="flex-1 p-4 lg:p-6 overflow-auto">
-                    {/* Tab Description Card */}
-                    {tabDescriptions[activeTab] && (
-                        <div className={cn(
-                            "mb-6 p-4 rounded-lg border",
-                            tabDescriptions[activeTab].color === 'blue' && "bg-blue-50 border-blue-200",
-                            tabDescriptions[activeTab].color === 'green' && "bg-green-50 border-green-200",
-                            tabDescriptions[activeTab].color === 'amber' && "bg-amber-50 border-amber-200",
-                        )}>
-                            <div className="flex items-start gap-3">
-                                <div className={cn(
-                                    "p-2 rounded-lg flex-shrink-0",
-                                    tabDescriptions[activeTab].color === 'blue' && "bg-blue-100",
-                                    tabDescriptions[activeTab].color === 'green' && "bg-green-100",
-                                    tabDescriptions[activeTab].color === 'amber' && "bg-amber-100",
-                                )}>
-                                    <HelpCircle className={cn(
-                                        "h-5 w-5",
-                                        tabDescriptions[activeTab].color === 'blue' && "text-blue-600",
-                                        tabDescriptions[activeTab].color === 'green' && "text-green-600",
-                                        tabDescriptions[activeTab].color === 'amber' && "text-amber-600",
-                                    )} />
-                                </div>
-                                <div>
-                                    <h3 className={cn(
-                                        "font-semibold",
-                                        tabDescriptions[activeTab].color === 'blue' && "text-blue-900",
-                                        tabDescriptions[activeTab].color === 'green' && "text-green-900",
-                                        tabDescriptions[activeTab].color === 'amber' && "text-amber-900",
-                                    )}>{tabDescriptions[activeTab].title}</h3>
-                                    <p className={cn(
-                                        "text-sm mt-1",
-                                        tabDescriptions[activeTab].color === 'blue' && "text-blue-700",
-                                        tabDescriptions[activeTab].color === 'green' && "text-green-700",
-                                        tabDescriptions[activeTab].color === 'amber' && "text-amber-700",
-                                    )}>{tabDescriptions[activeTab].description}</p>
-                                </div>
-                            </div>
-                        </div>
-                    )}
+                    {/* Tab Description Banner (shared component) */}
+                    <TabDescriptionBanner tabInfo={currentTabInfo} />
 
-                    {/* ===== TEAM OVERVIEW ===== */}
-                    {activeTab === 'team-overview' && (
-                        <div className="space-y-6">
-                            {/* Quick Stats Cards */}
-                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                                {/* Team Members */}
-                                <Card className="bg-white shadow-sm hover:shadow-md transition-shadow">
-                                    <CardContent className="p-4">
-                                        <div className="flex items-center justify-between">
-                                            <div>
-                                                <p className="text-sm font-medium text-gray-500">Team Members</p>
-                                                <p className="text-2xl font-bold text-gray-900">{team?.length || 0}</p>
-                                            </div>
-                                            <div className="h-12 w-12 bg-blue-100 rounded-full flex items-center justify-center">
-                                                <Users className="h-6 w-6 text-blue-600" />
-                                            </div>
-                                        </div>
-                                    </CardContent>
-                                </Card>
-
-                                {/* Pending Requests */}
-                                <Card
-                                    className={cn(
-                                        "bg-white shadow-sm transition-all cursor-pointer",
-                                        pendingRequests.length > 0 ? "hover:shadow-md hover:border-orange-300" : ""
-                                    )}
-                                    onClick={() => pendingRequests.length > 0 && setActiveTab('pending-requests')}
-                                >
-                                    <CardContent className="p-4">
-                                        <div className="flex items-center justify-between">
-                                            <div>
-                                                <p className="text-sm font-medium text-gray-500">Pending Requests</p>
-                                                <p className={cn("text-2xl font-bold", pendingRequests.length > 0 ? "text-orange-600" : "text-gray-900")}>
-                                                    {pendingRequests.length}
-                                                </p>
-                                            </div>
-                                            <div className={cn("h-12 w-12 rounded-full flex items-center justify-center",
-                                                pendingRequests.length > 0 ? "bg-orange-100" : "bg-gray-100")}>
-                                                <ClipboardList className={cn("h-6 w-6", pendingRequests.length > 0 ? "text-orange-600" : "text-gray-400")} />
-                                            </div>
-                                        </div>
-                                    </CardContent>
-                                </Card>
-
-                            </div>
-
-                            {/* Pending Requests Quick View */}
-                            {pendingRequests.length > 0 && (
-                                <Card className="shadow-sm border-l-4 border-l-orange-500">
-                                    <CardHeader className="pb-3">
-                                        <div className="flex items-center justify-between">
-                                            <CardTitle className="text-base flex items-center gap-2">
-                                                <ClipboardList className="h-5 w-5 text-orange-600" />
-                                                Requests Awaiting Your Approval
-                                            </CardTitle>
-                                            <Button
-                                                variant="ghost"
-                                                size="sm"
-                                                onClick={() => setActiveTab('pending-requests')}
-                                                className="text-orange-600 hover:text-orange-700"
-                                            >
-                                                View All
-                                                <ChevronRight className="h-4 w-4 ml-1" />
-                                            </Button>
-                                        </div>
-                                    </CardHeader>
-                                    <CardContent>
-                                        <div className="space-y-3">
-                                            {pendingRequests.slice(0, 3).map((request) => (
-                                                <div key={request.request_id} className="flex items-center justify-between p-3 bg-orange-50 rounded-lg">
-                                                    <div className="flex items-center gap-3">
-                                                        <div className="h-9 w-9 bg-white rounded-full flex items-center justify-center">
-                                                            <UserCircle className="h-5 w-5 text-gray-500" />
-                                                        </div>
-                                                        <div>
-                                                            <p className="font-medium text-gray-900">{request.employee?.name || request.employee_name || 'Unknown'}</p>
-                                                            <p className="text-xs text-gray-500">
-                                                                {format(new Date(request.date_of_entry), 'dd MMM')} • {request.entry_type === 'CHECK_IN' ? 'Check In' : 'Check Out'}
-                                                            </p>
-                                                        </div>
-                                                    </div>
-                                                    <div className="flex gap-2">
-                                                        <Button
-                                                            size="sm"
-                                                            onClick={() => approve(request.request_id)}
-                                                            disabled={isApproving || isRejecting}
-                                                            className="bg-green-600 hover:bg-green-700 h-8"
-                                                        >
-                                                            <Check className="h-4 w-4" />
-                                                        </Button>
-                                                        <Button
-                                                            size="sm"
-                                                            variant="destructive"
-                                                            onClick={() => reject(request.request_id)}
-                                                            disabled={isApproving || isRejecting}
-                                                            className="h-8"
-                                                        >
-                                                            <X className="h-4 w-4" />
-                                                        </Button>
-                                                    </div>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </CardContent>
-                                </Card>
-                            )}
-
-                            {/* Team Members Quick List */}
-                            <Card className="shadow-sm">
-                                <CardHeader className="pb-3">
-                                    <div className="flex items-center justify-between">
-                                        <CardTitle className="text-base flex items-center gap-2">
-                                            <Users className="h-5 w-5 text-blue-600" />
-                                            Your Team
-                                        </CardTitle>
-                                        <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            onClick={() => setActiveTab('team-summary')}
-                                            className="text-blue-600 hover:text-blue-700"
-                                        >
-                                            View Details
-                                            <ChevronRight className="h-4 w-4 ml-1" />
-                                        </Button>
-                                    </div>
-                                </CardHeader>
-                                <CardContent>
-                                    {summaryLoading ? (
-                                        <div className="space-y-3">
-                                            <Skeleton className="h-12 w-full" />
-                                            <Skeleton className="h-12 w-full" />
-                                        </div>
-                                    ) : !summaries || summaries.length === 0 ? (
-                                        <div className="text-center py-8">
-                                            <Users className="h-12 w-12 text-gray-300 mx-auto mb-3" />
-                                            <p className="text-gray-500">No team members assigned</p>
-                                        </div>
-                                    ) : (
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                                            {summaries.slice(0, 6).map((member) => (
-                                                <div
-                                                    key={member.employee_id}
-                                                    className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg hover:bg-gray-100 cursor-pointer transition-colors"
-                                                    onClick={() => {
-                                                        setSelectedEmployeeId(String(member.employee_id))
-                                                        setActiveTab('team-summary')
-                                                    }}
-                                                >
-                                                    <div className="h-10 w-10 bg-white rounded-full flex items-center justify-center shadow-sm">
-                                                        <UserCircle className="h-6 w-6 text-gray-400" />
-                                                    </div>
-                                                    <div className="overflow-hidden flex-1">
-                                                        <p className="font-medium text-gray-900 truncate">{member.name}</p>
-                                                        <p className="text-xs text-gray-500">{formatHours(member.total_worked_hours)} logged</p>
-                                                    </div>
-                                                    {member.total_violation_hours > 0 && (
-                                                        <Badge variant="destructive" className="text-xs">
-                                                            {formatHours(member.total_violation_hours)}
-                                                        </Badge>
-                                                    )}
-                                                </div>
-                                            ))}
-                                        </div>
-                                    )}
-                                </CardContent>
-                            </Card>
-                        </div>
+                    {/* ===== PENDING REQUESTS (using shared component) ===== */}
+                    {activeTab === 'pending-requests' && (
+                        <PendingRequestsSection useAdminDataSource={false} />
                     )}
 
                     {/* ===== TEAM SUMMARY ===== */}
@@ -735,156 +490,9 @@ function ApproverDashboardContent() {
                         </div>
                     )}
 
-                    {/* ===== PENDING REQUESTS ===== */}
-                    {activeTab === 'pending-requests' && (
-                        <div className="space-y-4">
-                            <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-2">
-                                    <ClipboardList className="h-5 w-5 text-orange-600" />
-                                    <h3 className="text-lg font-semibold text-gray-900">Pending Requests</h3>
-                                    {pendingRequests.length > 0 && (
-                                        <Badge variant="destructive">{pendingRequests.length}</Badge>
-                                    )}
-                                </div>
-                            </div>
-
-                            <Card className="shadow-sm">
-                                <CardContent className="p-0">
-                                    {requestsLoading ? (
-                                        <div className="p-6 space-y-3">
-                                            <Skeleton className="h-16 w-full" />
-                                            <Skeleton className="h-16 w-full" />
-                                        </div>
-                                    ) : pendingRequests.length === 0 ? (
-                                        <div className="p-12 text-center">
-                                            <div className="h-16 w-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                                                <Check className="h-8 w-8 text-green-600" />
-                                            </div>
-                                            <p className="text-lg font-medium text-gray-900">All caught up!</p>
-                                            <p className="text-sm text-gray-500 mt-1">No pending requests to review</p>
-                                        </div>
-                                    ) : (
-                                        <div className="overflow-x-auto">
-                                            <Table>
-                                                <TableHeader>
-                                                    <TableRow className="bg-gray-50">
-                                                        <TableHead className="font-semibold">Employee</TableHead>
-                                                        <TableHead className="font-semibold">Date</TableHead>
-                                                        <TableHead className="font-semibold">Type</TableHead>
-                                                        <TableHead className="font-semibold">Proposed Time</TableHead>
-                                                        <TableHead className="font-semibold">Reason</TableHead>
-                                                        <TableHead className="text-right font-semibold">Actions</TableHead>
-                                                    </TableRow>
-                                                </TableHeader>
-                                                <TableBody>
-                                                    {pendingRequests.map((request) => (
-                                                        <TableRow
-                                                            key={request.request_id}
-                                                            className="hover:bg-orange-50 transition-colors"
-                                                        >
-                                                            <TableCell>
-                                                                <div className="flex items-center gap-3">
-                                                                    <div className="h-9 w-9 bg-gray-100 rounded-full flex items-center justify-center">
-                                                                        <UserCircle className="h-5 w-5 text-gray-400" />
-                                                                    </div>
-                                                                    <span className="font-medium">{request.employee?.name || request.employee_name || 'Unknown'}</span>
-                                                                </div>
-                                                            </TableCell>
-                                                            <TableCell>
-                                                                <div className="flex items-center gap-2">
-                                                                    <Calendar className="h-4 w-4 text-gray-400" />
-                                                                    {format(new Date(request.date_of_entry), 'dd MMM yyyy')}
-                                                                </div>
-                                                            </TableCell>
-                                                            <TableCell>
-                                                                <Badge
-                                                                    className={request.entry_type === 'CHECK_IN' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}
-                                                                >
-                                                                    {request.entry_type === 'CHECK_IN' ? '↓ Check In' : '↑ Check Out'}
-                                                                </Badge>
-                                                            </TableCell>
-                                                            <TableCell>
-                                                                <div className="flex items-center gap-2">
-                                                                    <Clock className="h-4 w-4 text-gray-400" />
-                                                                    <span className="font-mono">{format(new Date(request.proposed_time), 'hh:mm a')}</span>
-                                                                </div>
-                                                            </TableCell>
-                                                            <TableCell className="max-w-[200px]">
-                                                                <p className="truncate text-gray-600" title={request.reason || '-'}>
-                                                                    {request.reason || '-'}
-                                                                </p>
-                                                            </TableCell>
-                                                            <TableCell className="text-right">
-                                                                <div className="flex justify-end gap-2">
-                                                                    <Button
-                                                                        size="sm"
-                                                                        onClick={() => approve(request.request_id)}
-                                                                        disabled={isApproving || isRejecting}
-                                                                        className="bg-green-600 hover:bg-green-700"
-                                                                    >
-                                                                        <Check className="h-4 w-4 mr-1" />
-                                                                        Approve
-                                                                    </Button>
-                                                                    <Button
-                                                                        size="sm"
-                                                                        variant="destructive"
-                                                                        onClick={() => reject(request.request_id)}
-                                                                        disabled={isApproving || isRejecting}
-                                                                    >
-                                                                        Reject
-                                                                    </Button>
-                                                                </div>
-                                                            </TableCell>
-                                                        </TableRow>
-                                                    ))}
-                                                </TableBody>
-                                            </Table>
-                                        </div>
-                                    )}
-                                </CardContent>
-                            </Card>
-                        </div>
-                    )}
-
-                    {/* ===== MY ATTENDANCE ===== */}
-                    {activeTab === 'my-attendance' && (
-                        <div className="space-y-6">
-                            {/* Today's Attendance - Full Width */}
-                            <AttendanceWidget />
-
-                            {/* Daily Summary (Worked/Required cards + Work Sessions) */}
-                            <DailySummaryCard />
-
-                            {/* Monthly Stats Overview */}
-                            <MyMonthlyStats />
-
-
-
-                        </div>
-                    )}
-
-                    {/* ===== MY HISTORY ===== */}
-                    {activeTab === 'my-history' && (
-                        <div className="space-y-4">
-                            <div className="flex items-center gap-2 mb-4">
-                                <History className="h-5 w-5 text-blue-600" />
-                                <h3 className="text-lg font-semibold text-gray-900">Attendance History</h3>
-                            </div>
-                            <AttendanceSummaryTable />
-                        </div>
-                    )}
-
-                    {/* 'My Activity' removed */}
-
-                    {/* ===== MY REQUESTS ===== */}
-                    {activeTab === 'my-requests' && (
-                        <div className="space-y-4">
-                            <div className="flex items-center gap-2 mb-4">
-                                <FileText className="h-5 w-5 text-blue-600" />
-                                <h3 className="text-lg font-semibold text-gray-900">My Missing Entry Requests</h3>
-                            </div>
-                            <MyRequestsHistory />
-                        </div>
+                    {/* ===== SELF DASHBOARD TABS (using shared component) ===== */}
+                    {isSelfDashboardTab && (
+                        <SelfDashboard activeTab={activeTab as SelfDashboardTab} />
                     )}
                 </main>
 

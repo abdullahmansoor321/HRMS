@@ -20,7 +20,8 @@ import { Textarea } from '@/components/ui/textarea'
 import { DatePicker } from '@/components/ui/date-picker'
 import { TimePicker } from '@/components/ui/time-picker'
 import { Card } from '@/components/ui/card'
-import { AlertCircle, ShieldAlert } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { AlertCircle, ShieldAlert, Clock3, Calendar, Clock, LogIn, LogOut, CheckCircle2 } from 'lucide-react'
 import { toast } from 'sonner'
 
 interface AttendanceEvent {
@@ -38,22 +39,26 @@ interface PendingRequest {
 
 interface EditMissingEntryModalProps {
     request: MyMissingEntryRequest | null
+    session?: { checkIn?: MyMissingEntryRequest, checkOut?: MyMissingEntryRequest } | null
     open: boolean
     onOpenChange: (open: boolean) => void
 }
 
-export function EditMissingEntryModal({ request, open, onOpenChange }: EditMissingEntryModalProps) {
+export function EditMissingEntryModal({ request, session, open, onOpenChange }: EditMissingEntryModalProps) {
     const { updateRequest, isUpdating } = useMissingEntry()
     const { profile } = useAuth()
     const supabase = createClient()
 
     const [date, setDate] = useState<Date | undefined>(undefined)
-    const [time, setTime] = useState('')
+    const [checkInTime, setCheckInTime] = useState('')
+    const [checkOutTime, setCheckOutTime] = useState('')
     const [reason, setReason] = useState('')
 
     // For conflict detection
     const [existingEvents, setExistingEvents] = useState<AttendanceEvent[]>([])
     const [otherPendingRequests, setOtherPendingRequests] = useState<PendingRequest[]>([])
+    const [partnerRequest, setPartnerRequest] = useState<PendingRequest | null>(null)
+    const [partnerTime, setPartnerTime] = useState('')
     const [isLoadingEvents, setIsLoadingEvents] = useState(false)
 
     // Error state
@@ -71,17 +76,52 @@ export function EditMissingEntryModal({ request, open, onOpenChange }: EditMissi
         }
     }, [])
 
-    // Populate form when request changes
+    // Populate form when request or session changes
     useEffect(() => {
+        if (session) {
+            const any = session.checkIn ?? session.checkOut
+            if (any) setDate(new Date(any.date_of_entry))
+
+            // Prefill both sides from session when available
+            setCheckInTime(session.checkIn ? new Date(session.checkIn.proposed_time).toTimeString().substring(0,5) : '')
+            setCheckOutTime(session.checkOut ? new Date(session.checkOut.proposed_time).toTimeString().substring(0,5) : '')
+
+            // If a specific request was passed (user intended to edit that side), keep reason/time focused
+            if (request) {
+                setReason(request.reason)
+            } else {
+                setReason('')
+            }
+
+            // Set partnerRequest to the opposite pending request if present (backwards-compatible)
+            const partner = request?.entry_type === 'CHECK_IN' ? session.checkOut : session.checkIn
+            if (partner && partner.status === 'PENDING') {
+                setPartnerRequest(partner)
+            } else {
+                setPartnerRequest(null)
+            }
+
+            setFormError(null)
+            setFieldErrors({})
+            return
+        }
+
         if (request) {
             setDate(new Date(request.date_of_entry))
             const proposedDate = new Date(request.proposed_time)
-            setTime(format(proposedDate, 'HH:mm'))
+            // Populate only the relevant side for single-entry edits
+            if (request.entry_type === 'CHECK_IN') {
+                setCheckInTime(format(proposedDate, 'HH:mm'))
+                setCheckOutTime('')
+            } else {
+                setCheckOutTime(format(proposedDate, 'HH:mm'))
+                setCheckInTime('')
+            }
             setReason(request.reason)
             setFormError(null)
             setFieldErrors({})
         }
-    }, [request])
+    }, [request, session])
 
     // Fetch existing events and other pending requests when date changes
     useEffect(() => {
@@ -131,6 +171,20 @@ export function EditMissingEntryModal({ request, open, onOpenChange }: EditMissi
                     warnings.push(`${pendingCheckOuts.length} other pending CHECK_OUT request(s) for this date`)
                 }
                 setConflictWarnings(warnings)
+
+                // Detect a paired pending request (session partner) for the current request
+                if (request) {
+                    const partner = pendingData.find(r => r.entry_type !== request.entry_type)
+                    if (partner) {
+                        setPartnerRequest(partner)
+                        // extract HH:mm from proposed_time
+                        const pTime = partner.proposed_time ? new Date(partner.proposed_time).toTimeString().substring(0,5) : ''
+                        setPartnerTime(pTime)
+                    } else {
+                        setPartnerRequest(null)
+                        setPartnerTime('')
+                    }
+                }
             }
 
             setIsLoadingEvents(false)
@@ -140,7 +194,7 @@ export function EditMissingEntryModal({ request, open, onOpenChange }: EditMissi
     }, [date, profile?.employee_id, request, supabase])
 
     /**
-     * Validate the edit against backend conflict rules
+     * Validate the edit against backend conflict rules (session-aware)
      */
     const validateEdit = (): string | null => {
         setFormError(null)
@@ -151,10 +205,24 @@ export function EditMissingEntryModal({ request, open, onOpenChange }: EditMissi
             setFieldErrors(prev => ({ ...prev, date: 'Please select a date' }))
             return 'Please select a date'
         }
-        if (!time) {
-            setFieldErrors(prev => ({ ...prev, time: 'Please select a time' }))
-            return 'Please select a time'
+
+        // If editing a session, both times must be present; otherwise ensure the relevant side has a time
+        if (session) {
+            if (!checkInTime || !checkOutTime) {
+                setFieldErrors(prev => ({ ...prev, time: 'Please select both check-in and check-out times for session edits' }))
+                return 'Please select both check-in and check-out times for session edits'
+            }
+        } else {
+            if (request.entry_type === 'CHECK_IN' && !checkInTime) {
+                setFieldErrors(prev => ({ ...prev, time: 'Please select a time' }))
+                return 'Please select a time'
+            }
+            if (request.entry_type === 'CHECK_OUT' && !checkOutTime) {
+                setFieldErrors(prev => ({ ...prev, time: 'Please select a time' }))
+                return 'Please select a time'
+            }
         }
+
         if (!reason.trim()) {
             setFieldErrors(prev => ({ ...prev, reason: 'Please provide a reason' }))
             return 'Please provide a reason'
@@ -162,9 +230,10 @@ export function EditMissingEntryModal({ request, open, onOpenChange }: EditMissi
 
         const dateStr = format(date, 'yyyy-MM-dd')
         const now = new Date()
-        const selectedDateTime = new Date(`${dateStr}T${time}`)
+        const selectedDateTime = request.entry_type === 'CHECK_IN' ? new Date(`${dateStr}T${checkInTime}`) : new Date(`${dateStr}T${checkOutTime}`)
+        const partnerDateTime = (partnerRequest || session) ? new Date(`${dateStr}T${(request.entry_type === 'CHECK_IN' ? checkOutTime : checkInTime)}`) : null
 
-        if (selectedDateTime > now) {
+        if (selectedDateTime > now || (partnerDateTime && partnerDateTime > now)) {
             setFieldErrors(prev => ({ ...prev, time: 'Time cannot be in the future' }))
             return 'Time cannot be in the future'
         }
@@ -177,60 +246,98 @@ export function EditMissingEntryModal({ request, open, onOpenChange }: EditMissi
             return 'Date must be within the last 7 days'
         }
 
-        // === BACKEND-MATCHING CONFLICT DETECTION ===
-        const proposedTimestamp = `${dateStr} ${time}:00`
+        // If editing a paired session, ensure ordering (check-in before check-out)
+        if (partnerRequest || session) {
+            // Use explicit check-in and check-out times for ordering
+            const checkInTimeStr = `${dateStr} ${checkInTime}:00`
+            const checkOutTimeStr = `${dateStr} ${checkOutTime}:00`
 
-        // Normalize timestamp format: convert ISO format (T) to space-separated format
-        const normalizeTimestamp = (ts: string) => ts.replace('T', ' ').substring(0, 19)
+            const checkInDateTime = new Date(checkInTimeStr)
+            const checkOutDateTime = new Date(checkOutTimeStr)
 
-        const allEvents = [
-            ...existingEvents.map(e => ({
-                type: e.event_type,
-                time: normalizeTimestamp(e.event_timestamp),
-                source: 'approved' as const
-            })),
-            ...otherPendingRequests.map(r => ({
-                type: r.entry_type,
-                time: normalizeTimestamp(r.proposed_time),
-                source: 'pending' as const
-            }))
-        ].sort((a, b) => a.time.localeCompare(b.time))
-
-        const eventBefore = allEvents.filter(e => e.time <= proposedTimestamp).pop()
-        const eventAfter = allEvents.find(e => e.time > proposedTimestamp)
-
-        if (request.entry_type === 'CHECK_IN') {
-            if (eventBefore && eventBefore.type === 'CHECK_IN') {
-                const msg = eventBefore.source === 'pending'
-                    ? 'Another pending CHECK_IN exists before this time. Wait for it to be processed first.'
-                    : 'A CHECK_IN already exists before this time without a CHECK_OUT.'
-                setFieldErrors(prev => ({ ...prev, time: msg }))
-                return msg
+            if (checkOutDateTime <= checkInDateTime) {
+                setFieldErrors(prev => ({ ...prev, time: 'Check-out must be after check-in' }))
+                return 'Check-out must be after check-in'
             }
-            if (eventAfter && eventAfter.type === 'CHECK_IN') {
-                const msg = eventAfter.source === 'pending'
-                    ? 'Another pending CHECK_IN exists after this time. This would create duplicate check-ins.'
-                    : 'A CHECK_IN already exists after this time. This would create duplicate check-ins.'
-                setFieldErrors(prev => ({ ...prev, time: msg }))
-                return msg
+
+            // Build combined events (including our proposed session) to validate overlaps
+            const normalizeTimestamp = (ts: string) => ts.replace('T', ' ').substring(0, 19)
+            const allEvents = [
+                ...existingEvents.map(e => ({ type: e.event_type, time: normalizeTimestamp(e.event_timestamp), source: 'approved' as const })),
+                ...otherPendingRequests.map(r => ({ type: r.entry_type, time: normalizeTimestamp(r.proposed_time), source: 'pending' as const }))
+            ].sort((a, b) => a.time.localeCompare(b.time))
+
+            // Proposed session
+            const proposedStart = checkInTimeStr
+            const proposedEnd = checkOutTimeStr
+
+            // Overlap detection with existing complete sessions
+            for (let i = 0; i < allEvents.length; i++) {
+                if (allEvents[i].type === 'CHECK_IN') {
+                    const start = allEvents[i].time
+                    const endEvent = allEvents.slice(i+1).find(ev => ev.type === 'CHECK_OUT')
+                    if (!endEvent) continue
+                    const end = endEvent.time
+
+                    const overlap = proposedStart < end && proposedEnd > start
+                    // If overlap and it's not the same pair (we excluded current request earlier), it's invalid
+                    if (overlap) {
+                        const overlapStart = format(new Date(start.replace(' ', 'T')), 'h:mm a')
+                        const overlapEnd = format(new Date(end.replace(' ', 'T')), 'h:mm a')
+                        const msg = `Your session overlaps with existing session from ${overlapStart} to ${overlapEnd}. Choose different times.`
+                        setFieldErrors(prev => ({ ...prev, time: msg }))
+                        return msg
+                    }
+                }
             }
+
         } else {
-            if (!eventBefore) {
-                const msg = 'No CHECK_IN found before this time. A CHECK_IN must be approved first.'
-                setFieldErrors(prev => ({ ...prev, time: msg }))
-                return msg
-            }
-            if (eventBefore.type === 'CHECK_OUT') {
-                const msg = 'The event before this time is already a CHECK_OUT. A CHECK_IN is needed first.'
-                setFieldErrors(prev => ({ ...prev, time: msg }))
-                return msg
-            }
-            if (eventAfter && eventAfter.type === 'CHECK_OUT') {
-                const msg = eventAfter.source === 'pending'
-                    ? 'Another pending CHECK_OUT exists after this time. This would create duplicate check-outs.'
-                    : 'A CHECK_OUT already exists after this time. This would create duplicate check-outs.'
-                setFieldErrors(prev => ({ ...prev, time: msg }))
-                return msg
+            // Single entry edit: keep existing single-entry validation (checkout must be after previous check-in etc.)
+            const dateStr = format(date, 'yyyy-MM-dd')
+            const proposedTimestamp = request.entry_type === 'CHECK_IN' ? `${dateStr} ${checkInTime}:00` : `${dateStr} ${checkOutTime}:00`
+            const normalizeTimestamp = (ts: string) => ts.replace('T', ' ').substring(0, 19)
+
+            const allEvents = [
+                ...existingEvents.map(e => ({ type: e.event_type, time: normalizeTimestamp(e.event_timestamp), source: 'approved' as const })),
+                ...otherPendingRequests.map(r => ({ type: r.entry_type, time: normalizeTimestamp(r.proposed_time), source: 'pending' as const }))
+            ].sort((a, b) => a.time.localeCompare(b.time))
+
+            const eventBefore = allEvents.filter(e => e.time <= proposedTimestamp).pop()
+            const eventAfter = allEvents.find(e => e.time > proposedTimestamp)
+
+            if (request.entry_type === 'CHECK_IN') {
+                if (eventBefore && eventBefore.type === 'CHECK_IN') {
+                    const msg = eventBefore.source === 'pending'
+                        ? 'Another pending CHECK_IN exists before this time. Wait for it to be processed first.'
+                        : 'A CHECK_IN already exists before this time without a CHECK_OUT.'
+                    setFieldErrors(prev => ({ ...prev, time: msg }))
+                    return msg
+                }
+                if (eventAfter && eventAfter.type === 'CHECK_IN') {
+                    const msg = eventAfter.source === 'pending'
+                        ? 'Another pending CHECK_IN exists after this time. This would create duplicate check-ins.'
+                        : 'A CHECK_IN already exists after this time. This would create duplicate check-ins.'
+                    setFieldErrors(prev => ({ ...prev, time: msg }))
+                    return msg
+                }
+            } else {
+                if (!eventBefore) {
+                    const msg = 'No CHECK_IN found before this time. A CHECK_IN must be approved first.'
+                    setFieldErrors(prev => ({ ...prev, time: msg }))
+                    return msg
+                }
+                if (eventBefore.type === 'CHECK_OUT') {
+                    const msg = 'The event before this time is already a CHECK_OUT. A CHECK_IN is needed first.'
+                    setFieldErrors(prev => ({ ...prev, time: msg }))
+                    return msg
+                }
+                if (eventAfter && eventAfter.type === 'CHECK_OUT') {
+                    const msg = eventAfter.source === 'pending'
+                        ? 'Another pending CHECK_OUT exists after this time. This would create duplicate check-outs.'
+                        : 'A CHECK_OUT already exists after this time. This would create duplicate check-outs.'
+                    setFieldErrors(prev => ({ ...prev, time: msg }))
+                    return msg
+                }
             }
         }
 
@@ -247,11 +354,135 @@ export function EditMissingEntryModal({ request, open, onOpenChange }: EditMissi
             return
         }
 
-        if (!request || !date || !time || !reason) return
+        if (!request || !date || !reason) return
+
+        // Ensure the relevant times are present before submitting
+        if (session) {
+            if (!checkInTime || !checkOutTime) return
+        } else {
+            if (request.entry_type === 'CHECK_IN' && !checkInTime) return
+            if (request.entry_type === 'CHECK_OUT' && !checkOutTime) return
+        }
 
         const dateStr = format(date, 'yyyy-MM-dd')
-        const proposedTime = `${dateStr} ${time}:00`
+        const proposedTime = request.entry_type === 'CHECK_IN' ? `${dateStr} ${checkInTime}:00` : `${dateStr} ${checkOutTime}:00`
 
+            // If editing a session (passed via `session`), ensure it's still pending and update all pending requests in that session
+        if (session) {
+            const sessionStatus = (session.checkIn && session.checkIn.status === 'REJECTED') || (session.checkOut && session.checkOut.status === 'REJECTED')
+                ? 'REJECTED'
+                : ((session.checkIn && session.checkIn.status === 'PENDING') || (session.checkOut && session.checkOut.status === 'PENDING'))
+                    ? 'PENDING' : 'APPROVED'
+
+            if (sessionStatus !== 'PENDING') {
+                const msg = 'This session cannot be edited because it is not pending.'
+                setFormError(msg)
+                toast.error(msg)
+                return
+            }
+
+            // Use explicit check-in and check-out times from the form
+            const checkInTimeStr = `${dateStr} ${checkInTime}:00`
+            const checkOutTimeStr = `${dateStr} ${checkOutTime}:00`
+
+            const updates: Array<any> = []
+            if (session.checkIn && session.checkIn.status === 'PENDING') {
+                updates.push({
+                    request_id: session.checkIn.request_id,
+                    date_of_entry: dateStr,
+                    entry_type: 'CHECK_IN',
+                    proposed_time: checkInTimeStr,
+                    reason,
+                })
+            }
+            if (session.checkOut && session.checkOut.status === 'PENDING') {
+                updates.push({
+                    request_id: session.checkOut.request_id,
+                    date_of_entry: dateStr,
+                    entry_type: 'CHECK_OUT',
+                    proposed_time: checkOutTimeStr,
+                    reason,
+                })
+            }
+
+            if (updates.length === 0) {
+                const msg = 'No pending requests in this session to update'
+                setFormError(msg)
+                toast.error(msg)
+                return
+            }
+
+            const applyUpdates = async () => {
+                for (const u of updates) {
+                    await new Promise<void>((resolve, reject) => {
+                        updateRequest(u, {
+                            onSuccess: () => resolve(),
+                            onError: (err: any) => reject(err)
+                        })
+                    })
+                }
+            }
+
+            applyUpdates()
+                .then(() => {
+                    toast.success('Session requests updated')
+                    onOpenChange(false)
+                })
+                .catch((err: any) => {
+                    const msg = err?.message || 'Failed to update session requests'
+                    setFormError(msg)
+                    toast.error(msg)
+                })
+            return
+        }
+
+        // If partner exists, update both requests in sequence
+        if (partnerRequest) {
+            const partnerProposedTime = `${dateStr} ${partnerTime}:00`
+            // Update current request
+            updateRequest(
+                {
+                    request_id: request.request_id,
+                    date_of_entry: dateStr,
+                    entry_type: request.entry_type,
+                    proposed_time: proposedTime,
+                    reason,
+                },
+                {
+                    onSuccess: () => {
+                        // Update partner request next
+                        updateRequest(
+                            {
+                                request_id: partnerRequest.request_id,
+                                date_of_entry: dateStr,
+                                entry_type: partnerRequest.entry_type,
+                                proposed_time: partnerProposedTime,
+                                reason,
+                            },
+                            {
+                                onSuccess: () => {
+                                    toast.success('Session requests updated')
+                                    onOpenChange(false)
+                                },
+                                onError: (err: any) => {
+                                    const msg = err?.message || 'Failed to update paired request'
+                                    setFormError(msg)
+                                    toast.error(msg)
+                                }
+                            }
+                        )
+                    },
+                    onError: (err: any) => {
+                        const msg = err?.message || 'Failed to update request'
+                        setFormError(msg)
+                        toast.error(msg)
+                    }
+                }
+            )
+            return
+        }
+
+        // Fallback single request update
         updateRequest(
             {
                 request_id: request.request_id,
@@ -275,56 +506,36 @@ export function EditMissingEntryModal({ request, open, onOpenChange }: EditMissi
     }
 
     return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-[500px]">
+        <Dialog open={open} onOpenChange={(isOpen) => onOpenChange(isOpen)}>
+            <DialogContent className="sm:max-w-5xl max-h-[90vh] flex flex-col">
                 <DialogHeader>
-                    <DialogTitle>Edit Missing Entry Request</DialogTitle>
+                    <DialogTitle className="flex items-center gap-2">
+                        <Clock3 className="h-5 w-5 text-blue-600" />
+                        Edit Missing Entry Request
+                    </DialogTitle>
                     <DialogDescription>
                         Update your missing entry request. You can only edit requests that are still pending.
                     </DialogDescription>
                 </DialogHeader>
 
-                {/* Form Error */}
-                {formError && (
-                    <Card className="p-3 bg-red-50 border-red-200">
-                        <div className="flex items-center gap-2 text-red-800">
-                            <AlertCircle className="h-4 w-4" />
-                            <span className="text-sm font-medium">{formError}</span>
-                        </div>
-                    </Card>
-                )}
-
-                {/* Conflict Warnings */}
-                {conflictWarnings.length > 0 && (
-                    <Card className="p-3 bg-amber-50 border-amber-200">
-                        <div className="flex items-start gap-2">
-                            <ShieldAlert className="h-4 w-4 text-amber-600 mt-0.5 shrink-0" />
-                            <div className="space-y-1">
-                                <div className="text-sm font-medium text-amber-800">Other Pending Requests</div>
-                                {conflictWarnings.map((warning, idx) => (
-                                    <div key={idx} className="text-xs text-amber-700">{warning}</div>
-                                ))}
+                <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-8 py-4 overflow-y-auto flex-1">
+                    {/* LEFT COLUMN: Date & Review */}
+                    <div className="space-y-6 border-r border-slate-200 pr-8">
+                        {/* Form error card */}
+                        {formError && (
+                            <div className="mb-4">
+                                <div className="rounded-md bg-red-50 border border-red-100 p-4">
+                                    <p className="font-medium text-red-800">{formError}</p>
+                                </div>
                             </div>
-                        </div>
-                    </Card>
-                )}
+                        )}
 
-                <form onSubmit={handleSubmit} className="space-y-4 py-4">
-                    {/* Entry Type (Read-only - part of session) */}
-                    <div className="space-y-2">
-                        <Label>Entry Type</Label>
-                        <div className="flex items-center gap-2 p-3 bg-slate-100 rounded-md border">
-                            <span className={`h-2 w-2 rounded-full ${request?.entry_type === 'CHECK_IN' ? 'bg-green-500' : 'bg-red-500'}`} />
-                            <span className="font-medium">
-                                {request?.entry_type === 'CHECK_IN' ? 'Check In' : 'Check Out'}
-                            </span>
-                            <span className="text-xs text-slate-500 ml-auto">(Cannot be changed)</span>
-                        </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                            <Label>Date</Label>
+                        {/* Date Selection */}
+                        <div className="space-y-3">
+                            <div className="flex items-center gap-2 pb-2 border-b">
+                                <Calendar className="h-4 w-4 text-blue-600" />
+                                <h3 className="font-semibold text-slate-900">Select Date</h3>
+                            </div>
                             <DatePicker
                                 value={date}
                                 onChange={(d) => { setDate(d); setFieldErrors(prev => ({ ...prev, date: '' })); setFormError(null); }}
@@ -332,45 +543,222 @@ export function EditMissingEntryModal({ request, open, onOpenChange }: EditMissi
                                 minDate={sevenDaysAgo}
                                 maxDate={today}
                             />
-                            {fieldErrors.date && <p className="text-xs text-red-600">{fieldErrors.date}</p>}
+                            {fieldErrors.date && <p className="text-sm text-red-600 mt-1">{fieldErrors.date}</p>}
+                            <p className="text-xs text-slate-500">Last 7 days only</p>
                         </div>
-                        <div className="space-y-2">
-                            <Label>Time</Label>
-                            <TimePicker
-                                value={time}
-                                onChange={(t) => { setTime(t); setFieldErrors(prev => ({ ...prev, time: '' })); setFormError(null); }}
-                                placeholder="Select time"
-                            />
-                            {fieldErrors.time && <p className="text-xs text-red-600">{fieldErrors.time}</p>}
-                        </div>
+
+                        {/* Step 2: View Existing Entries */}
+                        {date && !isLoadingEvents && (
+                            <div className="space-y-3">
+                                <div className="flex items-center gap-2 pb-2 border-b">
+                                    <Clock className="h-4 w-4 text-blue-600" />
+                                    <h3 className="font-semibold text-slate-900">Current Entries</h3>
+                                </div>
+
+
+
+                                <Card className="p-4 bg-gradient-to-br from-blue-50 to-slate-50 border-slate-200">
+                                    <div className="text-xs font-medium text-slate-600 mb-3 uppercase tracking-wide">
+                                        {date ? format(date, 'EEE, MMM d') : ''}
+                                    </div>
+
+                                    <div className="space-y-2">
+                                        {existingEvents.length === 0 ? (
+                                            <div className="rounded-lg p-4 bg-slate-50 border-2 border-dashed border-slate-300 text-center">
+                                                <div className="text-sm text-slate-500 italic">No attendance records for this date</div>
+                                            </div>
+                                        ) : (
+                                            <>
+                                                {(() => {
+                                                    const sessions: Array<{ checkIn?: AttendanceEvent, checkOut?: AttendanceEvent }> = []
+                                                    for (let i = 0; i < existingEvents.length; i++) {
+                                                        const event = existingEvents[i]
+                                                        if (event.event_type === 'CHECK_IN') {
+                                                            const nextEvent = existingEvents[i + 1]
+                                                            if (nextEvent?.event_type === 'CHECK_OUT') {
+                                                                sessions.push({ checkIn: event, checkOut: nextEvent })
+                                                                i++
+                                                            } else {
+                                                                sessions.push({ checkIn: event })
+                                                            }
+                                                        }
+                                                    }
+
+                                                    sessions.reverse()
+
+                                                    return sessions.map((session, idx) => (
+                                                        <div key={idx} className="rounded-lg p-2 bg-white border border-slate-200">
+                                                            <div className="text-[10px] font-bold text-slate-400 uppercase mb-1">Session {sessions.length - idx}</div>
+                                                            <div className="flex items-center justify-between text-xs">
+                                                                <div className="flex items-center gap-1.5">
+                                                                    <LogIn className="h-3 w-3 text-green-600" />
+                                                                    <span className="font-semibold text-green-700">
+                                                                        {session.checkIn && format(new Date(session.checkIn.event_timestamp), 'h:mm a')}
+                                                                    </span>
+                                                                </div>
+                                                                <span className="text-slate-400">→</span>
+                                                                <div className="flex items-center gap-1.5">
+                                                                    <LogOut className="h-3 w-3 text-red-600" />
+                                                                    <span className="font-semibold text-red-700">
+                                                                        {session.checkOut
+                                                                            ? format(new Date(session.checkOut.event_timestamp), 'h:mm a')
+                                                                            : <span className="italic text-slate-400">Pending</span>
+                                                                        }
+                                                                    </span>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    ))
+                                                })()}
+                                            </>
+                                        )}
+                                    </div>
+                                </Card>
+
+                                <div className={cn(
+                                    "rounded-lg p-3 border-l-4 text-sm transition-all",
+                                    (partnerRequest || session) ? "bg-blue-50 border-l-blue-500 text-blue-700" : "bg-amber-50 border-l-amber-500 text-amber-700"
+                                )}>
+                                    <div className="font-semibold mb-1">
+                                        {(partnerRequest || session) ? "Paired Session Edit" : "Single Entry Edit"}
+                                    </div>
+                                    <div className="text-xs">
+                                        {(partnerRequest || session) ? "Editing this session will also update the paired request(s)." : "Edit this single missing entry."}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {isLoadingEvents && date && (
+                            <div className="flex items-center justify-center py-8 text-blue-600">
+                                <Clock className="h-5 w-5 animate-spin mr-2" />
+                                <span className="text-sm">Loading...</span>
+                            </div>
+                        )}
                     </div>
 
-                    <div className="space-y-2">
-                        <Label>Reason</Label>
-                        <Textarea
-                            value={reason}
-                            onChange={(e) => { setReason(e.target.value); setFieldErrors(prev => ({ ...prev, reason: '' })); setFormError(null); }}
-                            placeholder="Why was this entry missed?"
-                            className="min-h-[80px]"
-                            required
-                        />
-                        {fieldErrors.reason && <p className="text-xs text-red-600">{fieldErrors.reason}</p>}
-                    </div>
+                    {/* RIGHT COLUMN: Times & Reason */}
+                    <div className="space-y-6 pl-8">
+                        {date && !isLoadingEvents && (
+                            <>
+                                <div className="space-y-3">
+                                    <div className="flex items-center gap-2 pb-2 border-b">
+                                        <Clock3 className="h-4 w-4 text-blue-600" />
+                                        <h3 className="font-semibold text-slate-900">Proposed Times</h3>
+                                    </div>
 
-                    <DialogFooter className="pt-4">
-                        <Button 
-                            type="button" 
-                            variant="outline" 
-                            onClick={() => onOpenChange(false)}
-                            disabled={isUpdating}
-                        >
-                            Cancel
-                        </Button>
-                        <Button type="submit" disabled={isUpdating || isLoadingEvents || !date || !time || !reason}>
-                            {isUpdating ? 'Saving...' : 'Save Changes'}
-                        </Button>
-                    </DialogFooter>
+                                    <div className="space-y-4">
+                                        {(partnerRequest || session) ? (
+                                            // Show both times for session edit (editable only if that side is pending)
+                                            <div className="grid grid-cols-2 gap-4">
+                                                <div className="space-y-2">
+                                                    <Label className="flex items-center gap-2 font-medium text-slate-900">
+                                                        <LogIn className="h-4 w-4 text-green-600" />
+                                                        Check In Time
+                                                        {session && session.checkIn && session.checkIn.status !== 'PENDING' && (
+                                                            <span className="text-xs text-slate-400 ml-2">(Read-only)</span>
+                                                        )}
+                                                    </Label>
+                                                    <TimePicker
+                                                        value={checkInTime}
+                                                        onChange={(v) => { setCheckInTime(v); setFieldErrors(prev => ({ ...prev, time: '' })); setFormError(null); }}
+                                                        placeholder="HH:MM"
+                                                        disabled={session ? !!(session.checkIn && session.checkIn.status !== 'PENDING') : (partnerRequest ? request?.entry_type !== 'CHECK_IN' : false)}
+                                                    />
+                                                    {fieldErrors.time && <p className="text-sm text-red-600 mt-1">{fieldErrors.time}</p>}
+                                                </div>
+                                                <div className="space-y-2">
+                                                    <Label className="flex items-center gap-2 font-medium text-slate-900">
+                                                        <LogOut className="h-4 w-4 text-red-600" />
+                                                        Check Out Time
+                                                        {session && session.checkOut && session.checkOut.status !== 'PENDING' && (
+                                                            <span className="text-xs text-slate-400 ml-2">(Read-only)</span>
+                                                        )}
+                                                    </Label>
+                                                    <TimePicker
+                                                        value={checkOutTime}
+                                                        onChange={(v) => { setCheckOutTime(v); setFieldErrors(prev => ({ ...prev, time: '' })); setFormError(null); }}
+                                                        placeholder="HH:MM"
+                                                        disabled={session ? !!(session.checkOut && session.checkOut.status !== 'PENDING') : (partnerRequest ? request?.entry_type !== 'CHECK_OUT' : false)}
+                                                    />
+                                                    {fieldErrors.time && <p className="text-sm text-red-600 mt-1">{fieldErrors.time}</p>}
+                                                </div>
+                                            </div>
+                                        ) : (
+                                            <div className="space-y-2">
+                                                <Label className="flex items-center gap-2 font-medium text-slate-900">
+                                                    {request?.entry_type === 'CHECK_IN' ? (
+                                                        <>
+                                                            <LogIn className="h-4 w-4 text-green-600" />
+                                                            Check In Time
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <LogOut className="h-4 w-4 text-red-600" />
+                                                            Check Out Time
+                                                        </>
+                                                    )}
+                                                </Label>
+                                                <TimePicker
+                                                    value={request?.entry_type === 'CHECK_IN' ? checkInTime : checkOutTime}
+                                                    onChange={(v) => {
+                                                        if (request?.entry_type === 'CHECK_IN') setCheckInTime(v)
+                                                        else setCheckOutTime(v)
+                                                        setFieldErrors(prev => ({ ...prev, time: '' })); setFormError(null);
+                                                    }}
+                                                    placeholder="HH:MM"
+                                                />
+                                                {fieldErrors.time && <p className="text-sm text-red-600 mt-1">{fieldErrors.time}</p>}
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+
+                                {/* Step 4: Reason */}
+                                <div className="space-y-3">
+                                    <div className="flex items-center gap-2 pb-2 border-b">
+                                        <AlertCircle className="h-4 w-4 text-blue-600" />
+                                        <h3 className="font-semibold text-slate-900">Reason</h3>
+                                    </div>
+                                    <Textarea
+                                        value={reason}
+                                        onChange={(e) => { setReason(e.target.value); setFieldErrors(prev => ({ ...prev, reason: '' })); setFormError(null); }}
+                                        placeholder="Why was this entry missed? (e.g., forgot to clock in/out, system issue, network problem, etc.)"
+                                        className="min-h-[100px] resize-none"
+                                        required
+                                    />
+                                    {fieldErrors.reason && <p className="text-sm text-red-600 mt-1">{fieldErrors.reason}</p>}
+                                </div>
+                            </>
+                        )}
+                    </div>
                 </form>
+
+                <DialogFooter className="border-t pt-4 mt-6 flex justify-end gap-3">
+                    <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isUpdating}>
+                        Cancel
+                    </Button>
+                    {date && !isLoadingEvents && (
+                        <Button
+                            type="submit"
+                            disabled={isUpdating || !date || !reason || (session ? (!checkInTime || !checkOutTime) : (request?.entry_type === 'CHECK_IN' ? !checkInTime : !checkOutTime))}
+                            className="min-w-[140px] bg-blue-600 hover:bg-blue-700"
+                            onClick={handleSubmit}
+                        >
+                            {isUpdating ? (
+                                <span className="flex items-center gap-2">
+                                    <Clock className="h-4 w-4 animate-spin" />
+                                    Saving...
+                                </span>
+                            ) : (
+                                <span className="flex items-center gap-2">
+                                    <CheckCircle2 className="h-4 w-4" />
+                                    Save Changes
+                                </span>
+                            )}
+                        </Button>
+                    )}
+                </DialogFooter>
             </DialogContent>
         </Dialog>
     )

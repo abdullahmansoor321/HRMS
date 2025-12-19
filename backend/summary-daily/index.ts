@@ -29,7 +29,7 @@ function roundTo(num: number, decimals: number) {
   return parseFloat(num.toFixed(decimals));
 }
 
-function calculateWorkedTime(events: any[]) {
+function calculateWorkedTime(events: any[], nowPKT: Date) {
   let totalMs = 0;
   let lastCheckIn: Date | null = null;
   for (const event of events) {
@@ -41,6 +41,10 @@ function calculateWorkedTime(events: any[]) {
       lastCheckIn = null;
     }
   }
+  // Include ongoing session: if still checked in, count time from lastCheckIn until now
+  if (lastCheckIn) {
+    totalMs += nowPKT.getTime() - lastCheckIn.getTime();
+  }
   return totalMs;
 }
 
@@ -48,10 +52,10 @@ function calculateWorkedTime(events: any[]) {
 function calculatePresenceInWindow(events: any[], windowStart: Date, windowEnd: Date, nowPKT: Date) {
   let totalMs = 0;
   let lastCheckIn: Date | null = null;
-  
+
   // Use the earlier of windowEnd or current time as the effective end
   const effectiveEnd = new Date(Math.min(windowEnd.getTime(), nowPKT.getTime()));
-  
+
   for (const event of events) {
     const eventTime = new Date(event.event_timestamp);
     if (event.event_type === 'CHECK_IN') {
@@ -65,7 +69,7 @@ function calculatePresenceInWindow(events: any[], windowStart: Date, windowEnd: 
       lastCheckIn = null;
     }
   }
-  
+
   // If still checked in, count time up to effectiveEnd
   if (lastCheckIn) {
     const presenceStart = new Date(Math.max(lastCheckIn.getTime(), windowStart.getTime()));
@@ -74,19 +78,19 @@ function calculatePresenceInWindow(events: any[], windowStart: Date, windowEnd: 
       totalMs += presenceEnd.getTime() - presenceStart.getTime();
     }
   }
-  
+
   return totalMs;
 }
 
-function buildSessions(events: any[]) {
+function buildSessions(events: any[], nowPKT: Date) {
   const sessions: any[] = [];
   let lastCheckIn: any = null;
   for (const event of events) {
     if (event.event_type === 'CHECK_IN') {
       if (lastCheckIn) {
-        sessions.push({ 
-          check_in: lastCheckIn.event_timestamp, 
-          check_out: null, 
+        sessions.push({
+          check_in: lastCheckIn.event_timestamp,
+          check_out: null,
           hours: null,
           is_orphan: true
         });
@@ -101,11 +105,15 @@ function buildSessions(events: any[]) {
     }
   }
   if (lastCheckIn) {
-    sessions.push({ 
-      check_in: lastCheckIn.event_timestamp, 
-      check_out: null, 
-      hours: null,
-      is_orphan: true
+    // Ongoing session: calculate hours from check-in until now
+    const inTs = lastCheckIn.event_timestamp;
+    const hours = (nowPKT.getTime() - new Date(inTs).getTime()) / (1000 * 60 * 60);
+    sessions.push({
+      check_in: inTs,
+      check_out: null,
+      hours: roundTo(hours, 2),
+      is_orphan: false,
+      is_ongoing: true
     });
   }
   return sessions;
@@ -125,23 +133,24 @@ function getNowPKT(): Date {
 }
 
 function calculateDailySummary(
-  events: any[], 
-  policy: any, 
-  date: string, 
+  events: any[],
+  policy: any,
+  date: string,
   exceptionType: string | null
 ) {
   const hasCoreHours = policy.core_hours_start && policy.core_hours_end;
   const isWeekendDay = isWeekend(date);
   const nowPKT = getNowPKT();
 
-  const sessions = buildSessions(events);
-  const worked_ms = calculateWorkedTime(events);
+  const sessions = buildSessions(events, nowPKT);
+  const worked_ms = calculateWorkedTime(events, nowPKT);
   const worked_hours = roundTo(worked_ms / (1000 * 60 * 60), 2);
-  
+
   const first_check_in = events.find((e: any) => e.event_type === 'CHECK_IN')?.event_timestamp || null;
   const last_check_out = events.filter((e: any) => e.event_type === 'CHECK_OUT').pop()?.event_timestamp || null;
-  
+
   const hasOrphanCheckIn = sessions.some((s: any) => s.is_orphan);
+  const hasOngoingSession = sessions.some((s: any) => s.is_ongoing);
 
   // Core hours calculation with progressive real-time awareness
   let coreWindowMs = 0;
@@ -149,7 +158,7 @@ function calculateDailySummary(
   let corePresenceMs = 0;
   let coreHoursStatus: 'not_started' | 'in_progress' | 'completed' | 'not_applicable' = 'not_applicable';
   let coreHoursInfo: { start: string; end: string } | null = null;
-  
+
   if (hasCoreHours) {
     const coreHours = getCoreHours(date, policy.core_hours_start, policy.core_hours_end);
     if (coreHours) {
@@ -158,7 +167,7 @@ function calculateDailySummary(
         start: policy.core_hours_start,
         end: policy.core_hours_end
       };
-      
+
       // Determine core hours status and elapsed time based on current time
       if (nowPKT < coreHours.start) {
         coreHoursStatus = 'not_started';
@@ -178,7 +187,7 @@ function calculateDailySummary(
       }
     }
   }
-  
+
   let status = 'OK';
   let baseRequired = 0;
   let effectiveRequired = 0;
@@ -207,7 +216,7 @@ function calculateDailySummary(
     penaltyHours = 0;
     violationHours = 0;
     notes = exceptionType;
-  } 
+  }
   else if (isWeekendDay) {
     status = 'WEEKEND';
     effectiveExceptionType = 'WEEKEND';
@@ -217,10 +226,10 @@ function calculateDailySummary(
     penaltyHours = 0;
     violationHours = 0;
     notes = 'Weekend';
-  } 
+  }
   else if (exceptionType === 'HALF_DAY') {
     effectiveExceptionType = 'HALF_DAY';
-    
+
     if (events.length === 0) {
       status = 'NO_ATTENDANCE';
       baseRequired = roundTo(parseFloat(policy.base_required_hours) / 2, 2);
@@ -236,12 +245,12 @@ function calculateDailySummary(
       effectiveRequired = baseRequired;
       violationHours = roundTo(Math.max(0, effectiveRequired - worked_hours), 2);
       notes = 'Half Day';
-      
+
       if (violationHours > 0) {
         status = 'VIOLATION';
       }
     }
-  } 
+  }
   else if (events.length === 0) {
     status = 'NO_ATTENDANCE';
     baseRequired = roundTo(parseFloat(policy.base_required_hours), 2);
@@ -250,11 +259,11 @@ function calculateDailySummary(
     penaltyHours = 0;
     violationHours = 0;
     notes = 'No Attendance';
-  } 
+  }
   else {
     // Regular working day with attendance - progressive penalty calculation
     baseRequired = roundTo(parseFloat(policy.base_required_hours), 2);
-    
+
     if (hasCoreHours && coreElapsedMs > 0) {
       // Calculate absence based on elapsed core time (progressive during in_progress, full after completed)
       coreAbsenceHours = roundTo(Math.max(0, (coreElapsedMs - corePresenceMs) / (1000 * 60 * 60)), 2);
@@ -264,10 +273,10 @@ function calculateDailySummary(
       coreAbsenceHours = 0;
       penaltyHours = 0;
     }
-    
+
     effectiveRequired = roundTo(baseRequired + penaltyHours, 2);
     violationHours = roundTo(Math.max(0, effectiveRequired - worked_hours), 2);
-    
+
     if (violationHours > 0) {
       status = 'VIOLATION';
     }
@@ -293,6 +302,8 @@ function calculateDailySummary(
     exception_type: effectiveExceptionType,
     notes,
     has_orphan_checkin: hasOrphanCheckIn,
+    is_ongoing_session: hasOngoingSession,
+    server_timestamp: nowPKT.toISOString(),
     // Core hours context for frontend
     core_hours_status: coreHoursStatus,
     core_hours_info: coreHoursInfo,
@@ -343,7 +354,7 @@ serve(async (req) => {
       .select('employee_id')
       .eq('email', user.email)
       .single();
-    
+
     const requesterId = requester?.employee_id;
     const isSelf = requesterId === targetEmployeeId;
 
@@ -351,7 +362,7 @@ serve(async (req) => {
       .from('EmployeeRoles')
       .select('role_id, Roles!inner(role_name)')
       .eq('employee_id', requesterId);
-    
+
     const isAdmin = allRoles?.some((r: any) => r.Roles?.role_name === 'Admin') || false;
 
     const { data: reportingRelation } = await adminClient
@@ -359,7 +370,7 @@ serve(async (req) => {
       .select('structure_id, ReportingRelationshipTypes!inner(used_for_attendance)')
       .eq('employee_id', targetEmployeeId)
       .eq('reports_to_employee_id', requesterId);
-    
+
     const canApprove = reportingRelation?.some((r: any) => r.ReportingRelationshipTypes?.used_for_attendance === true) || false;
 
     if (!isSelf && !isAdmin && !canApprove) {
@@ -374,9 +385,9 @@ serve(async (req) => {
         p_employee_id: targetEmployeeId,
         p_date: date
       });
-    
+
     const policy = policyData?.[0];
-    
+
     if (!policy) {
       return new Response(
         JSON.stringify({ error: 'No policy found for employee on this date' }),
@@ -400,9 +411,9 @@ serve(async (req) => {
       .maybeSingle();
 
     const summary = calculateDailySummary(
-      events || [], 
-      policy, 
-      date, 
+      events || [],
+      policy,
+      date,
       exceptionDay?.day_type || null
     );
 

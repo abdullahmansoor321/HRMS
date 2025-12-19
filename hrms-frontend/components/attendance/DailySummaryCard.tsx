@@ -6,7 +6,7 @@ import { useServerTime, formatTimestamp } from '@/hooks/useServerTime'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/badge'
-import { Clock, LogIn, LogOut, AlertTriangle, CheckCircle2, Timer, Target, AlertCircle } from 'lucide-react'
+import { Clock, LogIn, LogOut, AlertTriangle, CheckCircle2, Timer, Target, AlertCircle, Zap } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 interface DailySummaryCardProps {
@@ -20,10 +20,10 @@ export function DailySummaryCard({ summary: propSummary, isLoading: propIsLoadin
     const hookData = useDailySummary(undefined, employeeId)
     const summary = propSummary !== undefined ? propSummary : hookData.summary
     const isLoading = propIsLoading !== undefined ? propIsLoading : hookData.isLoading
-    
+
     // Get the active check-in status from useAttendance
     const { isCheckedIn } = useAttendance()
-    
+
     // Use server time for live clock
     const { serverDate } = useServerTime()
 
@@ -33,19 +33,26 @@ export function DailySummaryCard({ summary: propSummary, isLoading: propIsLoadin
         return `${h}h ${m}m`
     }
 
+    const formatHoursShort = (hours: number) => {
+        if (hours === 0) return '0:00'
+        const h = Math.floor(hours)
+        const m = Math.round((hours - h) * 60)
+        return `${h}:${m.toString().padStart(2, '0')}`
+    }
+
     const formatDuration = (hours: number) => {
         // Ensure non-negative duration
         const safeHours = Math.max(0, hours)
-        
+
         const totalSeconds = Math.round(safeHours * 3600)
         const mins = Math.floor(totalSeconds / 60)
         const secs = totalSeconds % 60
-        
+
         // Always show MM:SS for durations under 1 hour for consistency
         if (safeHours < 1) {
             return `${mins}:${secs.toString().padStart(2, '0')}`
         }
-        
+
         const h = Math.floor(safeHours)
         const m = Math.round((safeHours - h) * 60)
         if (h === 0) return `${m}m`
@@ -60,7 +67,12 @@ export function DailySummaryCard({ summary: propSummary, isLoading: propIsLoadin
     const getStatusConfig = () => {
         if (!summary) return { color: 'gray', label: 'Unknown', icon: AlertCircle }
         switch (summary.status) {
-            case 'OK': return { color: 'green', label: 'Present', icon: CheckCircle2 }
+            case 'OK': {
+                const required = summary.effective_required_hours ?? summary.base_required_hours ?? 0
+                const overtime = (summary.worked_hours || 0) - required
+                const label = overtime > 0 ? `Overtime (+${formatHoursShort(Math.max(0, overtime))})` : 'No Violation'
+                return { color: overtime > 0 ? 'purple' : 'green', label, icon: CheckCircle2 }
+            }
             case 'VIOLATION': return { color: 'red', label: 'Violation', icon: AlertTriangle }
             case 'NO_ATTENDANCE': return { color: 'orange', label: 'No Attendance', icon: AlertCircle }
             case 'WEEKEND': return { color: 'blue', label: summary.worked_hours > 0 ? 'Weekend Worked' : 'Weekend', icon: Clock }
@@ -107,7 +119,7 @@ export function DailySummaryCard({ summary: propSummary, isLoading: propIsLoadin
         statusConfig.icon = Clock
     }
 
-    
+
 
     // Use worked hours directly from backend (includes active session calculation on server)
     const liveWorkedHours = () => {
@@ -128,6 +140,15 @@ export function DailySummaryCard({ summary: propSummary, isLoading: propIsLoadin
 
     return (
         <div className="space-y-3">
+            {/* Live Indicator - Only when session is ongoing */}
+            {summary.is_ongoing_session && isToday && (
+                <div className="flex items-center justify-center gap-2 px-4 py-2 bg-gradient-to-r from-red-100 to-orange-100 rounded-lg border border-red-300 animate-pulse">
+                    <div className="w-2 h-2 bg-red-500 rounded-full animate-pulse" />
+                    <span className="text-xs font-bold text-red-700">Live Session • Real-time Tracking</span>
+                    <div className="w-2 h-2 bg-red-500 rounded-full animate-pulse" />
+                </div>
+            )}
+
             {/* Main Metrics - 3 Column Clean */}
             <div className="grid grid-cols-3 gap-2">
                 {/* Worked */}
@@ -144,7 +165,7 @@ export function DailySummaryCard({ summary: propSummary, isLoading: propIsLoadin
                         <p className="text-xs text-gray-500 font-medium">Required Today</p>
                         <p className="text-lg font-bold text-blue-600 mt-1">{formatHours(requiredHours)}</p>
                         <div className="h-1.5 bg-gray-200 rounded-full mt-2 overflow-hidden">
-                            <div 
+                            <div
                                 className={`h-full transition-all ${isOnTrack ? 'bg-green-500' : 'bg-amber-500'}`}
                                 style={{ width: `${requiredHours > 0 ? Math.min((liveWorked / requiredHours) * 100, 100) : 0}%` }}
                             />
@@ -182,13 +203,12 @@ export function DailySummaryCard({ summary: propSummary, isLoading: propIsLoadin
                                 // Use backend-provided duration for all sessions
                                 const sessionDuration = Math.max(0, session.duration_hours || session.hours || 0)
                                 return (
-                                    <div 
-                                        key={idx} 
-                                        className={`flex items-center justify-between p-3 rounded-lg border transition-colors ${
-                                            isActive 
-                                                ? 'bg-blue-50 dark:bg-blue-900 border-blue-200 dark:border-blue-800' 
+                                    <div
+                                        key={idx}
+                                        className={`flex items-center justify-between p-3 rounded-lg border transition-colors ${isActive
+                                                ? 'bg-blue-50 dark:bg-blue-900 border-blue-200 dark:border-blue-800'
                                                 : 'bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700'
-                                        }`}
+                                            }`}
                                     >
                                         <div className="flex items-center gap-3 flex-1 min-w-0">
                                             <div className="text-xs font-semibold text-muted-foreground w-12 flex-shrink-0">S{idx + 1}</div>
@@ -262,7 +282,7 @@ export function DailySummaryCard({ summary: propSummary, isLoading: propIsLoadin
                             <div>
                                 <p className="text-sm font-semibold text-red-800 dark:text-red-200">Violation on This Day</p>
                                 <p className="text-xs text-red-700 dark:text-red-300 mt-1">
-                                    You worked {formatHours(liveWorked)} but {formatHours(requiredHours)} was required. 
+                                    You worked {formatHours(liveWorked)} but {formatHours(requiredHours)} was required.
                                     <span className="block mt-1">Short by {formatHours(Math.abs(difference))}.</span>
                                 </p>
                             </div>
