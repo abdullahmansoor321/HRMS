@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import { ProtectedRoute } from '@/components/ProtectedRoute'
 import { MissingEntryModal } from '@/components/attendance/MissingEntryModal'
-import { SelfDashboard, TabDescriptionBanner, selfDashboardTabDescriptions, adminApproverTabDescriptions, type SelfDashboardTab } from '@/components/dashboard'
+import { SelfDashboard, TabDescriptionBanner, DashboardHeader, selfDashboardTabDescriptions, adminApproverTabDescriptions, type SelfDashboardTab } from '@/components/dashboard'
 import { useMyRequests } from '@/hooks/useMyRequests'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -225,19 +225,7 @@ function EmployeeDashboardContent() {
                         </button>
 
                         {/* Page Title & Date */}
-                        <div className="flex-1 min-w-0">
-                            <h2 className="text-lg font-semibold text-gray-900 truncate">
-                                Good {new Date().getHours() < 12 ? 'Morning' : new Date().getHours() < 17 ? 'Afternoon' : 'Evening'}, {profile?.name?.split(' ')[0]}! 👋
-                            </h2>
-                            <p className="text-sm text-gray-500 hidden sm:block">
-                                {new Date().toLocaleDateString('en-US', {
-                                    weekday: 'long',
-                                    year: 'numeric',
-                                    month: 'long',
-                                    day: 'numeric',
-                                })}
-                            </p>
-                        </div>
+                        <DashboardHeader userName={profile?.name} />
 
                         {/* Actions */}
                         <div className="flex items-center gap-2 sm:gap-3">

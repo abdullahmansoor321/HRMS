@@ -8,7 +8,7 @@ import { useApproverRequests } from '@/hooks/useApproverRequests'
 import { useTeamSummary } from '@/hooks/useTeamSummary'
 import { AttendanceSummaryTable } from '@/components/attendance/AttendanceSummaryTable'
 import { MissingEntryModal } from '@/components/attendance/MissingEntryModal'
-import { SelfDashboard, PendingRequestsSection, TabDescriptionBanner, selfDashboardTabDescriptions, adminApproverTabDescriptions, type SelfDashboardTab } from '@/components/dashboard'
+import { SelfDashboard, PendingRequestsSection, TabDescriptionBanner, DashboardHeader, selfDashboardTabDescriptions, adminApproverTabDescriptions, type SelfDashboardTab } from '@/components/dashboard'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -286,19 +286,7 @@ function ApproverDashboardContent() {
                         </button>
 
                         {/* Welcome Message */}
-                        <div className="flex-1 min-w-0">
-                            <h2 className="text-lg font-semibold text-gray-900 truncate">
-                                Good {new Date().getHours() < 12 ? 'Morning' : new Date().getHours() < 17 ? 'Afternoon' : 'Evening'}, {profile?.name?.split(' ')[0]}! 👋
-                            </h2>
-                            <p className="text-sm text-gray-500 hidden sm:block">
-                                {new Date().toLocaleDateString('en-US', {
-                                    weekday: 'long',
-                                    year: 'numeric',
-                                    month: 'long',
-                                    day: 'numeric',
-                                })}
-                            </p>
-                        </div>
+                        <DashboardHeader userName={profile?.name} />
 
                         {/* Quick Stats Badge */}
                         {pendingRequests.length > 0 && (

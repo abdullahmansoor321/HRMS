@@ -17,7 +17,7 @@ import { RoleManagement } from '@/components/admin/RoleManagement'
 import { RelationshipTypeManagement } from '@/components/admin/RelationshipTypeManagement'
 import { MissingEntryModal } from '@/components/attendance/MissingEntryModal'
 import { ActivityTicker } from '@/components/admin/ActivityTicker'
-import { SelfDashboard, PendingRequestsSection, TabDescriptionBanner, selfDashboardTabDescriptions, adminApproverTabDescriptions, type SelfDashboardTab } from '@/components/dashboard'
+import { SelfDashboard, PendingRequestsSection, TabDescriptionBanner, DashboardHeader, selfDashboardTabDescriptions, adminApproverTabDescriptions, type SelfDashboardTab } from '@/components/dashboard'
 import { cn } from '@/lib/utils'
 import {
     LayoutDashboard,
@@ -329,15 +329,8 @@ function AdminDashboardContent() {
                             <Menu className="h-5 w-5 text-slate-600" />
                         </button>
 
-                        {/* Page Title & Breadcrumb */}
-                        <div className="flex-1 min-w-0">
-                            <h2 className="text-xl font-bold text-slate-900 truncate">
-                                {currentSection?.title || 'Dashboard'}
-                            </h2>
-                            <p className="text-sm text-slate-500 hidden sm:block">
-                                {currentSection?.description || 'Monitor and manage organization metrics'}
-                            </p>
-                        </div>
+                        {/* Page Title & Greeting */}
+                        <DashboardHeader userName={profile?.name} />
 
                         {/* Actions */}
                         <div className="flex items-center gap-2 sm:gap-3">

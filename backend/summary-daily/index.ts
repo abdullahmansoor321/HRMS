@@ -29,9 +29,15 @@ function roundTo(num: number, decimals: number) {
   return parseFloat(num.toFixed(decimals));
 }
 
-function calculateWorkedTime(events: any[], nowPKT: Date) {
+function calculateWorkedTime(events: any[], nowPKT: Date, dateStr: string) {
   let totalMs = 0;
   let lastCheckIn: Date | null = null;
+
+  // Define end of day for the date being calculated (23:59:59.999)
+  const endOfDay = new Date(`${dateStr}T23:59:59.999`);
+  // Use the earlier of current time or end-of-day to cap calculations
+  const effectiveEnd = new Date(Math.min(nowPKT.getTime(), endOfDay.getTime()));
+
   for (const event of events) {
     const eventTime = new Date(event.event_timestamp);
     if (event.event_type === 'CHECK_IN') {
@@ -41,9 +47,9 @@ function calculateWorkedTime(events: any[], nowPKT: Date) {
       lastCheckIn = null;
     }
   }
-  // Include ongoing session: if still checked in, count time from lastCheckIn until now
+  // Include ongoing session: if still checked in, count time from lastCheckIn until effectiveEnd (capped at EOD)
   if (lastCheckIn) {
-    totalMs += nowPKT.getTime() - lastCheckIn.getTime();
+    totalMs += effectiveEnd.getTime() - lastCheckIn.getTime();
   }
   return totalMs;
 }
@@ -82,9 +88,15 @@ function calculatePresenceInWindow(events: any[], windowStart: Date, windowEnd: 
   return totalMs;
 }
 
-function buildSessions(events: any[], nowPKT: Date) {
+function buildSessions(events: any[], nowPKT: Date, dateStr: string) {
   const sessions: any[] = [];
   let lastCheckIn: any = null;
+
+  // Define end of day for the date being calculated (23:59:59.999)
+  const endOfDay = new Date(`${dateStr}T23:59:59.999`);
+  // Use the earlier of current time or end-of-day to cap calculations
+  const effectiveEnd = new Date(Math.min(nowPKT.getTime(), endOfDay.getTime()));
+
   for (const event of events) {
     if (event.event_type === 'CHECK_IN') {
       if (lastCheckIn) {
@@ -105,9 +117,9 @@ function buildSessions(events: any[], nowPKT: Date) {
     }
   }
   if (lastCheckIn) {
-    // Ongoing session: calculate hours from check-in until now
+    // Ongoing session: calculate hours from check-in until effectiveEnd (capped at EOD)
     const inTs = lastCheckIn.event_timestamp;
-    const hours = (nowPKT.getTime() - new Date(inTs).getTime()) / (1000 * 60 * 60);
+    const hours = (effectiveEnd.getTime() - new Date(inTs).getTime()) / (1000 * 60 * 60);
     sessions.push({
       check_in: inTs,
       check_out: null,
@@ -142,8 +154,8 @@ function calculateDailySummary(
   const isWeekendDay = isWeekend(date);
   const nowPKT = getNowPKT();
 
-  const sessions = buildSessions(events, nowPKT);
-  const worked_ms = calculateWorkedTime(events, nowPKT);
+  const sessions = buildSessions(events, nowPKT, date);
+  const worked_ms = calculateWorkedTime(events, nowPKT, date);
   const worked_hours = roundTo(worked_ms / (1000 * 60 * 60), 2);
 
   const first_check_in = events.find((e: any) => e.event_type === 'CHECK_IN')?.event_timestamp || null;

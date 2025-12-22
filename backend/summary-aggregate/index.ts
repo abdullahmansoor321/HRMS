@@ -29,9 +29,15 @@ function roundTo(num: number, decimals: number) {
   return parseFloat(num.toFixed(decimals));
 }
 
-function calculateWorkedTime(events: any[], nowPKT: Date) {
+function calculateWorkedTime(events: any[], nowPKT: Date, dateStr: string) {
   let totalMs = 0;
   let lastCheckIn: Date | null = null;
+
+  // Define end of day for the date being calculated (23:59:59.999)
+  const endOfDay = new Date(`${dateStr}T23:59:59.999`);
+  // Use the earlier of current time or end-of-day to cap calculations
+  const effectiveEnd = new Date(Math.min(nowPKT.getTime(), endOfDay.getTime()));
+
   for (const event of events) {
     const eventTime = new Date(event.event_timestamp);
     if (event.event_type === 'CHECK_IN') {
@@ -41,9 +47,9 @@ function calculateWorkedTime(events: any[], nowPKT: Date) {
       lastCheckIn = null;
     }
   }
-  // Include ongoing session: if still checked in, count time from lastCheckIn until now
+  // Include ongoing session: if still checked in, count time from lastCheckIn until effectiveEnd (capped at EOD)
   if (lastCheckIn) {
-    totalMs += nowPKT.getTime() - lastCheckIn.getTime();
+    totalMs += effectiveEnd.getTime() - lastCheckIn.getTime();
   }
   return totalMs;
 }
@@ -52,9 +58,9 @@ function calculateWorkedTime(events: any[], nowPKT: Date) {
 function calculatePresenceInWindow(events: any[], windowStart: Date, windowEnd: Date, effectiveEnd: Date) {
   let totalMs = 0;
   let lastCheckIn: Date | null = null;
-  
+
   const actualEnd = new Date(Math.min(windowEnd.getTime(), effectiveEnd.getTime()));
-  
+
   for (const event of events) {
     const eventTime = new Date(event.event_timestamp);
     if (event.event_type === 'CHECK_IN') {
@@ -68,7 +74,7 @@ function calculatePresenceInWindow(events: any[], windowStart: Date, windowEnd: 
       lastCheckIn = null;
     }
   }
-  
+
   // If still checked in, count time up to actualEnd
   if (lastCheckIn) {
     const presenceStart = new Date(Math.max(lastCheckIn.getTime(), windowStart.getTime()));
@@ -77,19 +83,25 @@ function calculatePresenceInWindow(events: any[], windowStart: Date, windowEnd: 
       totalMs += presenceEnd.getTime() - presenceStart.getTime();
     }
   }
-  
+
   return totalMs;
 }
 
-function buildSessions(events: any[], nowPKT: Date) {
+function buildSessions(events: any[], nowPKT: Date, dateStr: string) {
   const sessions: any[] = [];
   let lastCheckIn: any = null;
+
+  // Define end of day for the date being calculated (23:59:59.999)
+  const endOfDay = new Date(`${dateStr}T23:59:59.999`);
+  // Use the earlier of current time or end-of-day to cap calculations
+  const effectiveEnd = new Date(Math.min(nowPKT.getTime(), endOfDay.getTime()));
+
   for (const event of events) {
     if (event.event_type === 'CHECK_IN') {
       if (lastCheckIn) {
-        sessions.push({ 
-          check_in: lastCheckIn.event_timestamp, 
-          check_out: null, 
+        sessions.push({
+          check_in: lastCheckIn.event_timestamp,
+          check_out: null,
           hours: null,
           is_orphan: true
         });
@@ -104,9 +116,9 @@ function buildSessions(events: any[], nowPKT: Date) {
     }
   }
   if (lastCheckIn) {
-    // Ongoing session: calculate hours from check-in until now
+    // Ongoing session: calculate hours from check-in until effectiveEnd (capped at EOD)
     const inTs = lastCheckIn.event_timestamp;
-    const hours = (nowPKT.getTime() - new Date(inTs).getTime()) / (1000 * 60 * 60);
+    const hours = (effectiveEnd.getTime() - new Date(inTs).getTime()) / (1000 * 60 * 60);
     sessions.push({
       check_in: inTs,
       check_out: null,
@@ -190,7 +202,7 @@ serve(async (req) => {
       .select('employee_id')
       .eq('email', user.email)
       .single();
-    
+
     const requesterId = requester?.employee_id;
     const isSelf = requesterId === targetEmployeeId;
 
@@ -198,7 +210,7 @@ serve(async (req) => {
       .from('EmployeeRoles')
       .select('role_id, Roles!inner(role_name)')
       .eq('employee_id', requesterId);
-    
+
     const isAdmin = allRoles?.some((r: any) => r.Roles?.role_name === 'Admin') || false;
 
     const { data: reportingRelation } = await adminClient
@@ -206,7 +218,7 @@ serve(async (req) => {
       .select('structure_id, ReportingRelationshipTypes!inner(used_for_attendance)')
       .eq('employee_id', targetEmployeeId)
       .eq('reports_to_employee_id', requesterId);
-    
+
     const canApprove = reportingRelation?.some((r: any) => r.ReportingRelationshipTypes?.used_for_attendance === true) || false;
 
     if (!isSelf && !isAdmin && !canApprove) {
@@ -259,7 +271,7 @@ serve(async (req) => {
 
     const [startYear, startMonth, startDay] = startDate.split('-').map(Number);
     const currentDate = new Date(startYear, startMonth - 1, startDay);
-    
+
     const [endYear, endMonth, endDay] = endDate.split('-').map(Number);
     const endDateObj = new Date(endYear, endMonth - 1, endDay);
 
@@ -276,9 +288,9 @@ serve(async (req) => {
           p_employee_id: targetEmployeeId,
           p_date: dateStr
         });
-      
+
       const policy = policyData?.[0];
-      
+
       if (!policy) {
         currentDate.setDate(currentDate.getDate() + 1);
         continue;
@@ -286,13 +298,13 @@ serve(async (req) => {
 
       const hasCoreHours = policy.core_hours_start && policy.core_hours_end;
 
-      const sessions = buildSessions(events, nowPKT);
-      const worked_ms = calculateWorkedTime(events, nowPKT);
+      const sessions = buildSessions(events, nowPKT, dateStr);
+      const worked_ms = calculateWorkedTime(events, nowPKT, dateStr);
       const worked_hours = roundTo(worked_ms / (1000 * 60 * 60), 2);
-      
+
       const first_check_in = events.find((e: any) => e.event_type === 'CHECK_IN')?.event_timestamp || null;
       const last_check_out = events.filter((e: any) => e.event_type === 'CHECK_OUT').pop()?.event_timestamp || null;
-      
+
       const hasOrphanCheckIn = sessions.some((s: any) => s.is_orphan);
 
       // Core hours calculation with progressive real-time awareness
@@ -300,12 +312,12 @@ serve(async (req) => {
       let coreElapsedMs = 0;
       let corePresenceMs = 0;
       let coreHoursStatus: 'not_started' | 'in_progress' | 'completed' | 'not_applicable' = 'not_applicable';
-      
+
       if (hasCoreHours) {
         const coreHours = getCoreHours(dateStr, policy.core_hours_start, policy.core_hours_end);
         if (coreHours) {
           coreWindowMs = coreHours.end.getTime() - coreHours.start.getTime();
-          
+
           if (isToday) {
             // Today: use progressive calculation based on current time
             if (nowPKT < coreHours.start) {
@@ -329,7 +341,7 @@ serve(async (req) => {
           }
         }
       }
-      
+
       let status = 'OK';
       let baseRequired = 0;
       let effectiveRequired = 0;
@@ -359,7 +371,7 @@ serve(async (req) => {
         penaltyHours = 0;
         violationHours = 0;
         notes = exceptionType;
-      } 
+      }
       else if (isWeekendDay) {
         status = 'WEEKEND';
         effectiveExceptionType = 'WEEKEND';
@@ -369,10 +381,10 @@ serve(async (req) => {
         penaltyHours = 0;
         violationHours = 0;
         notes = 'Weekend';
-      } 
+      }
       else if (exceptionType === 'HALF_DAY') {
         effectiveExceptionType = 'HALF_DAY';
-        
+
         if (events.length === 0) {
           status = 'NO_ATTENDANCE';
           baseRequired = roundTo(parseFloat(policy.base_required_hours) / 2, 2);
@@ -389,12 +401,12 @@ serve(async (req) => {
           effectiveRequired = baseRequired;
           violationHours = roundTo(Math.max(0, effectiveRequired - worked_hours), 2);
           notes = 'Half Day';
-          
+
           if (violationHours > 0) {
             status = 'VIOLATION';
           }
         }
-      } 
+      }
       else if (events.length === 0) {
         status = 'NO_ATTENDANCE';
         baseRequired = roundTo(parseFloat(policy.base_required_hours), 2);
@@ -403,11 +415,11 @@ serve(async (req) => {
         penaltyHours = 0;
         violationHours = 0;
         notes = 'No Attendance';
-      } 
+      }
       else {
         // Regular working day with attendance - progressive penalty calculation
         baseRequired = roundTo(parseFloat(policy.base_required_hours), 2);
-        
+
         if (hasCoreHours && coreElapsedMs > 0) {
           // Calculate absence based on elapsed core time (progressive for today, full for past days)
           coreAbsenceHours = roundTo(Math.max(0, (coreElapsedMs - corePresenceMs) / (1000 * 60 * 60)), 2);
@@ -417,10 +429,10 @@ serve(async (req) => {
           coreAbsenceHours = 0;
           penaltyHours = 0;
         }
-        
+
         effectiveRequired = roundTo(baseRequired + penaltyHours, 2);
         violationHours = roundTo(Math.max(0, effectiveRequired - worked_hours), 2);
-        
+
         if (violationHours > 0) {
           status = 'VIOLATION';
         }
@@ -455,7 +467,7 @@ serve(async (req) => {
       });
 
       totalWorked += worked_hours;
-      
+
       // Only add to totalRequired if NOT a leave day
       if (status !== 'LEAVE') {
         totalRequired += effectiveRequired;
