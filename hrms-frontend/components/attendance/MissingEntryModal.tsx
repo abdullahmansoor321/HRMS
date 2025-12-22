@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { format, subDays } from 'date-fns'
 import { useMissingEntry } from '@/hooks/useMissingEntry'
 import { useAuth } from '@/contexts/AuthContext'
+import { useServerTime } from '@/hooks/useServerTime'
 import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
 import {
@@ -43,6 +44,7 @@ export function MissingEntryModal() {
     const [open, setOpen] = useState(false)
     const { submitRequest, isSubmitting } = useMissingEntry()
     const { profile } = useAuth()
+    const { serverDate, serverDateTime } = useServerTime()
     const supabase = createClient()
 
     const [date, setDate] = useState<Date | undefined>(undefined)
@@ -63,8 +65,11 @@ export function MissingEntryModal() {
     // Conflict warnings (non-blocking but informative)
     const [conflictWarnings, setConflictWarnings] = useState<string[]>([])
 
-    const sevenDaysAgo = subDays(new Date(), 7)
-    const today = new Date()
+    // Use server time for all validations to prevent client-side time manipulation
+    const getServerNow = () => serverDateTime ? new Date(serverDateTime) : new Date()
+    const getServerToday = () => serverDate ? new Date(serverDate) : new Date()
+    const sevenDaysAgo = subDays(getServerToday(), 7)
+    const today = getServerToday()
 
     // Fetch existing attendance events AND pending requests when date changes
     useEffect(() => {
@@ -172,10 +177,11 @@ export function MissingEntryModal() {
         }
 
         const dateStr = format(date, 'yyyy-MM-dd')
-        const now = new Date()
+        // Use server time to prevent client-side time manipulation
+        const now = getServerNow()
 
-        // Validate date is within last 7 days
-        const sevenDaysAgoCheck = new Date()
+        // Validate date is within last 7 days (using server date)
+        const sevenDaysAgoCheck = getServerToday()
         sevenDaysAgoCheck.setDate(sevenDaysAgoCheck.getDate() - 7)
         sevenDaysAgoCheck.setHours(0, 0, 0, 0)
         if (date < sevenDaysAgoCheck) {

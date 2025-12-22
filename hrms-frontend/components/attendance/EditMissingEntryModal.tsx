@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { format, subDays, startOfDay } from 'date-fns'
 import { useMissingEntry } from '@/hooks/useMissingEntry'
 import { useAuth } from '@/contexts/AuthContext'
+import { useServerTime } from '@/hooks/useServerTime'
 import { createClient } from '@/lib/supabase/client'
 import { type MyMissingEntryRequest } from '@/hooks/useMyRequests'
 import { Button } from '@/components/ui/button'
@@ -47,6 +48,7 @@ interface EditMissingEntryModalProps {
 export function EditMissingEntryModal({ request, session, open, onOpenChange }: EditMissingEntryModalProps) {
     const { updateRequest, isUpdating } = useMissingEntry()
     const { profile } = useAuth()
+    const { serverDate, serverDateTime } = useServerTime()
     const supabase = createClient()
 
     const [date, setDate] = useState<Date | undefined>(undefined)
@@ -66,15 +68,19 @@ export function EditMissingEntryModal({ request, session, open, onOpenChange }: 
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
     const [conflictWarnings, setConflictWarnings] = useState<string[]>([])
 
+    // Use server time for all validations to prevent client-side time manipulation
+    const getServerNow = () => serverDateTime ? new Date(serverDateTime) : new Date()
+    const getServerToday = () => serverDate ? new Date(serverDate) : new Date()
+
     // Compute date boundaries once, normalized to midnight to prevent boundary bugs
     const { today, sevenDaysAgo } = useMemo(() => {
-        const todayNormalized = startOfDay(new Date())
+        const todayNormalized = startOfDay(getServerToday())
         const sevenDaysAgoNormalized = startOfDay(subDays(todayNormalized, 7))
         return {
             today: todayNormalized,
             sevenDaysAgo: sevenDaysAgoNormalized,
         }
-    }, [])
+    }, [serverDate])
 
     // Populate form when request or session changes
     useEffect(() => {
@@ -83,8 +89,8 @@ export function EditMissingEntryModal({ request, session, open, onOpenChange }: 
             if (any) setDate(new Date(any.date_of_entry))
 
             // Prefill both sides from session when available
-            setCheckInTime(session.checkIn ? new Date(session.checkIn.proposed_time).toTimeString().substring(0,5) : '')
-            setCheckOutTime(session.checkOut ? new Date(session.checkOut.proposed_time).toTimeString().substring(0,5) : '')
+            setCheckInTime(session.checkIn ? new Date(session.checkIn.proposed_time).toTimeString().substring(0, 5) : '')
+            setCheckOutTime(session.checkOut ? new Date(session.checkOut.proposed_time).toTimeString().substring(0, 5) : '')
 
             // If a specific request was passed (user intended to edit that side), keep reason/time focused
             if (request) {
@@ -159,11 +165,11 @@ export function EditMissingEntryModal({ request, session, open, onOpenChange }: 
             if (eventsData) setExistingEvents(eventsData)
             if (pendingData) {
                 setOtherPendingRequests(pendingData)
-                
+
                 const warnings: string[] = []
                 const pendingCheckIns = pendingData.filter(r => r.entry_type === 'CHECK_IN')
                 const pendingCheckOuts = pendingData.filter(r => r.entry_type === 'CHECK_OUT')
-                
+
                 if (pendingCheckIns.length > 0) {
                     warnings.push(`${pendingCheckIns.length} other pending CHECK_IN request(s) for this date`)
                 }
@@ -178,7 +184,7 @@ export function EditMissingEntryModal({ request, session, open, onOpenChange }: 
                     if (partner) {
                         setPartnerRequest(partner)
                         // extract HH:mm from proposed_time
-                        const pTime = partner.proposed_time ? new Date(partner.proposed_time).toTimeString().substring(0,5) : ''
+                        const pTime = partner.proposed_time ? new Date(partner.proposed_time).toTimeString().substring(0, 5) : ''
                         setPartnerTime(pTime)
                     } else {
                         setPartnerRequest(null)
@@ -229,7 +235,8 @@ export function EditMissingEntryModal({ request, session, open, onOpenChange }: 
         }
 
         const dateStr = format(date, 'yyyy-MM-dd')
-        const now = new Date()
+        // Use server time to prevent client-side time manipulation
+        const now = getServerNow()
         const selectedDateTime = request.entry_type === 'CHECK_IN' ? new Date(`${dateStr}T${checkInTime}`) : new Date(`${dateStr}T${checkOutTime}`)
         const partnerDateTime = (partnerRequest || session) ? new Date(`${dateStr}T${(request.entry_type === 'CHECK_IN' ? checkOutTime : checkInTime)}`) : null
 
@@ -238,7 +245,8 @@ export function EditMissingEntryModal({ request, session, open, onOpenChange }: 
             return 'Time cannot be in the future'
         }
 
-        const sevenDaysAgoCheck = new Date()
+        // Validate date is within last 7 days (using server date)
+        const sevenDaysAgoCheck = getServerToday()
         sevenDaysAgoCheck.setDate(sevenDaysAgoCheck.getDate() - 7)
         sevenDaysAgoCheck.setHours(0, 0, 0, 0)
         if (date < sevenDaysAgoCheck) {
@@ -275,7 +283,7 @@ export function EditMissingEntryModal({ request, session, open, onOpenChange }: 
             for (let i = 0; i < allEvents.length; i++) {
                 if (allEvents[i].type === 'CHECK_IN') {
                     const start = allEvents[i].time
-                    const endEvent = allEvents.slice(i+1).find(ev => ev.type === 'CHECK_OUT')
+                    const endEvent = allEvents.slice(i + 1).find(ev => ev.type === 'CHECK_OUT')
                     if (!endEvent) continue
                     const end = endEvent.time
 
@@ -367,7 +375,7 @@ export function EditMissingEntryModal({ request, session, open, onOpenChange }: 
         const dateStr = format(date, 'yyyy-MM-dd')
         const proposedTime = request.entry_type === 'CHECK_IN' ? `${dateStr} ${checkInTime}:00` : `${dateStr} ${checkOutTime}:00`
 
-            // If editing a session (passed via `session`), ensure it's still pending and update all pending requests in that session
+        // If editing a session (passed via `session`), ensure it's still pending and update all pending requests in that session
         if (session) {
             const sessionStatus = (session.checkIn && session.checkIn.status === 'REJECTED') || (session.checkOut && session.checkOut.status === 'REJECTED')
                 ? 'REJECTED'
