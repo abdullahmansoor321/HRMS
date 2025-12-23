@@ -10,41 +10,41 @@ import { useLocationAccess } from './useLocationAccess'
  * Call backend verify-access Edge Function with JWT authentication
  */
 async function verifyAccessWithBackend(latitude: number | null, longitude: number | null, userIp: string | null): Promise<{ allowed: boolean; method: string; reason: string }> {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  
-  const supabase = createClient();
-  const { data: { session } } = await supabase.auth.getSession();
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 
-  if (!session?.access_token) {
-    throw new Error('Not authenticated');
-  }
+    const supabase = createClient();
+    const { data: { session } } = await supabase.auth.getSession();
 
-  const edgeFunctionUrl = `${supabaseUrl}/functions/v1/verify-access`;
+    if (!session?.access_token) {
+        throw new Error('Not authenticated');
+    }
 
-  console.log('[Attendance] Backend verification - GPS:', latitude, longitude, 'IP:', userIp);
+    const edgeFunctionUrl = `${supabaseUrl}/functions/v1/verify-access`;
 
-  const response = await fetch(edgeFunctionUrl, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${session.access_token}`,
-    },
-    body: JSON.stringify({
-      latitude,
-      longitude,
-      user_ip: userIp,
-    }),
-  });
+    console.log('[Attendance] Backend verification - GPS:', latitude, longitude, 'IP:', userIp);
 
-  if (!response.ok) {
-    const errorText = await response.text();
-    console.error('[Attendance] Backend error:', response.status, errorText);
-    throw new Error(`Verification failed (${response.status})`);
-  }
+    const response = await fetch(edgeFunctionUrl, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({
+            latitude,
+            longitude,
+            user_ip: userIp,
+        }),
+    });
 
-  const result = await response.json();
-  console.log('[Attendance] Backend verification result:', result);
-  return result;
+    if (!response.ok) {
+        const errorText = await response.text();
+        console.error('[Attendance] Backend error:', response.status, errorText);
+        throw new Error(`Verification failed (${response.status})`);
+    }
+
+    const result = await response.json();
+    console.log('[Attendance] Backend verification result:', result);
+    return result;
 }
 
 export function useAttendance() {
@@ -53,7 +53,7 @@ export function useAttendance() {
     const { profile } = useAuth()
     const { verifyAccess } = useLocationAccess()
     const today = format(new Date(), 'yyyy-MM-dd')
-    
+
     // Track the check-in time immediately after checking in
     const [checkInTime, setCheckInTime] = useState<Date | null>(null)
 
@@ -120,28 +120,28 @@ export function useAttendance() {
             // Step 2: Verify with backend (requires JWT)
             console.log('[useAttendance] Verifying with backend...')
             const gpsLocation = await (async () => {
-              return new Promise<any>((resolve) => {
-                navigator.geolocation.getCurrentPosition(
-                  (pos) => resolve({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }),
-                  () => resolve(null),
-                  { enableHighAccuracy: true, timeout: 8000 }
-                )
-              })
+                return new Promise<any>((resolve) => {
+                    navigator.geolocation.getCurrentPosition(
+                        (pos) => resolve({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }),
+                        () => resolve(null),
+                        { enableHighAccuracy: true, timeout: 8000 }
+                    )
+                })
             })()
 
             const userIp = await (async () => {
-              try {
-                const res = await fetch('https://api.ipify.org?format=json', { signal: AbortSignal.timeout(5000) })
-                return (await res.json()).ip
-              } catch {
-                return null
-              }
+                try {
+                    const res = await fetch('https://api.ipify.org?format=json', { signal: AbortSignal.timeout(5000) })
+                    return (await res.json()).ip
+                } catch {
+                    return null
+                }
             })()
 
             const backendVerification = await verifyAccessWithBackend(
-              gpsLocation?.latitude || null,
-              gpsLocation?.longitude || null,
-              userIp
+                gpsLocation?.latitude || null,
+                gpsLocation?.longitude || null,
+                userIp
             )
 
             if (!backendVerification.allowed) {
@@ -191,7 +191,7 @@ export function useAttendance() {
         onError: (error: Error) => {
             console.error('[useAttendance] Check-in error:', error.message)
             const message = error.message
-            
+
             // Parse backend verification errors with clear distinction between location and IP issues
             if (message.includes('Location verified') && message.includes('IP is not whitelisted')) {
                 // Location OK ✓, but IP failed ✗ - THIS IS YOUR MOBILE DATA CASE!
@@ -242,28 +242,28 @@ export function useAttendance() {
             // Step 2: Verify with backend (requires JWT)
             console.log('[useAttendance] Verifying with backend...')
             const gpsLocation = await (async () => {
-              return new Promise<any>((resolve) => {
-                navigator.geolocation.getCurrentPosition(
-                  (pos) => resolve({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }),
-                  () => resolve(null),
-                  { enableHighAccuracy: true, timeout: 8000 }
-                )
-              })
+                return new Promise<any>((resolve) => {
+                    navigator.geolocation.getCurrentPosition(
+                        (pos) => resolve({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }),
+                        () => resolve(null),
+                        { enableHighAccuracy: true, timeout: 8000 }
+                    )
+                })
             })()
 
             const userIp = await (async () => {
-              try {
-                const res = await fetch('https://api.ipify.org?format=json', { signal: AbortSignal.timeout(5000) })
-                return (await res.json()).ip
-              } catch {
-                return null
-              }
+                try {
+                    const res = await fetch('https://api.ipify.org?format=json', { signal: AbortSignal.timeout(5000) })
+                    return (await res.json()).ip
+                } catch {
+                    return null
+                }
             })()
 
             const backendVerification = await verifyAccessWithBackend(
-              gpsLocation?.latitude || null,
-              gpsLocation?.longitude || null,
-              userIp
+                gpsLocation?.latitude || null,
+                gpsLocation?.longitude || null,
+                userIp
             )
 
             if (!backendVerification.allowed) {
@@ -311,7 +311,7 @@ export function useAttendance() {
         onError: (error: Error) => {
             console.error('[useAttendance] Check-out error:', error.message)
             const message = error.message
-            
+
             // Parse backend verification errors with clear distinction between location and IP issues
             if (message.includes('Location verified') && message.includes('IP is not whitelisted')) {
                 // Location OK ✓, but IP failed ✗ - THIS IS YOUR MOBILE DATA CASE!

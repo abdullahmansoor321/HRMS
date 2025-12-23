@@ -199,12 +199,12 @@ export function usePendingRequests(options?: { enabled?: boolean }) {
         },
     })
 
-    return { 
-        requests, 
-        isLoading, 
-        error, 
+    return {
+        requests,
+        isLoading,
+        error,
         refetch,
-        approveRequest, 
+        approveRequest,
         rejectRequest,
         // Silent versions for session-based operations (caller handles toasts)
         approveRequestSilent,

@@ -28,11 +28,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const isMountedRef = useRef(true)
     const router = useRouter()
 
+
+
     // Memoized fetchProfile to avoid closure issues
     const fetchProfile = useCallback(async (retryCount = 0) => {
         try {
             let session = (await supabase.auth.getSession()).data.session
-            
+
             // If no session, check if user exists and attempt to restore
             if (!session) {
                 console.warn('[Auth] No session found, attempting to restore...')
@@ -47,7 +49,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 // Try to get session again
                 session = (await supabase.auth.getSession()).data.session
             }
-            
+
             if (!session?.access_token) {
                 console.error('[Auth] No access token available')
                 setProfile(null)
@@ -84,11 +86,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 }
 
                 console.error('[Auth] Profile fetch failed:', response.status, errorText)
-                
+
                 // Handle 401 Unauthorized - token may have expired
                 if (response.status === 401) {
                     console.warn('[Auth] Session token expired, attempting refresh...')
-                    
+
                     // Attempt to refresh the session - ensure a refresh token exists first
                     const refreshToken = session?.refresh_token
                     if (!refreshToken) {
@@ -118,7 +120,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                         router.replace('/login')
                         return
                     }
-                    
+
                     if (!refreshed.session?.access_token) {
                         console.error('[Auth] Refresh returned no token')
                         await supabase.auth.signOut()
@@ -127,7 +129,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                         router.replace('/login')
                         return
                     }
-                    
+
                     // Retry fetchProfile with the new token (max 1 retry)
                     if (retryCount < 1) {
                         console.log('[Auth] Retrying profile fetch with refreshed token...')
@@ -137,7 +139,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                         throw new Error('Failed to fetch profile after token refresh')
                     }
                 }
-                
+
                 // Check if it's a 404 - user authenticated but no employee profile
                 if (response.status === 404) {
                     setNoEmployeeProfile(true)
@@ -145,7 +147,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                     setIsLoading(false)
                     return
                 }
-                
+
                 throw new Error(`Failed to fetch profile: ${response.status} - ${errorText}`)
             }
 
@@ -163,6 +165,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                     return  // Don't set loading to false yet
                 }
             }
+
+
 
             setProfile(data)
             setIsLoading(false)
@@ -184,44 +188,80 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             }
         })
 
+
+        // Track the last user ID to detect actual sign-ins vs session revalidations
+        let lastUserId: string | null = null
+
         // Listen for auth changes
         const {
             data: { subscription },
         } = supabase.auth.onAuthStateChange((event, session) => {
+            console.log('[Auth] Auth state change:', event)
+            const currentUserId = session?.user?.id ?? null
             setUser(session?.user ?? null)
-            if (session?.user) {
+
+            // Only fetch profile when it makes sense
+            // SIGNED_IN: User just logged in, need to fetch profile
+            //   BUT: Supabase fires SIGNED_IN on tab refocus too (session revalidation)
+            //   So: Only fetch if user ID actually changed (real login)
+            // USER_UPDATED: User changed profile data, need to refetch
+            // TOKEN_REFRESHED: Token was refreshed but profile unchanged, skip fetch
+            if (event === 'SIGNED_IN') {
+                if (currentUserId !== lastUserId) {
+                    // User ID changed - this is a real login
+                    console.log('[Auth] New user signed in, fetching profile')
+                    lastUserId = currentUserId
+                    fetchProfile()
+                } else {
+                    // Same user - just session revalidation, skip
+                    console.log('[Auth] Same user, skipping profile fetch (session revalidation)')
+                }
+            } else if (event === 'USER_UPDATED') {
+                console.log('[Auth] User updated, refetching profile')
                 fetchProfile()
-            } else {
+            } else if (event === 'SIGNED_OUT') {
+                lastUserId = null
                 setProfile(null)
                 setIsLoading(false)
-                // Redirect to login when signed out
-                if (event === 'SIGNED_OUT') {
-                    router.replace('/login')
-                }
+                router.replace('/login')
+            } else {
+                // TOKEN_REFRESHED, PASSWORD_RECOVERY, etc. - profile unchanged
+                console.log('[Auth] Skipping profile fetch for:', event)
             }
         })
+
 
         // Listen for visibility changes (tab becomes active)
         const handleVisibilityChange = async () => {
             if (document.visibilityState === 'visible') {
-                console.log('[Auth] Tab became visible, refreshing session...')
+                console.log('[Auth] Tab became visible, checking session...')
                 try {
                     const { data: { session } } = await supabase.auth.getSession()
                     if (session?.user) {
-                        // Refresh session to get new token if needed
-                        // Only attempt refresh if a refresh token is present
-                        const { data: { session: visibilitySession } } = await supabase.auth.getSession()
-                        if (!visibilitySession?.refresh_token) {
-                            console.warn('[Auth] Visibility refresh skipped: no refresh token present')
-                            return
-                        }
+                        // Check if JWT is close to expiring
+                        const expiresAt = (session.expires_at || 0) * 1000 // Convert to milliseconds
+                        const now = Date.now()
+                        const timeUntilExpiry = expiresAt - now
+                        const minutesRemaining = Math.floor(timeUntilExpiry / 60000)
 
-                        const { error } = await supabase.auth.refreshSession()
-                        if (error) {
-                            console.error('[Auth] Session refresh failed (visibility):', error.message, { details: (error as any)?.details })
+                        // Only refresh if JWT expires in less than 10 minutes
+                        if (timeUntilExpiry < 10 * 60 * 1000) {
+                            console.log(`[Auth] JWT expires in ${minutesRemaining} min, refreshing...`)
+
+                            if (!session?.refresh_token) {
+                                console.warn('[Auth] Visibility refresh skipped: no refresh token present')
+                                return
+                            }
+
+                            const { error } = await supabase.auth.refreshSession()
+                            if (error) {
+                                console.error('[Auth] Session refresh failed (visibility):', error.message, { details: (error as any)?.details })
+                            } else {
+                                console.log('[Auth] Session refreshed successfully (visibility)')
+                                fetchProfile()
+                            }
                         } else {
-                            console.log('[Auth] Session refreshed successfully (visibility)')
-                            fetchProfile()
+                            console.log(`[Auth] JWT still valid for ${minutesRemaining} min, skipping refresh`)
                         }
                     }
                 } catch (err) {
@@ -232,7 +272,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         document.addEventListener('visibilitychange', handleVisibilityChange)
 
-        // Proactive token refresh every 30 minutes (before 1 hour JWT expiry)
+        // Proactive token refresh every 45 minutes (before 1 hour JWT expiry)
         // This prevents token expiration when user is actively using the app
         const tokenRefreshInterval = setInterval(async () => {
             try {
@@ -241,28 +281,38 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                     console.log('[Auth] No active session for proactive refresh')
                     return
                 }
-                
-                console.log('[Auth] Proactive token refresh...')
-                const { data: { session: intervalSession } } = await supabase.auth.getSession()
-                if (!intervalSession?.refresh_token) {
-                    console.log('[Auth] Proactive token refresh skipped: no refresh token available')
-                    return
-                }
 
-                const { data, error } = await supabase.auth.refreshSession()
-                if (error) {
-                    console.warn('[Auth] Proactive token refresh failed:', error.message, { details: (error as any)?.details })
-                    // Only sign out if it's a serious error
-                    if (error.message.includes('Refresh Token Not Found') || error.message.includes('Invalid Refresh Token')) {
-                        console.log('[Auth] Refresh token invalid, will re-authenticate on next action')
+                // Check if JWT is close to expiring
+                const expiresAt = (session.expires_at || 0) * 1000
+                const timeUntilExpiry = expiresAt - Date.now()
+                const minutesRemaining = Math.floor(timeUntilExpiry / 60000)
+
+                // Only refresh if JWT expires in less than 20 minutes
+                if (timeUntilExpiry < 20 * 60 * 1000) {
+                    console.log(`[Auth] Scheduled refresh: JWT expires in ${minutesRemaining} min`)
+
+                    if (!session?.refresh_token) {
+                        console.log('[Auth] Proactive token refresh skipped: no refresh token available')
+                        return
                     }
-                } else if (data.session?.access_token) {
-                    console.log('[Auth] Token refreshed proactively')
+
+                    const { data, error } = await supabase.auth.refreshSession()
+                    if (error) {
+                        console.warn('[Auth] Proactive token refresh failed:', error.message, { details: (error as any)?.details })
+                        // Only sign out if it's a serious error
+                        if (error.message.includes('Refresh Token Not Found') || error.message.includes('Invalid Refresh Token')) {
+                            console.log('[Auth] Refresh token invalid, will re-authenticate on next action')
+                        }
+                    } else if (data.session?.access_token) {
+                        console.log('[Auth] Token refreshed proactively')
+                    }
+                } else {
+                    console.log(`[Auth] Scheduled check: JWT valid for ${minutesRemaining} min, no refresh needed`)
                 }
             } catch (err) {
                 console.error('[Auth] Error in proactive token refresh:', err)
             }
-        }, 30 * 60 * 1000) // Every 30 minutes
+        }, 45 * 60 * 1000) // Every 45 minutes (gives 15 min buffer before JWT expires)
 
         return () => {
             // mark as unmounted so pending async work can bail out
