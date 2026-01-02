@@ -57,6 +57,10 @@ export function useAttendance() {
     // Track the check-in time immediately after checking in
     const [checkInTime, setCheckInTime] = useState<Date | null>(null)
 
+    // Track progress during check-in/out for better UX
+    const [checkInStep, setCheckInStep] = useState<'idle' | 'location' | 'verifying' | 'recording'>('idle')
+    const [checkOutStep, setCheckOutStep] = useState<'idle' | 'location' | 'verifying' | 'recording'>('idle')
+
     // Fetch today's events for the list/log
     const { data: todayEvents, isLoading: isLoadingToday } = useQuery({
         queryKey: ['attendance', 'today', today, profile?.employee_id],
@@ -110,6 +114,7 @@ export function useAttendance() {
     const checkInMutation = useMutation({
         mutationFn: async () => {
             // Step 1: Get location data (GPS + IP collected by verifyAccess)
+            setCheckInStep('location')
             console.log('[useAttendance] Getting location for check-in...')
             const verification = await verifyAccess()
 
@@ -118,6 +123,7 @@ export function useAttendance() {
             }
 
             // Step 2: Verify with backend using the already-collected GPS and IP
+            setCheckInStep('verifying')
             console.log('[useAttendance] Verifying with backend...')
             const backendVerification = await verifyAccessWithBackend(
                 verification.gpsLocation?.latitude || null,
@@ -132,6 +138,7 @@ export function useAttendance() {
             console.log(`[useAttendance] Location verified via ${backendVerification.method}`)
 
             // Step 3: Proceed with check-in after location verification
+            setCheckInStep('recording')
             // Capture check-in time BEFORE the API call to avoid network delay affecting displayed time
             const clickTime = new Date()
             const { data: { session } } = await supabase.auth.getSession()
@@ -159,6 +166,7 @@ export function useAttendance() {
             return { ...result, _clickTime: clickTime }
         },
         onSuccess: (data) => {
+            setCheckInStep('idle')
             // Use the click time captured before API call, not current time
             setCheckInTime(data._clickTime || new Date())
             toast.success('Checked in successfully', {
@@ -170,6 +178,7 @@ export function useAttendance() {
             queryClient.invalidateQueries({ queryKey: ['attendance-summary'] })
         },
         onError: (error: Error) => {
+            setCheckInStep('idle')
             console.error('[useAttendance] Check-in error:', error.message)
             const message = error.message
 
@@ -180,16 +189,16 @@ export function useAttendance() {
                     description: 'Your location is fine, but this mobile IP is not registered. Contact your admin with your current IP.'
                 })
             } else if (message.includes('GPS not available') && message.includes('not whitelisted')) {
-                // Both failed
-                toast.error('⚠️ Verification Failed', {
-                    description: 'Enable location services and check your network connection.'
+                // Both GPS and IP failed
+                toast.error('⚠️ Cannot Verify Your Location', {
+                    description: 'Turn on location services OR connect to an approved network (office WiFi/VPN).'
                 })
-            } else if (message.includes('from office') && message.includes('max:')) {
-                // Outside geofence - extract distance
-                const match = message.match(/(\\d+)m from office/)
+            } else if (message.includes('m from office')) {
+                // Outside geofence - extract distance (backend returns "1112m from office")
+                const match = message.match(/(\d+)m from office/)
                 const distance = match ? match[1] : 'too far'
                 toast.error('📍 Too Far From Office', {
-                    description: `You're ${distance}m away. Please move closer.`
+                    description: `You're ${distance}m away. Please move closer to the office.`
                 })
             } else if (message.includes('GPS not available')) {
                 toast.error('📡 Location Services Disabled', {
@@ -213,6 +222,7 @@ export function useAttendance() {
     const checkOutMutation = useMutation({
         mutationFn: async () => {
             // Step 1: Get location data (GPS + IP collected by verifyAccess)
+            setCheckOutStep('location')
             console.log('[useAttendance] Getting location for check-out...')
             const verification = await verifyAccess()
 
@@ -221,6 +231,7 @@ export function useAttendance() {
             }
 
             // Step 2: Verify with backend using the already-collected GPS and IP
+            setCheckOutStep('verifying')
             console.log('[useAttendance] Verifying with backend...')
             const backendVerification = await verifyAccessWithBackend(
                 verification.gpsLocation?.latitude || null,
@@ -235,6 +246,7 @@ export function useAttendance() {
             console.log(`[useAttendance] Location verified via ${backendVerification.method}`)
 
             // Step 3: Proceed with check-out after location verification
+            setCheckOutStep('recording')
             // Capture check-out time BEFORE the API call
             const clickTime = new Date()
             const { data: { session } } = await supabase.auth.getSession()
@@ -260,6 +272,7 @@ export function useAttendance() {
             return response.json()
         },
         onSuccess: (data) => {
+            setCheckOutStep('idle')
             // Clear check-in time when checking out
             setCheckInTime(null)
             toast.success('Checked out successfully', {
@@ -271,6 +284,7 @@ export function useAttendance() {
             queryClient.invalidateQueries({ queryKey: ['attendance-summary'] })
         },
         onError: (error: Error) => {
+            setCheckOutStep('idle')
             console.error('[useAttendance] Check-out error:', error.message)
             const message = error.message
 
@@ -281,16 +295,16 @@ export function useAttendance() {
                     description: 'Your location is fine, but this mobile IP is not registered. Contact your admin with your current IP.'
                 })
             } else if (message.includes('GPS not available') && message.includes('not whitelisted')) {
-                // Both failed
-                toast.error('⚠️ Verification Failed', {
-                    description: 'Enable location services and check your network connection.'
+                // Both GPS and IP failed
+                toast.error('⚠️ Cannot Verify Your Location', {
+                    description: 'Turn on location services OR connect to an approved network (office WiFi/VPN).'
                 })
-            } else if (message.includes('from office') && message.includes('max:')) {
-                // Outside geofence - extract distance
-                const match = message.match(/(\\d+)m from office/)
+            } else if (message.includes('m from office')) {
+                // Outside geofence - extract distance (backend returns "1112m from office")
+                const match = message.match(/(\d+)m from office/)
                 const distance = match ? match[1] : 'too far'
                 toast.error('📍 Too Far From Office', {
-                    description: `You're ${distance}m away. Please move closer.`
+                    description: `You're ${distance}m away. Please move closer to the office.`
                 })
             } else if (message.includes('GPS not available')) {
                 toast.error('📡 Location Services Disabled', {
@@ -323,5 +337,7 @@ export function useAttendance() {
         checkOut: checkOutMutation.mutate,
         isCheckingIn: checkInMutation.isPending,
         isCheckingOut: checkOutMutation.isPending,
+        checkInStep,
+        checkOutStep,
     }
 }

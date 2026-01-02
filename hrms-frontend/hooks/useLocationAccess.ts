@@ -18,7 +18,7 @@
  * Single source of truth: Backend
  */
 
-import { useState, useCallback } from 'react';
+import { useCallback } from 'react';
 
 // Types
 export interface AccessVerification {
@@ -98,18 +98,12 @@ async function getUserIp(): Promise<string | null> {
  * 4. Return allow/deny
  */
 export function useLocationAccess() {
-  const [isLoading, setIsLoading] = useState(false);
-  const [currentStep, setCurrentStep] = useState('');
-
   const verifyAccess = useCallback(async (): Promise<AccessVerification> => {
-    setIsLoading(true);
-    setCurrentStep('Collecting location data...');
 
     try {
       console.log('%c[Access] Starting verification', 'color: blue; font-weight: bold');
 
       // Fetch GPS and IP in PARALLEL for faster check-in/out
-      setCurrentStep('Getting location and network info...');
       const [gpsLocation, userIp] = await Promise.all([
         getGpsLocation(8000),
         getUserIp()
@@ -163,15 +157,10 @@ export function useLocationAccess() {
         method: 'denied',
         reason: `Verification error: ${errorMsg}`,
       };
-    } finally {
-      setIsLoading(false);
-      setCurrentStep('');
     }
   }, []);
 
   return {
     verifyAccess,
-    isLoading,
-    currentStep,
   };
 }
