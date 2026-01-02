@@ -23,8 +23,11 @@ import { useState, useCallback } from 'react';
 // Types
 export interface AccessVerification {
   allowed: boolean;
-  method: 'geofence' | 'ip' | 'denied';
+  method: 'geofence' | 'ip' | 'denied' | 'data_collected';
   reason: string;
+  // Include collected data so callers don't need to re-fetch
+  gpsLocation?: { latitude: number; longitude: number; accuracy: number } | null;
+  userIp?: string | null;
 }
 
 /**
@@ -105,19 +108,19 @@ export function useLocationAccess() {
     try {
       console.log('%c[Access] Starting verification', 'color: blue; font-weight: bold');
 
-      // Step 1: Get GPS location
-      setCurrentStep('Getting GPS location...');
-      const gpsLocation = await getGpsLocation(8000);
+      // Fetch GPS and IP in PARALLEL for faster check-in/out
+      setCurrentStep('Getting location and network info...');
+      const [gpsLocation, userIp] = await Promise.all([
+        getGpsLocation(8000),
+        getUserIp()
+      ]);
 
+      // Log results
       if (!gpsLocation) {
         console.log('[Access] GPS location not available');
       } else {
         console.log(`[Access] GPS: ${gpsLocation.latitude.toFixed(6)}, ${gpsLocation.longitude.toFixed(6)}`);
       }
-
-      // Step 2: Get user IP
-      setCurrentStep('Verifying network...');
-      const userIp = await getUserIp();
 
       if (!userIp) {
         console.log('[Access] IP address not available');
@@ -129,23 +132,27 @@ export function useLocationAccess() {
       // Backend verification requires JWT authentication
       // For login gate: Allow based on having GPS or IP
       // For post-login (dashboard/attendance): Backend will verify with JWT
-      
+
       if (!gpsLocation && !userIp) {
         console.log('%c[Access] ✗ Access denied - No location data', 'color: red; font-weight: bold');
         return {
           allowed: false,
           method: 'denied',
           reason: 'Could not obtain GPS or IP address',
+          gpsLocation: null,
+          userIp: null,
         };
       }
 
       // At login: Allow if we have location data (backend will verify after login)
-      console.log('%c[Access] ✓ Location data collected, proceeding to login', 'color: green; font-weight: bold');
+      console.log('%c[Access] ✓ Location data collected, proceeding', 'color: green; font-weight: bold');
       console.log('[Access] Full verification will happen after authentication');
       return {
         allowed: true,
-        method: 'geofence',
-        reason: 'Location verified - proceed with login',
+        method: 'data_collected',
+        reason: 'Location data collected - backend verification pending',
+        gpsLocation,
+        userIp,
       };
     } catch (error) {
       const errorMsg = error instanceof Error ? error.message : 'Unknown error';

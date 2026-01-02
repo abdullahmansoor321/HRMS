@@ -1,12 +1,12 @@
 'use client'
 
-import { useTeamSummary } from '@/hooks/useTeamsSummary'
+import { useAllTeamsDailySummary } from '@/hooks/useTeamsSummary'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/badge'
 
 export function TeamTable() {
-    const { teams, isLoading } = useTeamSummary()
+    const { teams, isLoading } = useAllTeamsDailySummary()
 
     if (isLoading) {
         return (

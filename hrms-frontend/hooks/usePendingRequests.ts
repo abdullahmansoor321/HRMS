@@ -1,6 +1,5 @@
 import { createClient } from '@/lib/supabase/client'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
+import { useQuery } from '@tanstack/react-query'
 
 export interface PendingRequest {
     request_id: number
@@ -23,20 +22,15 @@ export interface PendingRequest {
     }
 }
 
+/**
+ * Hook to fetch all pending missing entry requests.
+ * Used by Admin dashboard for full visibility into all requests.
+ * 
+ * NOTE: For approve/reject actions, use useApprovalActions hook instead.
+ */
 export function usePendingRequests(options?: { enabled?: boolean }) {
     const supabase = createClient()
-    const queryClient = useQueryClient()
     const enabled = options?.enabled ?? true
-
-    // Helper to invalidate all related queries
-    const invalidateAllRelated = () => {
-        queryClient.invalidateQueries({ queryKey: ['pending-requests'] })
-        queryClient.invalidateQueries({ queryKey: ['approver-requests'] })
-        queryClient.invalidateQueries({ queryKey: ['my-missing-entry-requests'] })
-        queryClient.invalidateQueries({ queryKey: ['attendance'] })
-        queryClient.invalidateQueries({ queryKey: ['daily-summary'] })
-        queryClient.invalidateQueries({ queryKey: ['recent-activity'] })
-    }
 
     const { data: requests, isLoading, error, refetch } = useQuery({
         queryKey: ['pending-requests'],
@@ -71,143 +65,10 @@ export function usePendingRequests(options?: { enabled?: boolean }) {
         refetchOnWindowFocus: true, // Always refresh when user returns
     })
 
-    // Silent approve - no toast (for session-based batch operations)
-    const approveRequestSilent = useMutation({
-        mutationFn: async (request_id: number) => {
-            const { data: { session } } = await supabase.auth.getSession()
-            if (!session) throw new Error('Not authenticated')
-
-            const response = await fetch(
-                `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/missing-entry-approve`,
-                {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${session.access_token}`,
-                    },
-                    body: JSON.stringify({ request_id }),
-                }
-            )
-
-            if (!response.ok) {
-                const error = await response.json()
-                throw new Error(error.error || 'Failed to approve request')
-            }
-
-            return response.json()
-        },
-        onSuccess: () => {
-            // Silent - just invalidate queries, no toast
-            invalidateAllRelated()
-        },
-    })
-
-    const approveRequest = useMutation({
-        mutationFn: async (request_id: number) => {
-            const { data: { session } } = await supabase.auth.getSession()
-            if (!session) throw new Error('Not authenticated')
-
-            const response = await fetch(
-                `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/missing-entry-approve`,
-                {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${session.access_token}`,
-                    },
-                    body: JSON.stringify({ request_id }),
-                }
-            )
-
-            if (!response.ok) {
-                const error = await response.json()
-                throw new Error(error.error || 'Failed to approve request')
-            }
-
-            return response.json()
-        },
-        onSuccess: () => {
-            invalidateAllRelated()
-            toast.success('Request approved successfully')
-        },
-        onError: (error: Error) => {
-            toast.error('Failed to approve request', { description: error.message })
-        },
-    })
-
-    // Silent reject - no toast (for session-based batch operations)
-    const rejectRequestSilent = useMutation({
-        mutationFn: async (request_id: number) => {
-            const { data: { session } } = await supabase.auth.getSession()
-            if (!session) throw new Error('Not authenticated')
-
-            const response = await fetch(
-                `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/missing-entry-reject`,
-                {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${session.access_token}`,
-                    },
-                    body: JSON.stringify({ request_id }),
-                }
-            )
-
-            if (!response.ok) {
-                const error = await response.json()
-                throw new Error(error.error || 'Failed to reject request')
-            }
-
-            return response.json()
-        },
-        onSuccess: () => {
-            // Silent - just invalidate queries, no toast
-            invalidateAllRelated()
-        },
-    })
-
-    const rejectRequest = useMutation({
-        mutationFn: async (request_id: number) => {
-            const { data: { session } } = await supabase.auth.getSession()
-            if (!session) throw new Error('Not authenticated')
-
-            const response = await fetch(
-                `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/missing-entry-reject`,
-                {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${session.access_token}`,
-                    },
-                    body: JSON.stringify({ request_id }),
-                }
-            )
-
-            if (!response.ok) {
-                const error = await response.json()
-                throw new Error(error.error || 'Failed to reject request')
-            }
-
-            return response.json()
-        },
-        onSuccess: () => {
-            invalidateAllRelated()
-            toast.success('Request rejected')
-        },
-        onError: (error: Error) => {
-            toast.error('Failed to reject request', { description: error.message })
-        },
-    })
-
     return {
         requests,
         isLoading,
         error,
         refetch,
-        approveRequest,
-        rejectRequest,
-        // Silent versions for session-based operations (caller handles toasts)
-        approveRequestSilent,
-        rejectRequestSilent,
     }
 }

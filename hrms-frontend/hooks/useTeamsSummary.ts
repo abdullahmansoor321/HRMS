@@ -4,7 +4,7 @@ import { startOfDay, endOfDay, format } from 'date-fns'
 import { TeamSummary, AttendanceEvent } from '@/types/api'
 import { useAuth } from '@/contexts/AuthContext'
 
-export function useTeamSummary(date?: string) {
+export function useAllTeamsDailySummary(date?: string) {
     const supabase = createClient()
     const { profile } = useAuth()
     // Use server date from auth-me response as default

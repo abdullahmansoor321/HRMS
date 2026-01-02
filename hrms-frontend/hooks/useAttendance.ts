@@ -109,7 +109,7 @@ export function useAttendance() {
     // Check In Mutation
     const checkInMutation = useMutation({
         mutationFn: async () => {
-            // Step 1: Get location data
+            // Step 1: Get location data (GPS + IP collected by verifyAccess)
             console.log('[useAttendance] Getting location for check-in...')
             const verification = await verifyAccess()
 
@@ -117,31 +117,12 @@ export function useAttendance() {
                 throw new Error('Could not get location data')
             }
 
-            // Step 2: Verify with backend (requires JWT)
+            // Step 2: Verify with backend using the already-collected GPS and IP
             console.log('[useAttendance] Verifying with backend...')
-            const gpsLocation = await (async () => {
-                return new Promise<any>((resolve) => {
-                    navigator.geolocation.getCurrentPosition(
-                        (pos) => resolve({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }),
-                        () => resolve(null),
-                        { enableHighAccuracy: true, timeout: 8000 }
-                    )
-                })
-            })()
-
-            const userIp = await (async () => {
-                try {
-                    const res = await fetch('https://api.ipify.org?format=json', { signal: AbortSignal.timeout(5000) })
-                    return (await res.json()).ip
-                } catch {
-                    return null
-                }
-            })()
-
             const backendVerification = await verifyAccessWithBackend(
-                gpsLocation?.latitude || null,
-                gpsLocation?.longitude || null,
-                userIp
+                verification.gpsLocation?.latitude || null,
+                verification.gpsLocation?.longitude || null,
+                verification.userIp || null
             )
 
             if (!backendVerification.allowed) {
@@ -231,7 +212,7 @@ export function useAttendance() {
     // Check Out Mutation
     const checkOutMutation = useMutation({
         mutationFn: async () => {
-            // Step 1: Get location data
+            // Step 1: Get location data (GPS + IP collected by verifyAccess)
             console.log('[useAttendance] Getting location for check-out...')
             const verification = await verifyAccess()
 
@@ -239,31 +220,12 @@ export function useAttendance() {
                 throw new Error('Could not get location data')
             }
 
-            // Step 2: Verify with backend (requires JWT)
+            // Step 2: Verify with backend using the already-collected GPS and IP
             console.log('[useAttendance] Verifying with backend...')
-            const gpsLocation = await (async () => {
-                return new Promise<any>((resolve) => {
-                    navigator.geolocation.getCurrentPosition(
-                        (pos) => resolve({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }),
-                        () => resolve(null),
-                        { enableHighAccuracy: true, timeout: 8000 }
-                    )
-                })
-            })()
-
-            const userIp = await (async () => {
-                try {
-                    const res = await fetch('https://api.ipify.org?format=json', { signal: AbortSignal.timeout(5000) })
-                    return (await res.json()).ip
-                } catch {
-                    return null
-                }
-            })()
-
             const backendVerification = await verifyAccessWithBackend(
-                gpsLocation?.latitude || null,
-                gpsLocation?.longitude || null,
-                userIp
+                verification.gpsLocation?.latitude || null,
+                verification.gpsLocation?.longitude || null,
+                verification.userIp || null
             )
 
             if (!backendVerification.allowed) {
