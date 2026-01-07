@@ -131,17 +131,17 @@ export function OrgSummaryTable() {
 
     if (isLoading) {
         return (
-            <Card className="shadow-sm border-slate-200">
-                <CardHeader className="border-b bg-slate-50/50">
-                    <CardTitle className="flex items-center gap-2">
+            <Card className="glass-card border-border/50">
+                <CardHeader className="border-b border-border/50">
+                    <CardTitle className="flex items-center gap-2 text-foreground">
                         <Users className="h-5 w-5" />
                         Organization Summary
                     </CardTitle>
                 </CardHeader>
                 <CardContent className="p-6">
                     <div className="space-y-4">
-                        <Skeleton className="h-10 w-full" />
-                        <Skeleton className="h-64 w-full" />
+                        <Skeleton className="h-10 w-full bg-muted/50" />
+                        <Skeleton className="h-64 w-full bg-muted/50" />
                     </div>
                 </CardContent>
             </Card>
@@ -149,11 +149,11 @@ export function OrgSummaryTable() {
     }
 
     return (
-        <Card className="shadow-sm border-slate-200">
-            <CardHeader className="border-b bg-slate-50/50">
+        <Card className="glass-card border-border/50">
+            <CardHeader className="border-b border-border/50">
                 <div className="flex flex-col gap-3 md:gap-4">
                     <div>
-                        <CardTitle className="flex items-center gap-2 text-base md:text-lg">
+                        <CardTitle className="flex items-center gap-2 text-base md:text-lg text-foreground">
                             <Users className="h-4 w-4 md:h-5 md:w-5" />
                             Organization Summary
                         </CardTitle>
@@ -163,13 +163,13 @@ export function OrgSummaryTable() {
                     </div>
                     <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2">
                         {/* Search Input */}
-                        <div className="relative flex-1 sm:flex-initial sm:w-[200px]">
-                            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                        <div className="relative flex-1 sm:flex-initial sm:w-[260px]">
+                            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                             <Input
                                 placeholder="Search by name or email..."
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
-                                className="pl-9 bg-white border-slate-200 text-xs md:text-sm"
+                                className="pl-9 bg-muted/50 border-border/50 text-xs md:text-sm"
                             />
                         </div>
                         <DateRangePicker
@@ -205,14 +205,14 @@ export function OrgSummaryTable() {
             <CardContent className="p-0">
                 {!filteredSummaries || filteredSummaries.length === 0 ? (
                     <div className="flex flex-col items-center justify-center py-8 md:py-12">
-                        <div className="h-12 w-12 md:h-16 md:w-16 bg-slate-100 rounded-full flex items-center justify-center mb-3 md:mb-4">
-                            <Users className="h-6 w-6 md:h-8 md:w-8 text-slate-400" />
+                        <div className="h-12 w-12 md:h-16 md:w-16 bg-muted/50 rounded-full flex items-center justify-center mb-3 md:mb-4">
+                            <Users className="h-6 w-6 md:h-8 md:w-8 text-muted-foreground" />
                         </div>
-                        <p className="text-base md:text-lg font-medium text-slate-900">No employees found</p>
-                        <p className="text-xs md:text-sm text-slate-500 mt-1 text-center px-4">Adjust date range or team filter</p>
+                        <p className="text-base md:text-lg font-medium text-foreground">No employees found</p>
+                        <p className="text-xs md:text-sm text-muted-foreground mt-1 text-center px-4">Adjust date range or team filter</p>
                     </div>
                 ) : (
-                    <div className="divide-y divide-slate-100">
+                    <div className="divide-y divide-border/50">
                         {filteredSummaries.map((employee: EmployeeSummary) => {
                             const isExpanded = selectedEmployeeId === String(employee.employee_id)
 
@@ -224,8 +224,8 @@ export function OrgSummaryTable() {
                                         className={cn(
                                             "flex items-center gap-3 md:gap-4 p-3 md:p-4 cursor-pointer transition-all duration-200",
                                             isExpanded
-                                                ? "bg-blue-50 border-l-4 border-l-blue-600"
-                                                : "hover:bg-slate-50 border-l-4 border-l-transparent"
+                                                ? "bg-primary/10 border-l-4 border-l-primary"
+                                                : "hover:bg-muted/50 border-l-4 border-l-transparent"
                                         )}
                                     >
                                         {/* Avatar */}
@@ -239,41 +239,41 @@ export function OrgSummaryTable() {
                                         {/* Info */}
                                         <div className="flex-1 min-w-0">
                                             <div className="flex items-center gap-2 flex-wrap">
-                                                <p className="font-semibold text-slate-900 text-sm md:text-base">{employee.name || 'Unknown'}</p>
-                                                <Badge variant="outline" className="text-[10px] md:text-xs">
+                                                <p className="font-semibold text-foreground text-sm md:text-base">{employee.name || 'Unknown'}</p>
+                                                <Badge variant="outline" className="text-[10px] md:text-xs border-border/50">
                                                     {employee.team_name || 'No Team'}
                                                 </Badge>
                                             </div>
-                                            <p className="text-xs text-slate-500 truncate">{employee.email || employee.job_title || ''}</p>
+                                            <p className="text-xs text-muted-foreground truncate">{employee.email || employee.job_title || ''}</p>
                                         </div>
 
                                         {/* Stats */}
                                         <div className="hidden sm:flex items-center gap-4 md:gap-6">
                                             <div className="text-right">
-                                                <p className="text-xs text-slate-500">Hours</p>
-                                                <p className="font-semibold text-slate-900 text-sm">{formatHours(employee.total_worked_hours)}</p>
+                                                <p className="text-xs text-muted-foreground">Hours</p>
+                                                <p className="font-semibold text-foreground text-sm">{formatHours(employee.total_worked_hours)}</p>
                                             </div>
                                             <div className="text-right">
-                                                <p className="text-xs text-slate-500">Violations</p>
+                                                <p className="text-xs text-muted-foreground">Violations</p>
                                                 {employee.total_violation_hours > 0 ? (
                                                     <Badge variant="destructive" className="font-mono text-xs">
                                                         {formatHours(employee.total_violation_hours)}
                                                     </Badge>
                                                 ) : (
-                                                    <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 font-mono text-xs">
+                                                    <Badge className="bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/30 font-mono text-xs">
                                                         0h 0m
                                                     </Badge>
                                                 )}
                                             </div>
                                             <div className="text-right hidden md:block">
-                                                <p className="text-xs text-slate-500">Leaves</p>
-                                                <p className="font-medium text-slate-700 text-sm">{employee.leave_days}</p>
+                                                <p className="text-xs text-muted-foreground">Leaves</p>
+                                                <p className="font-medium text-foreground text-sm">{employee.leave_days}</p>
                                             </div>
                                         </div>
 
                                         {/* Mobile Stats */}
                                         <div className="sm:hidden text-right">
-                                            <p className="font-semibold text-slate-900 text-sm">{formatHours(employee.total_worked_hours)}</p>
+                                            <p className="font-semibold text-foreground text-sm">{formatHours(employee.total_worked_hours)}</p>
                                             {employee.total_violation_hours > 0 && (
                                                 <Badge variant="destructive" className="font-mono text-[10px] mt-1">
                                                     {formatHours(employee.total_violation_hours)}
@@ -283,8 +283,8 @@ export function OrgSummaryTable() {
 
                                         {/* Expand Indicator */}
                                         <ChevronDown className={cn(
-                                            "h-5 w-5 text-slate-400 transition-transform duration-200 flex-shrink-0",
-                                            isExpanded && "rotate-180 text-blue-600"
+                                            "h-5 w-5 text-muted-foreground transition-transform duration-200 flex-shrink-0",
+                                            isExpanded && "rotate-180 text-primary"
                                         )} />
                                     </div>
 
@@ -292,14 +292,14 @@ export function OrgSummaryTable() {
                                     {isExpanded && (
                                         <div
                                             ref={expandedRef}
-                                            className="bg-gradient-to-b from-blue-50 to-white border-l-4 border-l-blue-600 animate-in slide-in-from-top-2 duration-200"
+                                            className="bg-gradient-to-b from-primary/10 to-background border-l-4 border-l-primary animate-in slide-in-from-top-2 duration-200"
                                         >
                                             <div className="p-4 md:p-6">
                                                 {/* Header */}
                                                 <div className="flex items-center justify-between mb-4">
                                                     <div className="flex items-center gap-2">
-                                                        <UserCircle className="h-5 w-5 text-blue-600" />
-                                                        <h3 className="font-semibold text-slate-900">Daily Attendance Details</h3>
+                                                        <UserCircle className="h-5 w-5 text-primary" />
+                                                        <h3 className="font-semibold text-foreground">Daily Attendance Details</h3>
                                                     </div>
                                                     <div className="flex items-center gap-2">
                                                         <Button
@@ -309,7 +309,7 @@ export function OrgSummaryTable() {
                                                                 e.stopPropagation()
                                                                 setSelectedEmployeeId('')
                                                             }}
-                                                            className="text-slate-500 hover:text-slate-700"
+                                                            className="text-muted-foreground hover:text-foreground"
                                                         >
                                                             <X className="h-4 w-4" />
                                                         </Button>
@@ -317,7 +317,7 @@ export function OrgSummaryTable() {
                                                 </div>
 
                                                 {/* Attendance Table */}
-                                                <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+                                                <div className="bg-card rounded-xl border border-border/50 overflow-hidden">
                                                     <AttendanceSummaryTable employeeId={parseInt(selectedEmployeeId)} />
                                                 </div>
                                             </div>

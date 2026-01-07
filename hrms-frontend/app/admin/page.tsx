@@ -146,13 +146,13 @@ function AdminDashboardContent() {
 
     if (isLoading) {
         return (
-            <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100">
+            <div className="min-h-screen flex items-center justify-center bg-background">
                 <div className="text-center">
                     <div className="relative">
-                        <div className="animate-spin rounded-full h-16 w-16 border-4 border-blue-200 border-t-blue-600 mx-auto"></div>
-                        <Sparkles className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-6 w-6 text-blue-600" />
+                        <div className="animate-spin rounded-full h-16 w-16 border-4 border-primary/20 border-t-primary mx-auto"></div>
+                        <Sparkles className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-6 w-6 text-primary animate-pulse" />
                     </div>
-                    <p className="text-gray-600 mt-4 font-medium">Loading Dashboard...</p>
+                    <p className="text-muted-foreground mt-4 font-medium">Loading Dashboard...</p>
                 </div>
             </div>
         )
@@ -162,41 +162,41 @@ function AdminDashboardContent() {
     const isSelfDashboardTab = selfDashboardTabs.includes(activeSection as SelfDashboardTab)
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-50 flex">
+        <div className="min-h-screen flex">
             {/* Mobile Menu Overlay */}
             {mobileMenuOpen && (
                 <div
-                    className="fixed inset-0 bg-black/40 backdrop-blur-sm z-40 lg:hidden transition-opacity"
+                    className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 lg:hidden transition-opacity"
                     onClick={() => setMobileMenuOpen(false)}
                 />
             )}
 
             {/* Sidebar */}
             <aside className={cn(
-                "fixed lg:sticky top-0 left-0 z-50 h-screen bg-white border-r border-slate-200 flex flex-col transition-all duration-300 ease-in-out shadow-sm",
+                "fixed lg:sticky top-0 left-0 z-50 h-screen glass-card flex flex-col transition-all duration-300 ease-in-out",
                 sidebarCollapsed ? "w-[72px]" : "w-72",
                 mobileMenuOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
             )}>
                 {/* Sidebar Header */}
                 <div className={cn(
-                    "flex items-center gap-3 p-4 border-b border-slate-100",
+                    "flex items-center gap-3 p-4 border-b border-border/50",
                     sidebarCollapsed && "justify-center"
                 )}>
-                    <div className="h-10 w-10 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center flex-shrink-0 shadow-lg shadow-blue-600/20">
+                    <div className="h-10 w-10 bg-gradient-primary rounded-xl flex items-center justify-center flex-shrink-0 shadow-lg shadow-primary/30 glow">
                         <Settings className="h-5 w-5 text-white" />
                     </div>
                     {!sidebarCollapsed && (
-                        <div className="overflow-hidden">
-                            <h1 className="font-bold text-slate-900 truncate">Admin Panel</h1>
-                            <p className="text-xs text-slate-500 truncate">HRMS Dashboard</p>
+                        <div className="flex flex-col">
+                            <h2 className="text-base font-bold text-foreground tracking-tight leading-tight">Admin Panel</h2>
+                            <p className="text-[10px] uppercase font-semibold tracking-wider text-muted-foreground/70">HRMS Dashboard</p>
                         </div>
                     )}
                     {/* Mobile Close Button */}
                     <button
                         onClick={() => setMobileMenuOpen(false)}
-                        className="lg:hidden ml-auto p-1.5 hover:bg-slate-100 rounded-lg transition-colors"
+                        className="lg:hidden ml-auto p-1.5 hover:bg-accent rounded-lg transition-colors"
                     >
-                        <X className="h-5 w-5 text-slate-500" />
+                        <X className="h-5 w-5 text-muted-foreground" />
                     </button>
                 </div>
 
@@ -221,28 +221,28 @@ function AdminDashboardContent() {
                                         }
                                     }}
                                     className={cn(
-                                        "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200",
+                                        "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-300",
                                         hasActiveItem
-                                            ? "bg-gradient-to-r from-blue-50 to-indigo-50 text-blue-700"
-                                            : "text-slate-600 hover:bg-slate-50 hover:text-slate-900",
+                                            ? "bg-gradient-accent text-primary"
+                                            : "text-muted-foreground hover:bg-accent hover:text-foreground",
                                         sidebarCollapsed && "justify-center px-2"
                                     )}
                                     title={sidebarCollapsed ? group.label : undefined}
                                 >
                                     <div className={cn(
-                                        "p-1.5 rounded-lg transition-colors",
-                                        hasActiveItem ? "bg-blue-100" : "bg-slate-100"
+                                        "p-1.5 rounded-lg transition-all duration-300",
+                                        hasActiveItem ? "bg-primary/20 shadow-sm shadow-primary/20" : "bg-muted"
                                     )}>
                                         <GroupIcon className={cn(
                                             "h-4 w-4",
-                                            hasActiveItem ? "text-blue-600" : "text-slate-500"
+                                            hasActiveItem ? "text-primary" : "text-muted-foreground"
                                         )} />
                                     </div>
                                     {!sidebarCollapsed && (
                                         <>
                                             <span className="flex-1 text-left">{group.label}</span>
                                             <ChevronRight className={cn(
-                                                "h-4 w-4 text-slate-400 transition-transform duration-200",
+                                                "h-4 w-4 text-muted-foreground transition-transform duration-300",
                                                 isExpanded && "rotate-90"
                                             )} />
                                         </>
@@ -251,7 +251,7 @@ function AdminDashboardContent() {
 
                                 {/* Sub Items */}
                                 {!sidebarCollapsed && isExpanded && (
-                                    <div className="ml-4 pl-4 border-l border-slate-200 space-y-1">
+                                    <div className="ml-4 pl-4 border-l border-border/50 space-y-1">
                                         {group.subItems.map(item => {
                                             const ItemIcon = item.icon
                                             const isActive = activeSection === item.id
@@ -261,15 +261,15 @@ function AdminDashboardContent() {
                                                     key={item.id}
                                                     onClick={() => handleNavClick(item.id)}
                                                     className={cn(
-                                                        "w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-all duration-200",
+                                                        "w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm transition-all duration-300",
                                                         isActive
-                                                            ? "bg-blue-600 text-white shadow-md shadow-blue-600/25"
-                                                            : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                                                            ? "bg-gradient-primary text-white shadow-md shadow-primary/30 glow-sm"
+                                                            : "text-muted-foreground hover:bg-accent hover:text-foreground"
                                                     )}
                                                 >
                                                     <ItemIcon className={cn(
                                                         "h-4 w-4",
-                                                        isActive ? "text-white" : "text-slate-400"
+                                                        isActive ? "text-white" : "text-muted-foreground"
                                                     )} />
                                                     <span>{item.label}</span>
                                                 </button>
@@ -283,17 +283,17 @@ function AdminDashboardContent() {
                 </nav>
 
                 {/* Sidebar Footer */}
-                <div className="border-t border-slate-100 p-3">
+                <div className="border-t border-border/50 p-3">
                     {/* User Profile Card */}
                     {!sidebarCollapsed && (
-                        <div className="mb-3 p-3 bg-gradient-to-br from-slate-50 to-slate-100 rounded-xl">
+                        <div className="mb-3 p-3 bg-gradient-accent rounded-xl border border-primary/10">
                             <div className="flex items-center gap-3">
-                                <div className="h-9 w-9 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-lg flex items-center justify-center text-white font-semibold text-sm shadow-sm">
+                                <div className="h-9 w-9 bg-gradient-primary rounded-lg flex items-center justify-center text-white font-semibold text-sm shadow-lg shadow-primary/30">
                                     {profile?.name?.charAt(0).toUpperCase() || 'A'}
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                    <p className="text-sm font-medium text-slate-900 truncate">{profile?.name}</p>
-                                    <p className="text-xs text-slate-500 truncate">Administrator</p>
+                                    <p className="text-sm font-medium text-foreground truncate">{profile?.name}</p>
+                                    <p className="text-xs text-muted-foreground truncate">Administrator</p>
                                 </div>
                             </div>
                         </div>
@@ -302,7 +302,7 @@ function AdminDashboardContent() {
                     {/* Collapse Toggle (Desktop Only) */}
                     <button
                         onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-                        className="hidden lg:flex w-full items-center justify-center gap-2 px-3 py-2 text-sm text-slate-500 hover:bg-slate-100 rounded-lg transition-colors"
+                        className="hidden lg:flex w-full items-center justify-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:bg-accent hover:text-foreground rounded-lg transition-colors"
                     >
                         {sidebarCollapsed ? (
                             <ChevronRight className="h-5 w-5" />
@@ -319,14 +319,14 @@ function AdminDashboardContent() {
             {/* Main Content Area */}
             <div className="flex-1 flex flex-col min-h-screen">
                 {/* Top Header */}
-                <header className="sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-slate-200/80">
+                <header className="sticky top-0 z-30 glass border-b border-border/50">
                     <div className="px-4 lg:px-6 py-4 flex items-center justify-between gap-4">
                         {/* Mobile Menu Button */}
                         <button
                             onClick={() => setMobileMenuOpen(true)}
-                            className="lg:hidden p-2 -ml-2 hover:bg-slate-100 rounded-lg transition-colors"
+                            className="lg:hidden p-2 -ml-2 hover:bg-accent rounded-lg transition-colors"
                         >
-                            <Menu className="h-5 w-5 text-slate-600" />
+                            <Menu className="h-5 w-5 text-foreground" />
                         </button>
 
                         {/* Page Title & Greeting */}
@@ -335,7 +335,7 @@ function AdminDashboardContent() {
                         {/* Actions */}
                         <div className="flex items-center gap-2 sm:gap-3">
                             <MissingEntryModal />
-                            <Button onClick={signOut} variant="outline" size="sm" className="rounded-lg border-slate-200 hover:bg-slate-50">
+                            <Button onClick={signOut} variant="outline" size="sm" className="border-border/50 hover:bg-accent hover:border-primary/50 transition-all">
                                 <LogOut className="mr-2 h-4 w-4" />
                                 <span className="hidden sm:inline">Sign Out</span>
                                 <span className="sm:hidden">Exit</span>
@@ -353,8 +353,8 @@ function AdminDashboardContent() {
                     {activeSection === 'overview' && (
                         <div className="mb-6">
                             <div className="flex items-center gap-2 mb-4">
-                                <Sparkles className="h-5 w-5 text-amber-500" />
-                                <h3 className="font-semibold text-slate-700">
+                                <Sparkles className="h-5 w-5 text-amber-400" />
+                                <h3 className="font-semibold text-foreground">
                                     Today, {new Date().toLocaleDateString('en-US', {
                                         weekday: 'long',
                                         month: 'long',
@@ -424,9 +424,9 @@ function AdminDashboardContent() {
                 </main>
 
                 {/* Footer */}
-                <footer className="border-t border-slate-200 bg-white/50 mt-auto">
+                <footer className="border-t border-border/50 bg-card/50 mt-auto">
                     <div className="px-4 lg:px-6 py-4">
-                        <p className="text-center text-sm text-slate-500">
+                        <p className="text-center text-sm text-muted-foreground">
                             ARY Tech HRMS • Built for seamless workforce management
                         </p>
                     </div>

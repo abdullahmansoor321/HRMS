@@ -36,33 +36,33 @@ import {
 import { Shield, Plus, Edit, Trash2, MoreVertical, XCircle, Search, Crown, UserCheck, User } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
-// Role configurations with icons and colors
+// Role configurations with icons and colors - dark mode compatible
 const roleConfigs: Record<string, { icon: React.ComponentType<{ className?: string }>, bgColor: string, textColor: string, iconBg: string }> = {
     admin: {
         icon: Crown,
         bgColor: 'bg-gradient-to-br from-red-500 to-rose-600',
-        textColor: 'text-red-600',
-        iconBg: 'bg-red-100',
+        textColor: 'text-red-400',
+        iconBg: 'bg-red-500/20',
     },
     approver: {
         icon: UserCheck,
         bgColor: 'bg-gradient-to-br from-blue-500 to-indigo-600',
-        textColor: 'text-blue-600',
-        iconBg: 'bg-blue-100',
+        textColor: 'text-blue-400',
+        iconBg: 'bg-blue-500/20',
     },
     employee: {
         icon: User,
         bgColor: 'bg-gradient-to-br from-emerald-500 to-teal-600',
-        textColor: 'text-emerald-600',
-        iconBg: 'bg-emerald-100',
+        textColor: 'text-emerald-400',
+        iconBg: 'bg-emerald-500/20',
     },
 }
 
 const getDefaultRoleConfig = () => ({
     icon: Shield,
     bgColor: 'bg-gradient-to-br from-slate-500 to-slate-600',
-    textColor: 'text-slate-600',
-    iconBg: 'bg-slate-100',
+    textColor: 'text-muted-foreground',
+    iconBg: 'bg-muted/50',
 })
 
 export function RoleManagement() {
@@ -148,12 +148,12 @@ export function RoleManagement() {
 
     if (error) {
         return (
-            <Card className="border-red-200 bg-red-50">
+            <Card className="border-red-500/30 bg-red-500/10">
                 <CardContent className="pt-6">
                     <div className="text-center py-8">
                         <XCircle className="h-12 w-12 text-red-400 mx-auto mb-4" />
-                        <p className="text-sm text-red-600 font-medium">Failed to load roles</p>
-                        <p className="text-xs text-red-500 mt-2">
+                        <p className="text-sm text-red-400 font-medium">Failed to load roles</p>
+                        <p className="text-xs text-red-400/80 mt-2">
                             {error instanceof Error ? error.message : 'Unknown error'}
                         </p>
                     </div>
@@ -164,21 +164,21 @@ export function RoleManagement() {
 
     if (isLoading) {
         return (
-            <Card className="border-slate-200">
+            <Card className="glass-card border-border/50">
                 <CardHeader>
                     <div className="flex items-center gap-3">
-                        <Skeleton className="h-10 w-10 rounded-xl" />
+                        <Skeleton className="h-10 w-10 rounded-xl bg-muted/50" />
                         <div className="space-y-2">
-                            <Skeleton className="h-5 w-40" />
-                            <Skeleton className="h-4 w-60" />
+                            <Skeleton className="h-5 w-40 bg-muted/50" />
+                            <Skeleton className="h-4 w-60 bg-muted/50" />
                         </div>
                     </div>
                 </CardHeader>
                 <CardContent>
                     <div className="grid gap-4 md:grid-cols-3">
-                        <Skeleton className="h-36 rounded-xl" />
-                        <Skeleton className="h-36 rounded-xl" />
-                        <Skeleton className="h-36 rounded-xl" />
+                        <Skeleton className="h-36 rounded-xl bg-muted/50" />
+                        <Skeleton className="h-36 rounded-xl bg-muted/50" />
+                        <Skeleton className="h-36 rounded-xl bg-muted/50" />
                     </div>
                 </CardContent>
             </Card>
@@ -187,7 +187,7 @@ export function RoleManagement() {
 
     return (
         <>
-            <Card className="border-slate-200 shadow-sm">
+            <Card className="glass-card border-border/50">
                 <CardHeader className="pb-4">
                     <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                         <div className="flex items-center gap-3">
@@ -195,7 +195,7 @@ export function RoleManagement() {
                                 <Shield className="h-5 w-5 text-white" />
                             </div>
                             <div>
-                                <CardTitle className="text-lg">System Roles</CardTitle>
+                                <CardTitle className="text-lg text-foreground">System Roles</CardTitle>
                                 <CardDescription className="text-sm">
                                     {roles?.length || 0} roles defined
                                 </CardDescription>
@@ -211,12 +211,12 @@ export function RoleManagement() {
                     {/* Search */}
                     {roles && roles.length > 0 && (
                         <div className="relative">
-                            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                             <Input
                                 placeholder="Search roles..."
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
-                                className="pl-10 bg-slate-50 border-slate-200 focus:bg-white transition-colors"
+                                className="pl-10 bg-muted/50 border-border/50 focus:bg-background transition-colors"
                             />
                         </div>
                     )}
@@ -230,7 +230,7 @@ export function RoleManagement() {
                                 return (
                                     <Card
                                         key={role.role_id}
-                                        className="group relative overflow-hidden border-2 border-slate-200 hover:border-violet-200 transition-all duration-200 hover:shadow-lg"
+                                        className="group relative overflow-hidden border-2 border-border/50 hover:border-violet-500/30 transition-all duration-200 hover:shadow-lg"
                                     >
                                         {/* Color bar */}
                                         <div className={cn("absolute top-0 left-0 right-0 h-1", config.bgColor)} />
@@ -245,7 +245,7 @@ export function RoleManagement() {
                                                         <Icon className={cn("h-5 w-5", config.textColor)} />
                                                     </div>
                                                     <div>
-                                                        <CardTitle className="text-base">{role.role_name}</CardTitle>
+                                                        <CardTitle className="text-base text-foreground">{role.role_name}</CardTitle>
                                                         <Badge variant="outline" className="mt-1 text-xs font-mono">
                                                             ID: {role.role_id}
                                                         </Badge>
@@ -264,7 +264,7 @@ export function RoleManagement() {
                                                     <DropdownMenuContent align="end" className="w-44">
                                                         {/* Disable editing/deleting for the default employee role */}
                                                         {role.role_name.toLowerCase() === 'employee' ? (
-                                                            <DropdownMenuItem disabled className="text-slate-400 cursor-not-allowed">
+                                                            <DropdownMenuItem disabled className="text-muted-foreground cursor-not-allowed">
                                                                 <Edit className="mr-2 h-4 w-4" />
                                                                 Edit Role
                                                             </DropdownMenuItem>
@@ -276,7 +276,7 @@ export function RoleManagement() {
                                                         )}
                                                         <DropdownMenuSeparator />
                                                         {role.role_name.toLowerCase() === 'employee' ? (
-                                                            <DropdownMenuItem disabled className="text-slate-400 cursor-not-allowed">
+                                                            <DropdownMenuItem disabled className="text-muted-foreground cursor-not-allowed">
                                                                 <Trash2 className="mr-2 h-4 w-4" />
                                                                 Delete Role
                                                             </DropdownMenuItem>
@@ -300,13 +300,13 @@ export function RoleManagement() {
                         </div>
                     ) : (
                         <div className="text-center py-12">
-                            <div className="h-16 w-16 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                                <Shield className="h-8 w-8 text-slate-400" />
+                            <div className="h-16 w-16 bg-muted/50 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                                <Shield className="h-8 w-8 text-muted-foreground" />
                             </div>
-                            <p className="text-slate-600 font-medium">
+                            <p className="text-foreground font-medium">
                                 {searchTerm ? 'No roles match your search' : 'No roles defined yet'}
                             </p>
-                            <p className="text-sm text-slate-500 mt-1">
+                            <p className="text-sm text-muted-foreground mt-1">
                                 {searchTerm
                                     ? 'Try a different search term'
                                     : 'Create roles to control system access'}
@@ -327,10 +327,10 @@ export function RoleManagement() {
                 <DialogContent className="sm:max-w-md">
                     <DialogHeader>
                         <div className="flex items-center gap-3 mb-2">
-                            <div className="h-10 w-10 bg-violet-100 rounded-xl flex items-center justify-center">
-                                <Shield className="h-5 w-5 text-violet-600" />
+                            <div className="h-10 w-10 bg-violet-500/20 rounded-xl flex items-center justify-center">
+                                <Shield className="h-5 w-5 text-violet-400" />
                             </div>
-                            <DialogTitle>{editingRole ? 'Edit Role' : 'Create New Role'}</DialogTitle>
+                            <DialogTitle className="text-foreground">{editingRole ? 'Edit Role' : 'Create New Role'}</DialogTitle>
                         </div>
                         <DialogDescription>
                             {editingRole
@@ -349,7 +349,7 @@ export function RoleManagement() {
                                 }
                                 placeholder="e.g., Manager, Supervisor"
                                 required
-                                className="bg-slate-50 focus:bg-white"
+                                className="bg-muted/50 focus:bg-background"
                             />
                         </div>
                         {/* description removed */}
@@ -381,13 +381,13 @@ export function RoleManagement() {
                 <AlertDialogContent className="max-w-md">
                     <AlertDialogHeader>
                         <div className="flex items-center gap-3 mb-2">
-                            <div className="h-10 w-10 bg-red-100 rounded-xl flex items-center justify-center">
-                                <Trash2 className="h-5 w-5 text-red-600" />
+                            <div className="h-10 w-10 bg-red-500/20 rounded-xl flex items-center justify-center">
+                                <Trash2 className="h-5 w-5 text-red-400" />
                             </div>
-                            <AlertDialogTitle>Delete Role</AlertDialogTitle>
+                            <AlertDialogTitle className="text-foreground">Delete Role</AlertDialogTitle>
                         </div>
                         <AlertDialogDescription className="text-left">
-                            Are you sure you want to delete <strong className="text-slate-900">{deleteDialog.role?.role_name}</strong>?
+                            Are you sure you want to delete <strong className="text-foreground">{deleteDialog.role?.role_name}</strong>?
                             This will remove all role assignments. This action cannot be undone.
                         </AlertDialogDescription>
                     </AlertDialogHeader>

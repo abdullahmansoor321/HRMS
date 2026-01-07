@@ -117,7 +117,7 @@ export function TeamForm({ open, onOpenChange, team }: TeamFormProps) {
                                 ))}
                             </SelectContent>
                         </Select>
-                        <p className="text-xs text-gray-500">
+                        <p className="text-xs text-muted-foreground">
                             Employees in this team will inherit this policy unless they have individual overrides.
                             {formData.default_policy_id && (
                                 <Button

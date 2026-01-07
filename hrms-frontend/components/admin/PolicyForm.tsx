@@ -136,10 +136,10 @@ export function PolicyForm({ open, onOpenChange, policy }: PolicyFormProps) {
             // Handle employee assignments if changed
             if (assignmentsChanged && policyId) {
                 const effectiveDateStr = format(effectiveFrom, 'yyyy-MM-dd')
-                
+
                 // Find employees to add (newly selected)
                 const toAdd = selectedEmployeeIds.filter((id) => !currentlyAssignedIds.includes(id))
-                
+
                 // Find employees to remove (previously assigned but now unselected)
                 const toRemove = currentlyAssignedIds.filter((id) => !selectedEmployeeIds.includes(id))
 
@@ -213,7 +213,7 @@ export function PolicyForm({ open, onOpenChange, policy }: PolicyFormProps) {
             console.error('Error saving policy (full):', error)
             console.error('Error type:', typeof error)
             console.error('Error JSON:', JSON.stringify(error, null, 2))
-            
+
             let errorMessage = 'An unexpected error occurred'
             if (error instanceof Error) {
                 errorMessage = error.message
@@ -228,7 +228,7 @@ export function PolicyForm({ open, onOpenChange, policy }: PolicyFormProps) {
                     errorMessage = `Database error (code: ${code})`
                 }
             }
-            
+
             toast.error('Failed to save policy', { description: errorMessage })
         } finally {
             setIsAssigning(false)
@@ -275,7 +275,7 @@ export function PolicyForm({ open, onOpenChange, policy }: PolicyFormProps) {
                                 onChange={(e) => setFormData({ ...formData, base_required_hours: e.target.value })}
                                 required
                             />
-                            <p className="text-xs text-gray-500">
+                            <p className="text-xs text-muted-foreground">
                                 Minimum hours employees must work per day
                             </p>
                         </div>
@@ -300,7 +300,7 @@ export function PolicyForm({ open, onOpenChange, policy }: PolicyFormProps) {
                             </div>
                         </div>
 
-                        <p className="text-xs text-gray-500">
+                        <p className="text-xs text-muted-foreground">
                             Core hours are the time window when employees must be present
                         </p>
 
@@ -336,7 +336,7 @@ export function PolicyForm({ open, onOpenChange, policy }: PolicyFormProps) {
                                 onChange={setSelectedEmployeeIds}
                                 placeholder="Search and select employees..."
                             />
-                            <p className="text-xs text-gray-500">
+                            <p className="text-xs text-muted-foreground">
                                 {selectedEmployeeIds.length} employee(s) selected
                                 {policy && currentlyAssignedIds.length > 0 && (
                                     <span> • Currently {currentlyAssignedIds.length} assigned</span>
@@ -346,10 +346,10 @@ export function PolicyForm({ open, onOpenChange, policy }: PolicyFormProps) {
 
                         {/* Show effective date only if assignments changed */}
                         {assignmentsChanged && (
-                            <div className="space-y-2 p-3 bg-blue-50 rounded-lg border border-blue-200">
+                            <div className="space-y-2 p-3 bg-blue-500/10 rounded-lg border border-blue-500/30">
                                 <div className="flex items-center gap-2">
-                                    <Calendar className="h-4 w-4 text-blue-600" />
-                                    <Label className="text-sm font-medium text-blue-800">
+                                    <Calendar className="h-4 w-4 text-blue-400" />
+                                    <Label className="text-sm font-medium text-blue-400">
                                         Effective From Date *
                                     </Label>
                                 </div>
@@ -358,7 +358,7 @@ export function PolicyForm({ open, onOpenChange, policy }: PolicyFormProps) {
                                     onChange={(date) => date && setEffectiveFrom(date)}
                                     placeholder="Select effective date"
                                 />
-                                <p className="text-xs text-blue-600">
+                                <p className="text-xs text-blue-400/80">
                                     Policy assignments will be recorded in history from this date.
                                     Past attendance calculations will not be affected.
                                 </p>

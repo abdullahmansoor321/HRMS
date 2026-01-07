@@ -517,8 +517,8 @@ export function EditMissingEntryModal({ request, session, open, onOpenChange }: 
         <Dialog open={open} onOpenChange={(isOpen) => onOpenChange(isOpen)}>
             <DialogContent className="sm:max-w-5xl max-h-[90vh] flex flex-col">
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2">
-                        <Clock3 className="h-5 w-5 text-blue-600" />
+                    <DialogTitle className="flex items-center gap-2 text-foreground">
+                        <Clock3 className="h-5 w-5 text-primary" />
                         Edit Missing Entry Request
                     </DialogTitle>
                     <DialogDescription>
@@ -528,21 +528,21 @@ export function EditMissingEntryModal({ request, session, open, onOpenChange }: 
 
                 <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-8 py-4 overflow-y-auto flex-1">
                     {/* LEFT COLUMN: Date & Review */}
-                    <div className="space-y-6 border-r border-slate-200 pr-8">
+                    <div className="space-y-6 border-r border-border/50 pr-8">
                         {/* Form error card */}
                         {formError && (
                             <div className="mb-4">
-                                <div className="rounded-md bg-red-50 border border-red-100 p-4">
-                                    <p className="font-medium text-red-800">{formError}</p>
+                                <div className="rounded-xl bg-red-500/10 border border-red-500/30 p-4">
+                                    <p className="font-medium text-red-400">{formError}</p>
                                 </div>
                             </div>
                         )}
 
                         {/* Date Selection */}
                         <div className="space-y-3">
-                            <div className="flex items-center gap-2 pb-2 border-b">
-                                <Calendar className="h-4 w-4 text-blue-600" />
-                                <h3 className="font-semibold text-slate-900">Select Date</h3>
+                            <div className="flex items-center gap-2 pb-2 border-b border-border/50">
+                                <Calendar className="h-4 w-4 text-primary" />
+                                <h3 className="font-semibold text-foreground">Select Date</h3>
                             </div>
                             <DatePicker
                                 value={date}
@@ -552,28 +552,28 @@ export function EditMissingEntryModal({ request, session, open, onOpenChange }: 
                                 maxDate={today}
                             />
                             {fieldErrors.date && <p className="text-sm text-red-600 mt-1">{fieldErrors.date}</p>}
-                            <p className="text-xs text-slate-500">Last 7 days only</p>
+                            <p className="text-xs text-muted-foreground">Last 7 days only</p>
                         </div>
 
                         {/* Step 2: View Existing Entries */}
                         {date && !isLoadingEvents && (
                             <div className="space-y-3">
-                                <div className="flex items-center gap-2 pb-2 border-b">
-                                    <Clock className="h-4 w-4 text-blue-600" />
-                                    <h3 className="font-semibold text-slate-900">Current Entries</h3>
+                                <div className="flex items-center gap-2 pb-2 border-b border-border/50">
+                                    <Clock className="h-4 w-4 text-primary" />
+                                    <h3 className="font-semibold text-foreground">Current Entries</h3>
                                 </div>
 
 
 
-                                <Card className="p-4 bg-gradient-to-br from-blue-50 to-slate-50 border-slate-200">
-                                    <div className="text-xs font-medium text-slate-600 mb-3 uppercase tracking-wide">
+                                <Card className="p-4 bg-gradient-to-br from-primary/10 to-blue-500/10 border-border/50">
+                                    <div className="text-xs font-medium text-muted-foreground mb-3 uppercase tracking-wide">
                                         {date ? format(date, 'EEE, MMM d') : ''}
                                     </div>
 
                                     <div className="space-y-2">
                                         {existingEvents.length === 0 ? (
-                                            <div className="rounded-lg p-4 bg-slate-50 border-2 border-dashed border-slate-300 text-center">
-                                                <div className="text-sm text-slate-500 italic">No attendance records for this date</div>
+                                            <div className="rounded-xl p-4 bg-muted/50 border-2 border-dashed border-border text-center">
+                                                <div className="text-sm text-muted-foreground italic">No attendance records for this date</div>
                                             </div>
                                         ) : (
                                             <>
@@ -595,22 +595,22 @@ export function EditMissingEntryModal({ request, session, open, onOpenChange }: 
                                                     sessions.reverse()
 
                                                     return sessions.map((session, idx) => (
-                                                        <div key={idx} className="rounded-lg p-2 bg-white border border-slate-200">
-                                                            <div className="text-[10px] font-bold text-slate-400 uppercase mb-1">Session {sessions.length - idx}</div>
+                                                        <div key={idx} className="rounded-xl p-2 bg-card border border-border/50">
+                                                            <div className="text-[10px] font-bold text-muted-foreground uppercase mb-1">Session {sessions.length - idx}</div>
                                                             <div className="flex items-center justify-between text-xs">
                                                                 <div className="flex items-center gap-1.5">
-                                                                    <LogIn className="h-3 w-3 text-green-600" />
-                                                                    <span className="font-semibold text-green-700">
+                                                                    <LogIn className="h-3 w-3 text-emerald-400" />
+                                                                    <span className="font-semibold text-emerald-400">
                                                                         {session.checkIn && format(new Date(session.checkIn.event_timestamp), 'h:mm a')}
                                                                     </span>
                                                                 </div>
-                                                                <span className="text-slate-400">→</span>
+                                                                <span className="text-muted-foreground">→</span>
                                                                 <div className="flex items-center gap-1.5">
-                                                                    <LogOut className="h-3 w-3 text-red-600" />
-                                                                    <span className="font-semibold text-red-700">
+                                                                    <LogOut className="h-3 w-3 text-red-400" />
+                                                                    <span className="font-semibold text-red-400">
                                                                         {session.checkOut
                                                                             ? format(new Date(session.checkOut.event_timestamp), 'h:mm a')
-                                                                            : <span className="italic text-slate-400">Pending</span>
+                                                                            : <span className="italic text-muted-foreground">Pending</span>
                                                                         }
                                                                     </span>
                                                                 </div>
@@ -624,13 +624,13 @@ export function EditMissingEntryModal({ request, session, open, onOpenChange }: 
                                 </Card>
 
                                 <div className={cn(
-                                    "rounded-lg p-3 border-l-4 text-sm transition-all",
-                                    (partnerRequest || session) ? "bg-blue-50 border-l-blue-500 text-blue-700" : "bg-amber-50 border-l-amber-500 text-amber-700"
+                                    "rounded-xl p-3 border-l-4 text-sm transition-all",
+                                    (partnerRequest || session) ? "bg-blue-500/10 border-l-blue-500 text-blue-400" : "bg-amber-500/10 border-l-amber-500 text-amber-400"
                                 )}>
                                     <div className="font-semibold mb-1">
                                         {(partnerRequest || session) ? "Paired Session Edit" : "Single Entry Edit"}
                                     </div>
-                                    <div className="text-xs">
+                                    <div className="text-xs opacity-80">
                                         {(partnerRequest || session) ? "Editing this session will also update the paired request(s)." : "Edit this single missing entry."}
                                     </div>
                                 </div>
@@ -650,9 +650,9 @@ export function EditMissingEntryModal({ request, session, open, onOpenChange }: 
                         {date && !isLoadingEvents && (
                             <>
                                 <div className="space-y-3">
-                                    <div className="flex items-center gap-2 pb-2 border-b">
-                                        <Clock3 className="h-4 w-4 text-blue-600" />
-                                        <h3 className="font-semibold text-slate-900">Proposed Times</h3>
+                                    <div className="flex items-center gap-2 pb-2 border-b border-border/50">
+                                        <Clock3 className="h-4 w-4 text-primary" />
+                                        <h3 className="font-semibold text-foreground">Proposed Times</h3>
                                     </div>
 
                                     <div className="space-y-4">
@@ -660,11 +660,11 @@ export function EditMissingEntryModal({ request, session, open, onOpenChange }: 
                                             // Show both times for session edit (editable only if that side is pending)
                                             <div className="grid grid-cols-2 gap-4">
                                                 <div className="space-y-2">
-                                                    <Label className="flex items-center gap-2 font-medium text-slate-900">
-                                                        <LogIn className="h-4 w-4 text-green-600" />
+                                                    <Label className="flex items-center gap-2 font-medium text-foreground">
+                                                        <LogIn className="h-4 w-4 text-emerald-400" />
                                                         Check In Time
                                                         {session && session.checkIn && session.checkIn.status !== 'PENDING' && (
-                                                            <span className="text-xs text-slate-400 ml-2">(Read-only)</span>
+                                                            <span className="text-xs text-muted-foreground ml-2">(Read-only)</span>
                                                         )}
                                                     </Label>
                                                     <TimePicker
@@ -676,11 +676,11 @@ export function EditMissingEntryModal({ request, session, open, onOpenChange }: 
                                                     {fieldErrors.time && <p className="text-sm text-red-600 mt-1">{fieldErrors.time}</p>}
                                                 </div>
                                                 <div className="space-y-2">
-                                                    <Label className="flex items-center gap-2 font-medium text-slate-900">
-                                                        <LogOut className="h-4 w-4 text-red-600" />
+                                                    <Label className="flex items-center gap-2 font-medium text-foreground">
+                                                        <LogOut className="h-4 w-4 text-red-400" />
                                                         Check Out Time
                                                         {session && session.checkOut && session.checkOut.status !== 'PENDING' && (
-                                                            <span className="text-xs text-slate-400 ml-2">(Read-only)</span>
+                                                            <span className="text-xs text-muted-foreground ml-2">(Read-only)</span>
                                                         )}
                                                     </Label>
                                                     <TimePicker
@@ -694,15 +694,15 @@ export function EditMissingEntryModal({ request, session, open, onOpenChange }: 
                                             </div>
                                         ) : (
                                             <div className="space-y-2">
-                                                <Label className="flex items-center gap-2 font-medium text-slate-900">
+                                                <Label className="flex items-center gap-2 font-medium text-foreground">
                                                     {request?.entry_type === 'CHECK_IN' ? (
                                                         <>
-                                                            <LogIn className="h-4 w-4 text-green-600" />
+                                                            <LogIn className="h-4 w-4 text-emerald-400" />
                                                             Check In Time
                                                         </>
                                                     ) : (
                                                         <>
-                                                            <LogOut className="h-4 w-4 text-red-600" />
+                                                            <LogOut className="h-4 w-4 text-red-400" />
                                                             Check Out Time
                                                         </>
                                                     )}
@@ -724,9 +724,9 @@ export function EditMissingEntryModal({ request, session, open, onOpenChange }: 
 
                                 {/* Step 4: Reason */}
                                 <div className="space-y-3">
-                                    <div className="flex items-center gap-2 pb-2 border-b">
-                                        <AlertCircle className="h-4 w-4 text-blue-600" />
-                                        <h3 className="font-semibold text-slate-900">Reason</h3>
+                                    <div className="flex items-center gap-2 pb-2 border-b border-border/50">
+                                        <AlertCircle className="h-4 w-4 text-primary" />
+                                        <h3 className="font-semibold text-foreground">Reason</h3>
                                     </div>
                                     <Textarea
                                         value={reason}

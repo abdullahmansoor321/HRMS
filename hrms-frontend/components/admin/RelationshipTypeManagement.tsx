@@ -132,12 +132,12 @@ export function RelationshipTypeManagement() {
 
     if (error) {
         return (
-            <Card className="border-red-200 bg-red-50">
+            <Card className="border-red-500/30 bg-red-500/10">
                 <CardContent className="pt-6">
                     <div className="text-center py-8">
                         <XCircle className="h-12 w-12 text-red-400 mx-auto mb-4" />
-                        <p className="text-sm text-red-600 font-medium">Failed to load relationship types</p>
-                        <p className="text-xs text-red-500 mt-2">
+                        <p className="text-sm text-red-400 font-medium">Failed to load relationship types</p>
+                        <p className="text-xs text-red-400/80 mt-2">
                             {error instanceof Error ? error.message : 'Unknown error'}
                         </p>
                     </div>
@@ -148,20 +148,20 @@ export function RelationshipTypeManagement() {
 
     if (isLoading) {
         return (
-            <Card className="border-slate-200">
+            <Card className="glass-card border-border/50">
                 <CardHeader>
                     <div className="flex items-center gap-3">
-                        <Skeleton className="h-10 w-10 rounded-xl" />
+                        <Skeleton className="h-10 w-10 rounded-xl bg-muted/50" />
                         <div className="space-y-2">
-                            <Skeleton className="h-5 w-40" />
-                            <Skeleton className="h-4 w-60" />
+                            <Skeleton className="h-5 w-40 bg-muted/50" />
+                            <Skeleton className="h-4 w-60 bg-muted/50" />
                         </div>
                     </div>
                 </CardHeader>
                 <CardContent>
                     <div className="space-y-3">
-                        <Skeleton className="h-20 w-full rounded-xl" />
-                        <Skeleton className="h-20 w-full rounded-xl" />
+                        <Skeleton className="h-20 w-full rounded-xl bg-muted/50" />
+                        <Skeleton className="h-20 w-full rounded-xl bg-muted/50" />
                     </div>
                 </CardContent>
             </Card>
@@ -170,7 +170,7 @@ export function RelationshipTypeManagement() {
 
     return (
         <>
-            <Card className="border-slate-200 shadow-sm">
+            <Card className="glass-card border-border/50">
                 <CardHeader className="pb-4">
                     <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                         <div className="flex items-center gap-3">
@@ -178,7 +178,7 @@ export function RelationshipTypeManagement() {
                                 <GitBranch className="h-5 w-5 text-white" />
                             </div>
                             <div>
-                                <CardTitle className="text-lg">Relationship Types</CardTitle>
+                                <CardTitle className="text-lg text-foreground">Relationship Types</CardTitle>
                                 <CardDescription className="text-sm">
                                     {relationshipTypes?.length || 0} types defined
                                 </CardDescription>
@@ -194,12 +194,12 @@ export function RelationshipTypeManagement() {
                     {/* Search */}
                     {relationshipTypes && relationshipTypes.length > 0 && (
                         <div className="relative">
-                            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                             <Input
                                 placeholder="Search relationship types..."
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
-                                className="pl-10 bg-slate-50 border-slate-200 focus:bg-white transition-colors"
+                                className="pl-10 bg-muted/50 border-border/50 focus:bg-background transition-colors"
                             />
                         </div>
                     )}
@@ -210,13 +210,13 @@ export function RelationshipTypeManagement() {
                             {attendanceTypes.length > 0 && (
                                 <div className="space-y-3">
                                     <div className="flex items-center gap-2">
-                                        <div className="h-6 w-6 bg-blue-100 rounded-lg flex items-center justify-center">
-                                            <Clock className="h-3.5 w-3.5 text-blue-600" />
+                                        <div className="h-6 w-6 bg-blue-500/20 rounded-lg flex items-center justify-center">
+                                            <Clock className="h-3.5 w-3.5 text-blue-400" />
                                         </div>
-                                        <h3 className="text-sm font-medium text-slate-700">
+                                        <h3 className="text-sm font-medium text-foreground">
                                             Attendance Approval Types
                                         </h3>
-                                        <Badge className="bg-blue-100 text-blue-700 border-blue-200">
+                                        <Badge className="bg-blue-500/20 text-blue-400 border-blue-500/30">
                                             {attendanceTypes.length}
                                         </Badge>
                                     </div>
@@ -224,17 +224,17 @@ export function RelationshipTypeManagement() {
                                         {attendanceTypes.map((type) => (
                                             <div
                                                 key={type.relationship_type_id}
-                                                className="group relative p-4 bg-gradient-to-br from-blue-50 to-indigo-50 border-2 border-blue-200 rounded-xl hover:shadow-md transition-all duration-200"
+                                                className="group relative p-4 bg-gradient-to-br from-blue-500/10 to-indigo-500/10 border-2 border-blue-500/30 rounded-xl hover:shadow-md transition-all duration-200"
                                             >
                                                 <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-t-xl" />
 
                                                 <div className="flex items-start justify-between pt-2">
                                                     <div className="flex items-center gap-3">
-                                                        <div className="h-10 w-10 bg-blue-100 rounded-xl flex items-center justify-center">
-                                                            <UserCheck className="h-5 w-5 text-blue-600" />
+                                                        <div className="h-10 w-10 bg-blue-500/20 rounded-xl flex items-center justify-center">
+                                                            <UserCheck className="h-5 w-5 text-blue-400" />
                                                         </div>
                                                         <div>
-                                                            <p className="font-semibold text-slate-900">{type.type_name}</p>
+                                                            <p className="font-semibold text-foreground">{type.type_name}</p>
                                                             <Badge className="mt-1 bg-blue-600 text-white text-xs">
                                                                 Attendance
                                                             </Badge>
@@ -277,10 +277,10 @@ export function RelationshipTypeManagement() {
                             {otherTypes.length > 0 && (
                                 <div className="space-y-3">
                                     <div className="flex items-center gap-2">
-                                        <div className="h-6 w-6 bg-slate-100 rounded-lg flex items-center justify-center">
-                                            <Link2 className="h-3.5 w-3.5 text-slate-600" />
+                                        <div className="h-6 w-6 bg-muted/50 rounded-lg flex items-center justify-center">
+                                            <Link2 className="h-3.5 w-3.5 text-muted-foreground" />
                                         </div>
-                                        <h3 className="text-sm font-medium text-slate-500">
+                                        <h3 className="text-sm font-medium text-muted-foreground">
                                             Other Relationship Types
                                         </h3>
                                         <Badge variant="secondary">
@@ -291,14 +291,14 @@ export function RelationshipTypeManagement() {
                                         {otherTypes.map((type) => (
                                             <div
                                                 key={type.relationship_type_id}
-                                                className="group flex items-center justify-between p-4 bg-white border-2 border-slate-200 rounded-xl hover:border-teal-200 hover:shadow-md transition-all duration-200"
+                                                className="group flex items-center justify-between p-4 bg-card border-2 border-border/50 rounded-xl hover:border-teal-500/30 hover:shadow-md transition-all duration-200"
                                             >
                                                 <div className="flex items-center gap-3">
-                                                    <div className="h-10 w-10 bg-slate-100 rounded-xl flex items-center justify-center">
-                                                        <GitBranch className="h-5 w-5 text-slate-500" />
+                                                    <div className="h-10 w-10 bg-muted/50 rounded-xl flex items-center justify-center">
+                                                        <GitBranch className="h-5 w-5 text-muted-foreground" />
                                                     </div>
                                                     <div>
-                                                        <p className="font-semibold text-slate-900">{type.type_name}</p>
+                                                        <p className="font-semibold text-foreground">{type.type_name}</p>
                                                         {/* description removed */}
                                                     </div>
                                                 </div>
@@ -335,13 +335,13 @@ export function RelationshipTypeManagement() {
                         </div>
                     ) : (
                         <div className="text-center py-12">
-                            <div className="h-16 w-16 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                                <GitBranch className="h-8 w-8 text-slate-400" />
+                            <div className="h-16 w-16 bg-muted/50 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                                <GitBranch className="h-8 w-8 text-muted-foreground" />
                             </div>
-                            <p className="text-slate-600 font-medium">
+                            <p className="text-foreground font-medium">
                                 {searchTerm ? 'No relationship types match your search' : 'No relationship types defined yet'}
                             </p>
-                            <p className="text-sm text-slate-500 mt-1">
+                            <p className="text-sm text-muted-foreground mt-1">
                                 {searchTerm
                                     ? 'Try a different search term'
                                     : 'Create types to define reporting relationships'}
@@ -362,10 +362,10 @@ export function RelationshipTypeManagement() {
                 <DialogContent className="sm:max-w-md">
                     <DialogHeader>
                         <div className="flex items-center gap-3 mb-2">
-                            <div className="h-10 w-10 bg-teal-100 rounded-xl flex items-center justify-center">
-                                <GitBranch className="h-5 w-5 text-teal-600" />
+                            <div className="h-10 w-10 bg-teal-500/20 rounded-xl flex items-center justify-center">
+                                <GitBranch className="h-5 w-5 text-teal-400" />
                             </div>
-                            <DialogTitle>
+                            <DialogTitle className="text-foreground">
                                 {editingType ? 'Edit Relationship Type' : 'Create Relationship Type'}
                             </DialogTitle>
                         </div>
@@ -386,11 +386,11 @@ export function RelationshipTypeManagement() {
                                 }
                                 placeholder="e.g., LINE_MANAGER"
                                 required
-                                className="bg-slate-50 focus:bg-white font-mono"
+                                className="bg-muted/50 focus:bg-background font-mono"
                             />
                         </div>
                         {/* description removed */}
-                        <div className="flex items-start space-x-3 p-4 bg-blue-50 border border-blue-100 rounded-lg">
+                        <div className="flex items-start space-x-3 p-4 bg-blue-500/10 border border-blue-500/30 rounded-lg">
                             <Checkbox
                                 id="used_for_attendance"
                                 checked={formData.used_for_attendance}
@@ -403,10 +403,10 @@ export function RelationshipTypeManagement() {
                                 className="mt-0.5"
                             />
                             <div>
-                                <Label htmlFor="used_for_attendance" className="text-sm font-medium text-slate-900 cursor-pointer">
+                                <Label htmlFor="used_for_attendance" className="text-sm font-medium text-foreground cursor-pointer">
                                     Used for Attendance Approval
                                 </Label>
-                                <p className="text-xs text-slate-500 mt-1">
+                                <p className="text-xs text-muted-foreground mt-1">
                                     If enabled, managers with this relationship can approve attendance requests.
                                 </p>
                             </div>
@@ -448,13 +448,13 @@ export function RelationshipTypeManagement() {
                 <AlertDialogContent className="max-w-md">
                     <AlertDialogHeader>
                         <div className="flex items-center gap-3 mb-2">
-                            <div className="h-10 w-10 bg-red-100 rounded-xl flex items-center justify-center">
-                                <Trash2 className="h-5 w-5 text-red-600" />
+                            <div className="h-10 w-10 bg-red-500/20 rounded-xl flex items-center justify-center">
+                                <Trash2 className="h-5 w-5 text-red-400" />
                             </div>
-                            <AlertDialogTitle>Delete Relationship Type</AlertDialogTitle>
+                            <AlertDialogTitle className="text-foreground">Delete Relationship Type</AlertDialogTitle>
                         </div>
                         <AlertDialogDescription className="text-left">
-                            Are you sure you want to delete <strong className="text-slate-900">{deleteDialog.type?.type_name}</strong>?
+                            Are you sure you want to delete <strong className="text-foreground">{deleteDialog.type?.type_name}</strong>?
                             This may affect existing reporting structures. This action cannot be undone.
                         </AlertDialogDescription>
                     </AlertDialogHeader>

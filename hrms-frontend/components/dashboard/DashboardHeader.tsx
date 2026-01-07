@@ -29,10 +29,10 @@ export function DashboardHeader({ userName }: DashboardHeaderProps) {
 
     return (
         <div className="flex-1 min-w-0">
-            <h2 className="text-xl font-bold text-slate-900 truncate">
+            <h1 className="text-2xl lg:text-3xl font-bold text-foreground truncate tracking-tight">
                 Good {getGreeting()}, {firstName}! 👋
-            </h2>
-            <p className="text-sm text-slate-500 hidden sm:block">
+            </h1>
+            <p className="text-sm lg:text-base text-muted-foreground hidden sm:block mt-1">
                 {getFormattedDate()}
             </p>
         </div>

@@ -223,10 +223,10 @@ export function PendingRequestsSection({ useAdminDataSource = false }: PendingRe
         <div className="space-y-4">
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                    <ClipboardList className="h-5 w-5 text-orange-600" />
-                    <h3 className="text-lg font-semibold text-gray-900">Pending Sessions</h3>
+                    <ClipboardList className="h-5 w-5 text-orange-400" />
+                    <h3 className="text-lg font-semibold text-foreground">Pending Sessions</h3>
                     {sessions && sessions.length > 0 && (
-                        <span className="ml-2 inline-flex items-center rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">
+                        <span className="ml-2 inline-flex items-center rounded-full bg-red-500/20 px-2 py-0.5 text-xs font-medium text-red-400">
                             {sessions.length} session{sessions.length !== 1 ? 's' : ''}
                         </span>
                     )}
@@ -237,14 +237,14 @@ export function PendingRequestsSection({ useAdminDataSource = false }: PendingRe
                 <CardContent className="p-0">
                     {isLoading ? (
                         <div className="p-6 space-y-3">
-                            <div className="h-24 w-full bg-slate-100 rounded animate-pulse" />
-                            <div className="h-24 w-full bg-slate-100 rounded animate-pulse" />
+                            <div className="h-24 w-full bg-muted/50 rounded animate-pulse" />
+                            <div className="h-24 w-full bg-muted/50 rounded animate-pulse" />
                         </div>
                     ) : error ? (
                         <div className="p-6">
-                            <div className="rounded-md bg-yellow-50 border border-yellow-100 p-4">
-                                <p className="font-medium text-yellow-800">Unable to load pending requests</p>
-                                <p className="text-sm text-yellow-700 mt-2">{(error as any)?.message || 'An error occurred while fetching requests.'}</p>
+                            <div className="rounded-md bg-amber-500/10 border border-amber-500/30 p-4">
+                                <p className="font-medium text-amber-400">Unable to load pending requests</p>
+                                <p className="text-sm text-amber-400/80 mt-2">{(error as any)?.message || 'An error occurred while fetching requests.'}</p>
                                 <div className="mt-3">
                                     <Button size="sm" onClick={() => refetch()}>Retry</Button>
                                 </div>
@@ -252,14 +252,14 @@ export function PendingRequestsSection({ useAdminDataSource = false }: PendingRe
                         </div>
                     ) : (!sessions || sessions.length === 0) ? (
                         <div className="p-12 text-center">
-                            <div className="h-16 w-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                                <Check className="h-8 w-8 text-green-600" />
+                            <div className="h-16 w-16 bg-emerald-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <Check className="h-8 w-8 text-emerald-400" />
                             </div>
-                            <p className="text-lg font-medium text-gray-900">All caught up!</p>
-                            <p className="text-sm text-gray-500 mt-1">No pending sessions to review</p>
+                            <p className="text-lg font-medium text-foreground">All caught up!</p>
+                            <p className="text-sm text-muted-foreground mt-1">No pending sessions to review</p>
                         </div>
                     ) : (
-                        <div className="divide-y divide-gray-100">
+                        <div className="divide-y divide-border/50">
                             {sessions.map((session) => {
                                 const isProcessing = processingSession === session.key
                                 const employeeName = session.employee?.name || 'Unknown'
@@ -269,7 +269,7 @@ export function PendingRequestsSection({ useAdminDataSource = false }: PendingRe
                                         key={session.key}
                                         className={cn(
                                             "p-4 transition-colors",
-                                            isProcessing ? "bg-blue-50" : "hover:bg-orange-50/50"
+                                            isProcessing ? "bg-blue-500/10" : "hover:bg-orange-500/10"
                                         )}
                                     >
                                         {/* Session Header */}
@@ -279,8 +279,8 @@ export function PendingRequestsSection({ useAdminDataSource = false }: PendingRe
                                                     {employeeName.charAt(0).toUpperCase()}
                                                 </div>
                                                 <div>
-                                                    <div className="font-semibold text-gray-900">{employeeName}</div>
-                                                    <div className="text-sm text-gray-500 flex items-center gap-2">
+                                                    <div className="font-semibold text-foreground">{employeeName}</div>
+                                                    <div className="text-sm text-muted-foreground flex items-center gap-2">
                                                         <CalendarIcon className="h-3.5 w-3.5" />
                                                         {new Date(session.date).toLocaleDateString('en-US', {
                                                             weekday: 'short',
@@ -288,7 +288,7 @@ export function PendingRequestsSection({ useAdminDataSource = false }: PendingRe
                                                             day: 'numeric'
                                                         })}
                                                         {session.isComplete && (
-                                                            <span className="inline-flex items-center rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-700">
+                                                            <span className="inline-flex items-center rounded-full bg-blue-500/20 px-2 py-0.5 text-xs font-medium text-blue-400">
                                                                 Full Session
                                                             </span>
                                                         )}
@@ -327,26 +327,26 @@ export function PendingRequestsSection({ useAdminDataSource = false }: PendingRe
                                         <div className="ml-13 pl-0 lg:pl-13 grid grid-cols-1 lg:grid-cols-2 gap-3">
                                             {/* Check-In Card */}
                                             {session.checkIn ? (
-                                                <div className="flex items-center gap-3 p-3 bg-green-50 rounded-lg border border-green-100">
-                                                    <div className="h-8 w-8 bg-green-100 rounded-full flex items-center justify-center">
-                                                        <LogIn className="h-4 w-4 text-green-600" />
+                                                <div className="flex items-center gap-3 p-3 bg-emerald-500/10 rounded-lg border border-emerald-500/30">
+                                                    <div className="h-8 w-8 bg-emerald-500/20 rounded-full flex items-center justify-center">
+                                                        <LogIn className="h-4 w-4 text-emerald-400" />
                                                     </div>
                                                     <div className="flex-1 min-w-0">
-                                                        <div className="text-sm font-medium text-green-800">Check In</div>
-                                                        <div className="text-lg font-bold text-green-700">
+                                                        <div className="text-sm font-medium text-emerald-400">Check In</div>
+                                                        <div className="text-lg font-bold text-emerald-300">
                                                             {new Date(session.checkIn.proposed_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                                         </div>
                                                     </div>
-                                                    <div className="text-xs text-green-600 bg-green-100 px-2 py-1 rounded">Pending</div>
+                                                    <div className="text-xs text-emerald-400 bg-emerald-500/20 px-2 py-1 rounded">Pending</div>
                                                 </div>
                                             ) : (
-                                                <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg border border-gray-200 opacity-50">
-                                                    <div className="h-8 w-8 bg-gray-100 rounded-full flex items-center justify-center">
-                                                        <LogIn className="h-4 w-4 text-gray-400" />
+                                                <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg border border-border/50 opacity-50">
+                                                    <div className="h-8 w-8 bg-muted rounded-full flex items-center justify-center">
+                                                        <LogIn className="h-4 w-4 text-muted-foreground" />
                                                     </div>
                                                     <div className="flex-1">
-                                                        <div className="text-sm font-medium text-gray-500">Check In</div>
-                                                        <div className="text-sm text-gray-400">Not requested / Already approved</div>
+                                                        <div className="text-sm font-medium text-muted-foreground">Check In</div>
+                                                        <div className="text-sm text-muted-foreground/70">Not requested / Already approved</div>
                                                     </div>
                                                 </div>
                                             )}
@@ -356,47 +356,47 @@ export function PendingRequestsSection({ useAdminDataSource = false }: PendingRe
                                                 <div className={cn(
                                                     "flex items-center gap-3 p-3 rounded-lg border",
                                                     session.checkIn
-                                                        ? "bg-amber-50 border-amber-100"
-                                                        : "bg-red-50 border-red-100"
+                                                        ? "bg-amber-500/10 border-amber-500/30"
+                                                        : "bg-red-500/10 border-red-500/30"
                                                 )}>
                                                     <div className={cn(
                                                         "h-8 w-8 rounded-full flex items-center justify-center",
-                                                        session.checkIn ? "bg-amber-100" : "bg-red-100"
+                                                        session.checkIn ? "bg-amber-500/20" : "bg-red-500/20"
                                                     )}>
                                                         <LogOutIcon className={cn(
                                                             "h-4 w-4",
-                                                            session.checkIn ? "text-amber-600" : "text-red-600"
+                                                            session.checkIn ? "text-amber-400" : "text-red-400"
                                                         )} />
                                                     </div>
                                                     <div className="flex-1 min-w-0">
                                                         <div className={cn(
                                                             "text-sm font-medium",
-                                                            session.checkIn ? "text-amber-800" : "text-red-800"
+                                                            session.checkIn ? "text-amber-400" : "text-red-400"
                                                         )}>Check Out</div>
                                                         <div className={cn(
                                                             "text-lg font-bold",
-                                                            session.checkIn ? "text-amber-700" : "text-red-700"
+                                                            session.checkIn ? "text-amber-300" : "text-red-300"
                                                         )}>
                                                             {new Date(session.checkOut.proposed_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                                         </div>
                                                     </div>
                                                     {session.checkIn ? (
-                                                        <div className="text-xs text-amber-600 bg-amber-100 px-2 py-1 rounded flex items-center gap-1">
+                                                        <div className="text-xs text-amber-400 bg-amber-500/20 px-2 py-1 rounded flex items-center gap-1">
                                                             <Clock className="h-3 w-3" />
                                                             Waiting
                                                         </div>
                                                     ) : (
-                                                        <div className="text-xs text-red-600 bg-red-100 px-2 py-1 rounded">Pending</div>
+                                                        <div className="text-xs text-red-400 bg-red-500/20 px-2 py-1 rounded">Pending</div>
                                                     )}
                                                 </div>
                                             ) : (
-                                                <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg border border-gray-200 opacity-50">
-                                                    <div className="h-8 w-8 bg-gray-100 rounded-full flex items-center justify-center">
-                                                        <LogOutIcon className="h-4 w-4 text-gray-400" />
+                                                <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg border border-border/50 opacity-50">
+                                                    <div className="h-8 w-8 bg-muted rounded-full flex items-center justify-center">
+                                                        <LogOutIcon className="h-4 w-4 text-muted-foreground" />
                                                     </div>
                                                     <div className="flex-1">
-                                                        <div className="text-sm font-medium text-gray-500">Check Out</div>
-                                                        <div className="text-sm text-gray-400">Not requested / Already approved</div>
+                                                        <div className="text-sm font-medium text-muted-foreground">Check Out</div>
+                                                        <div className="text-sm text-muted-foreground/70">Not requested / Already approved</div>
                                                     </div>
                                                 </div>
                                             )}
@@ -405,8 +405,8 @@ export function PendingRequestsSection({ useAdminDataSource = false }: PendingRe
                                         {/* Reason */}
                                         {(session.checkIn?.reason || session.checkOut?.reason) && (
                                             <div className="mt-3 ml-13 pl-0 lg:pl-13">
-                                                <div className="text-xs text-gray-500 mb-1">Reason:</div>
-                                                <div className="text-sm text-gray-700 bg-gray-50 rounded-lg p-3 border border-gray-100 whitespace-pre-wrap break-words max-h-32 overflow-y-auto">
+                                                <div className="text-xs text-muted-foreground mb-1">Reason:</div>
+                                                <div className="text-sm text-foreground bg-muted/50 rounded-lg p-3 border border-border/50 whitespace-pre-wrap break-words max-h-32 overflow-y-auto">
                                                     {session.checkIn?.reason || session.checkOut?.reason}
                                                 </div>
                                             </div>
@@ -415,7 +415,7 @@ export function PendingRequestsSection({ useAdminDataSource = false }: PendingRe
                                         {/* Warning for incomplete sessions */}
                                         {session.checkOut && !session.checkIn && (
                                             <div className="mt-3 ml-13 pl-0 lg:pl-13">
-                                                <div className="flex items-center gap-2 text-amber-700 bg-amber-50 rounded p-2 border border-amber-100">
+                                                <div className="flex items-center gap-2 text-amber-400 bg-amber-500/10 rounded p-2 border border-amber-500/30">
                                                     <AlertTriangle className="h-4 w-4 shrink-0" />
                                                     <span className="text-xs">
                                                         Standalone check-out request. Ensure a check-in exists before approving.

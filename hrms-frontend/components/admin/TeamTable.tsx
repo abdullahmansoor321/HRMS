@@ -33,7 +33,7 @@ export function TeamTable() {
                 </CardHeader>
                 <CardContent>
                     <div className="text-center py-8">
-                        <p className="text-sm text-gray-500">No team data available</p>
+                        <p className="text-sm text-muted-foreground">No team data available</p>
                     </div>
                 </CardContent>
             </Card>
@@ -49,54 +49,54 @@ export function TeamTable() {
                 <div className="overflow-x-auto">
                     <table className="w-full">
                         <thead>
-                            <tr className="border-b">
-                                <th className="text-left py-3 px-4 font-medium text-gray-700">Team</th>
-                                <th className="text-center py-3 px-4 font-medium text-gray-700">Total</th>
-                                <th className="text-center py-3 px-4 font-medium text-gray-700">Present</th>
-                                <th className="text-center py-3 px-4 font-medium text-gray-700">Absent</th>
-                                <th className="text-center py-3 px-4 font-medium text-gray-700">Late</th>
-                                <th className="text-center py-3 px-4 font-medium text-gray-700">Avg Hours</th>
-                                <th className="text-center py-3 px-4 font-medium text-gray-700">Violations</th>
+                            <tr className="border-b border-border/50">
+                                <th className="text-left py-4 px-6 text-xs font-semibold uppercase tracking-wider text-muted-foreground/80">Team</th>
+                                <th className="text-center py-4 px-6 text-xs font-semibold uppercase tracking-wider text-muted-foreground/80">Total</th>
+                                <th className="text-center py-4 px-6 text-xs font-semibold uppercase tracking-wider text-muted-foreground/80">Present</th>
+                                <th className="text-center py-4 px-6 text-xs font-semibold uppercase tracking-wider text-muted-foreground/80">Absent</th>
+                                <th className="text-center py-4 px-6 text-xs font-semibold uppercase tracking-wider text-muted-foreground/80">Late</th>
+                                <th className="text-center py-4 px-6 text-xs font-semibold uppercase tracking-wider text-muted-foreground/80">Avg Hours</th>
+                                <th className="text-center py-4 px-6 text-xs font-semibold uppercase tracking-wider text-muted-foreground/80">Violations</th>
                             </tr>
                         </thead>
                         <tbody>
                             {teams.map((team) => {
-                                const attendanceRate = team.total_employees > 0 
+                                const attendanceRate = team.total_employees > 0
                                     ? ((team.present_today / team.total_employees) * 100).toFixed(0)
                                     : '0'
 
                                 return (
-                                    <tr key={team.team_id} className="border-b hover:bg-gray-50 transition-colors">
+                                    <tr key={team.team_id} className="border-b border-border hover:bg-muted/50 transition-colors">
                                         <td className="py-3 px-4">
                                             <div>
-                                                <p className="font-medium text-gray-900">{team.team_name}</p>
-                                                <p className="text-xs text-gray-500">{attendanceRate}% attendance</p>
+                                                <p className="font-medium text-foreground">{team.team_name}</p>
+                                                <p className="text-xs text-muted-foreground">{attendanceRate}% attendance</p>
                                             </div>
                                         </td>
-                                        <td className="text-center py-3 px-4 text-gray-700">{team.total_employees}</td>
+                                        <td className="text-center py-3 px-4 text-foreground">{team.total_employees}</td>
                                         <td className="text-center py-3 px-4">
-                                            <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+                                            <Badge variant="outline" className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30">
                                                 {team.present_today}
                                             </Badge>
                                         </td>
                                         <td className="text-center py-3 px-4">
-                                            <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200">
+                                            <Badge variant="outline" className="bg-red-500/20 text-red-400 border-red-500/30">
                                                 {team.absent_today}
                                             </Badge>
                                         </td>
                                         <td className="text-center py-3 px-4">
-                                            <Badge variant="outline" className="bg-yellow-50 text-yellow-700 border-yellow-200">
+                                            <Badge variant="outline" className="bg-amber-500/20 text-amber-400 border-amber-500/30">
                                                 {team.late_count}
                                             </Badge>
                                         </td>
-                                        <td className="text-center py-3 px-4 text-gray-700">
+                                        <td className="text-center py-3 px-4 text-foreground">
                                             {team.avg_worked_hours.toFixed(1)}h
                                         </td>
                                         <td className="text-center py-3 px-4">
                                             {team.violations_count > 0 ? (
                                                 <Badge variant="destructive">{team.violations_count}</Badge>
                                             ) : (
-                                                <span className="text-gray-400">-</span>
+                                                <span className="text-muted-foreground">-</span>
                                             )}
                                         </td>
                                     </tr>

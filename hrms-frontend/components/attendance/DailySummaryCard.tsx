@@ -1,12 +1,10 @@
 'use client'
 
 import { useDailySummary, type DailySummary } from '@/hooks/useDailySummary'
-import { useAttendance } from '@/hooks/useAttendance'
 import { useServerTime, formatTimestamp } from '@/hooks/useServerTime'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Badge } from '@/components/ui/badge'
-import { Clock, LogIn, LogOut, AlertTriangle, CheckCircle2, Timer, Target, AlertCircle, Zap } from 'lucide-react'
+import { Clock, LogIn, LogOut, AlertTriangle, CheckCircle2, Timer, AlertCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 interface DailySummaryCardProps {
@@ -21,10 +19,6 @@ export function DailySummaryCard({ summary: propSummary, isLoading: propIsLoadin
     const summary = propSummary !== undefined ? propSummary : hookData.summary
     const isLoading = propIsLoading !== undefined ? propIsLoading : hookData.isLoading
 
-    // Get the active check-in status from useAttendance
-    const { isCheckedIn } = useAttendance()
-
-    // Use server time for live clock
     const { serverDate } = useServerTime()
 
     const formatHours = (hours: number) => {
@@ -33,194 +27,90 @@ export function DailySummaryCard({ summary: propSummary, isLoading: propIsLoadin
         return `${h}h ${m}m`
     }
 
-    const formatHoursShort = (hours: number) => {
-        if (hours === 0) return '0:00'
-        const h = Math.floor(hours)
-        const m = Math.round((hours - h) * 60)
-        return `${h}:${m.toString().padStart(2, '0')}`
-    }
-
-    const formatDuration = (hours: number) => {
-        // Ensure non-negative duration
-        const safeHours = Math.max(0, hours)
-
-        const totalSeconds = Math.round(safeHours * 3600)
-        const mins = Math.floor(totalSeconds / 60)
-        const secs = totalSeconds % 60
-
-        // Always show MM:SS for durations under 1 hour for consistency
-        if (safeHours < 1) {
-            return `${mins}:${secs.toString().padStart(2, '0')}`
-        }
-
-        const h = Math.floor(safeHours)
-        const m = Math.round((safeHours - h) * 60)
-        if (h === 0) return `${m}m`
-        return `${h}h ${m}m`
-    }
-
     const formatTime = (timestamp?: string | null) => {
         if (!timestamp) return '-'
         return formatTimestamp(timestamp)
     }
 
-    const getStatusConfig = () => {
-        if (!summary) return { color: 'gray', label: 'Unknown', icon: AlertCircle }
-        switch (summary.status) {
-            case 'OK': {
-                const required = summary.effective_required_hours ?? summary.base_required_hours ?? 0
-                const overtime = (summary.worked_hours || 0) - required
-                const label = overtime > 0 ? `Overtime (+${formatHoursShort(Math.max(0, overtime))})` : 'No Violation'
-                return { color: overtime > 0 ? 'purple' : 'green', label, icon: CheckCircle2 }
-            }
-            case 'VIOLATION': return { color: 'red', label: 'Violation', icon: AlertTriangle }
-            case 'NO_ATTENDANCE': return { color: 'orange', label: 'No Attendance', icon: AlertCircle }
-            case 'WEEKEND': return { color: 'blue', label: summary.worked_hours > 0 ? 'Weekend Worked' : 'Weekend', icon: Clock }
-            case 'EXCEPTION_DAY': return { color: 'purple', label: summary.exception_type || 'Exception Day', icon: Clock }
-            default: return { color: 'gray', label: summary.status, icon: Clock }
-        }
-    }
-
     if (isLoading) {
-        return (
-            <div className="space-y-4">
-                <Skeleton className="h-[100px] w-full rounded-xl" />
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    <Skeleton className="h-[80px] rounded-xl" />
-                    <Skeleton className="h-[80px] rounded-xl" />
-                    <Skeleton className="h-[80px] rounded-xl" />
-                    <Skeleton className="h-[80px] rounded-xl" />
-                </div>
-            </div>
-        )
+        return <Skeleton className="h-[120px] w-full rounded-xl bg-muted/50" />
     }
 
     if (!summary) {
-        return (
-            <Card className="shadow-md">
-                <CardContent className="py-8">
-                    <div className="text-center">
-                        <Clock className="h-12 w-12 mx-auto text-gray-300 mb-3" />
-                        <p className="text-sm text-gray-500">No attendance data available for today</p>
-                    </div>
-                </CardContent>
-            </Card>
-        )
+        return null // Don't show anything if no summary data
     }
 
     const todayStr = serverDate || ''
     const isToday = summary.date === todayStr
-    const statusConfig = getStatusConfig()
-    const StatusIcon = statusConfig.icon
-    // If the summary is for today, we shouldn't display violations yet
-    if (isToday && summary.status === 'VIOLATION') {
-        statusConfig.label = 'Pending'
-        statusConfig.color = 'gray'
-        statusConfig.icon = Clock
-    }
+    const totalSessions = summary.sessions?.length || 0
+    const activeSessions = (summary.sessions || []).filter(s => !s.check_out).length
 
-
-
-    // Use worked hours directly from backend (includes active session calculation on server)
-    const liveWorkedHours = () => {
-        if (!summary) return 0
-        return summary.worked_hours || 0
-    }
-
-    // Calculate metrics for better insights
-    const liveWorked = liveWorkedHours()
+    // Calculate metrics for info cards
+    const liveWorked = summary.worked_hours || 0
     const effectiveRaw = summary.effective_required_hours ?? 0
     const baseRaw = summary.base_required_hours ?? 0
     const requiredHours = effectiveRaw > 0 ? effectiveRaw : baseRaw
     const difference = liveWorked - requiredHours
-    const diffPercentage = requiredHours > 0 ? (difference / requiredHours) * 100 : 0
-    const isOnTrack = difference >= 0
-    const totalSessions = summary.sessions?.length || 0
-    const activeSessions = (summary.sessions || []).filter(s => !s.check_out).length
+
+    // Don't render if no sessions and it's today (nothing to show)
+    if (totalSessions === 0 && isToday && !['VIOLATION', 'NO_ATTENDANCE'].includes(summary.status || '')) {
+        return null
+    }
 
     return (
         <div className="space-y-3">
-            {/* Live Indicator - Only when session is ongoing */}
-            {summary.is_ongoing_session && isToday && (
-                <div className="flex items-center justify-center gap-2 px-4 py-2 bg-gradient-to-r from-red-100 to-orange-100 rounded-lg border border-red-300 animate-pulse">
-                    <div className="w-2 h-2 bg-red-500 rounded-full animate-pulse" />
-                    <span className="text-xs font-bold text-red-700">Live Session • Real-time Tracking</span>
-                    <div className="w-2 h-2 bg-red-500 rounded-full animate-pulse" />
-                </div>
-            )}
-
-            {/* Main Metrics - 3 Column Clean */}
-            <div className="grid grid-cols-3 gap-2">
-                {/* Worked */}
-                <Card className="shadow-sm border-l-4 border-l-green-500">
-                    <CardContent className="p-3">
-                        <p className="text-xs text-gray-500 font-medium">Worked</p>
-                        <p className="text-lg font-bold text-green-600 mt-1">{formatHours(liveWorked)}</p>
-                    </CardContent>
-                </Card>
-
-                {/* Required */}
-                <Card className="shadow-sm border-l-4 border-l-blue-500">
-                    <CardContent className="p-3">
-                        <p className="text-xs text-gray-500 font-medium">Required Today</p>
-                        <p className="text-lg font-bold text-blue-600 mt-1">{formatHours(requiredHours)}</p>
-                        <div className="h-1.5 bg-gray-200 rounded-full mt-2 overflow-hidden">
-                            <div
-                                className={`h-full transition-all ${isOnTrack ? 'bg-green-500' : 'bg-amber-500'}`}
-                                style={{ width: `${requiredHours > 0 ? Math.min((liveWorked / requiredHours) * 100, 100) : 0}%` }}
-                            />
-                        </div>
-                    </CardContent>
-                </Card>
-
-                {/* Balance */}
-                <Card className={`shadow-sm border-l-4 ${difference >= 0 ? 'border-l-emerald-500' : 'border-l-amber-500'}`}>
-                    <CardContent className="p-3">
-                        <p className="text-xs text-gray-500 font-medium">Balance</p>
-                        <p className={`text-lg font-bold mt-1 ${difference >= 0 ? 'text-emerald-600' : 'text-amber-600'}`}>
-                            {difference >= 0 ? '+' : ''}{formatHours(Math.abs(difference))}
-                        </p>
-                        <p className={`text-xs mt-1 font-medium ${difference >= 0 ? 'text-emerald-600' : 'text-amber-600'}`}>
-                            {isOnTrack ? '✓ On track' : '⚠ Behind'}
-                        </p>
-                    </CardContent>
-                </Card>
-            </div>
-
-            {/* Session Timeline Card - Only if exists */}
+            {/* Session Timeline Card - Only if sessions exist */}
             {totalSessions > 0 && (
-                <Card className="shadow-md">
-                    <CardHeader className="pb-3">
-                        <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                            <Timer className="h-4 w-4 text-blue-500" />
-                            Work Sessions ({totalSessions})
+                <Card className="glass-card border-border/50">
+                    <CardHeader className="pb-3 pt-4">
+                        <CardTitle className="text-sm font-semibold flex items-center gap-2 text-foreground">
+                            <div className="p-1.5 rounded-lg bg-blue-500/20">
+                                <Timer className="h-4 w-4 text-blue-400" />
+                            </div>
+                            Work Sessions
+                            <span className="text-xs font-normal text-muted-foreground ml-1">({totalSessions} total)</span>
                         </CardTitle>
                     </CardHeader>
-                    <CardContent>
+                    <CardContent className="pb-4">
                         <div className="space-y-2">
                             {summary.sessions!.map((session, idx) => {
                                 const isActive = !session.check_out
-                                // Use backend-provided duration for all sessions
-                                const sessionDuration = Math.max(0, session.duration_hours || 0)
                                 return (
                                     <div
                                         key={idx}
-                                        className={`flex items-center justify-between p-3 rounded-lg border transition-colors ${isActive
-                                                ? 'bg-blue-50 dark:bg-blue-900 border-blue-200 dark:border-blue-800'
-                                                : 'bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700'
-                                            }`}
+                                        className={cn(
+                                            "flex items-center justify-between p-3 rounded-xl border transition-colors",
+                                            isActive
+                                                ? 'bg-blue-500/10 border-blue-500/30'
+                                                : 'bg-muted/30 border-border/30'
+                                        )}
                                     >
                                         <div className="flex items-center gap-3 flex-1 min-w-0">
-                                            <div className="text-xs font-semibold text-muted-foreground w-12 flex-shrink-0">S{idx + 1}</div>
-                                            <div className="flex items-center gap-2 text-sm min-w-0">
-                                                <span className="text-green-600 font-medium">{formatTime(session.check_in)}</span>
+                                            <div className={cn(
+                                                "text-xs font-bold w-8 h-8 rounded-lg flex items-center justify-center",
+                                                isActive ? "bg-blue-500/20 text-blue-400" : "bg-muted text-muted-foreground"
+                                            )}>
+                                                {idx + 1}
+                                            </div>
+                                            <div className="flex items-center gap-3 text-sm">
+                                                <div className="flex items-center gap-1.5">
+                                                    <LogIn className="h-3.5 w-3.5 text-emerald-400" />
+                                                    <span className="text-emerald-400 font-medium">{formatTime(session.check_in)}</span>
+                                                </div>
                                                 <span className="text-muted-foreground">→</span>
-                                                <span className={isActive ? 'text-blue-600 font-medium' : 'text-red-600 font-medium'}>
-                                                    {isActive ? 'Now' : formatTime(session.check_out)}
-                                                </span>
+                                                <div className="flex items-center gap-1.5">
+                                                    <LogOut className={cn("h-3.5 w-3.5", isActive ? "text-blue-400" : "text-red-400")} />
+                                                    <span className={isActive ? 'text-blue-400 font-medium' : 'text-red-400 font-medium'}>
+                                                        {isActive ? 'Active' : formatTime(session.check_out)}
+                                                    </span>
+                                                </div>
                                             </div>
                                         </div>
-                                        {/* Duration intentionally removed to prevent mismatched readings */}
+                                        {session.duration_hours !== undefined && session.duration_hours > 0 && (
+                                            <span className="text-xs text-muted-foreground font-medium">
+                                                {formatHours(session.duration_hours)}
+                                            </span>
+                                        )}
                                     </div>
                                 )
                             })}
@@ -229,82 +119,33 @@ export function DailySummaryCard({ summary: propSummary, isLoading: propIsLoadin
                 </Card>
             )}
 
-            {/* Contextual Info Card */}
-            {isToday && (
-                <Card className="shadow-md border-l-4 border-l-indigo-500 bg-gradient-to-r from-indigo-50 to-blue-50 dark:from-indigo-950 dark:to-blue-950">
-                    <CardContent className="py-4">
-                        <div className="flex items-start gap-3">
-                            <div className="p-2 bg-indigo-200 dark:bg-indigo-800 rounded-lg flex-shrink-0">
-                                <Clock className="h-5 w-5 text-indigo-600 dark:text-indigo-300" />
-                            </div>
-                            <div className="flex-1 min-w-0">
-                                <p className="text-sm font-semibold text-indigo-900 dark:text-indigo-100">
-                                    {activeSessions > 0 ? 'You have an active session' : 'Your day in progress'}
-                                </p>
-                                <p className="text-xs text-indigo-700 dark:text-indigo-300 mt-1">
-                                    {activeSessions > 0
-                                        ? `Keep your session open if you're still working. Violations are calculated at day's end.`
-                                        : `Work sessions recorded: ${totalSessions}.`
-                                    }
-                                </p>
-                                {activeSessions === 0 && totalSessions > 0 && (
-                                    <p className="text-xs text-indigo-600 dark:text-indigo-400 mt-2 font-medium">
-                                        ✓ Last session ended {formatTime(summary.sessions![summary.sessions!.length - 1].check_out || null)}
-                                    </p>
-                                )}
-                            </div>
-                        </div>
-                    </CardContent>
-                </Card>
-            )}
 
+            {/* Past day status cards */}
             {!isToday && summary.status === 'OK' && (
-                <Card className="shadow-md border-l-4 border-l-green-500 bg-green-50 dark:bg-green-950">
-                    <CardContent className="py-4">
-                        <div className="flex items-start gap-3">
-                            <CheckCircle2 className="h-5 w-5 text-green-600 mt-0.5 flex-shrink-0" />
-                            <div>
-                                <p className="text-sm font-semibold text-green-800 dark:text-green-200">All Requirements Met</p>
-                                <p className="text-xs text-green-700 dark:text-green-300 mt-1">
-                                    You worked {formatHours(liveWorked)} out of {formatHours(requiredHours)} required hours.
-                                </p>
-                            </div>
-                        </div>
-                    </CardContent>
-                </Card>
+                <div className="flex items-center gap-2 px-4 py-3 bg-emerald-500/10 rounded-xl border border-emerald-500/30">
+                    <CheckCircle2 className="h-4 w-4 text-emerald-400 flex-shrink-0" />
+                    <p className="text-xs text-emerald-400">
+                        ✓ All requirements met • Worked {formatHours(liveWorked)} of {formatHours(requiredHours)} required
+                    </p>
+                </div>
             )}
 
             {!isToday && summary.status === 'VIOLATION' && (
-                <Card className="shadow-md border-l-4 border-l-red-500 bg-red-50 dark:bg-red-950">
-                    <CardContent className="py-4">
-                        <div className="flex items-start gap-3">
-                            <AlertTriangle className="h-5 w-5 text-red-600 mt-0.5 flex-shrink-0" />
-                            <div>
-                                <p className="text-sm font-semibold text-red-800 dark:text-red-200">Violation on This Day</p>
-                                <p className="text-xs text-red-700 dark:text-red-300 mt-1">
-                                    You worked {formatHours(liveWorked)} but {formatHours(requiredHours)} was required.
-                                    <span className="block mt-1">Short by {formatHours(Math.abs(difference))}.</span>
-                                </p>
-                            </div>
-                        </div>
-                    </CardContent>
-                </Card>
+                <div className="flex items-center gap-2 px-4 py-3 bg-red-500/10 rounded-xl border border-red-500/30">
+                    <AlertTriangle className="h-4 w-4 text-red-400 flex-shrink-0" />
+                    <p className="text-xs text-red-400">
+                        Violation • Worked {formatHours(liveWorked)} but {formatHours(requiredHours)} required (short {formatHours(Math.abs(difference))})
+                    </p>
+                </div>
             )}
 
             {summary.status === 'NO_ATTENDANCE' && (
-                <Card className="shadow-md border-l-4 border-l-orange-500 bg-orange-50 dark:bg-orange-950">
-                    <CardContent className="py-4">
-                        <div className="flex items-start gap-3">
-                            <AlertCircle className="h-5 w-5 text-orange-600 mt-0.5 flex-shrink-0" />
-                            <div>
-                                <p className="text-sm font-semibold text-orange-800 dark:text-orange-200">No Check-In Record</p>
-                                <p className="text-xs text-orange-700 dark:text-orange-300 mt-1">
-                                    No attendance recorded. Submit a missing entry request if you worked today.
-                                </p>
-                            </div>
-                        </div>
-                    </CardContent>
-                </Card>
+                <div className="flex items-center gap-2 px-4 py-3 bg-orange-500/10 rounded-xl border border-orange-500/30">
+                    <AlertCircle className="h-4 w-4 text-orange-400 flex-shrink-0" />
+                    <p className="text-xs text-orange-400">
+                        No attendance recorded • Submit a missing entry request if you worked
+                    </p>
+                </div>
             )}
         </div>
     )

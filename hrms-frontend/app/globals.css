@@ -6,8 +6,18 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, monospace;
+
+  /* Typography Scale */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 1.875rem;
+  --text-4xl: 2.25rem;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -43,6 +53,7 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
+/* Light theme - kept for reference but dark is default */
 :root {
   --radius: 0.625rem;
   --background: oklch(1 0 0);
@@ -78,45 +89,279 @@
   --sidebar-ring: oklch(0.708 0 0);
 }
 
+/* Dark theme - Modern, premium design */
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --radius: 0.75rem;
+  /* Deep slate background with subtle blue undertone */
+  --background: oklch(0.13 0.015 260);
+  --foreground: oklch(0.95 0 0);
+
+  /* Elevated card surfaces */
+  --card: oklch(0.18 0.01 260);
+  --card-foreground: oklch(0.95 0 0);
+
+  /* Popover/dropdown surfaces - slightly lighter */
+  --popover: oklch(0.20 0.012 260);
+  --popover-foreground: oklch(0.95 0 0);
+
+  /* Primary - vibrant blue */
+  --primary: oklch(0.65 0.2 250);
+  --primary-foreground: oklch(0.98 0 0);
+
+  /* Secondary - muted surface */
+  --secondary: oklch(0.25 0.01 260);
+  --secondary-foreground: oklch(0.90 0 0);
+
+  /* Muted elements */
+  --muted: oklch(0.22 0.01 260);
+  --muted-foreground: oklch(1.0 0 0);
+
+  /* Accent - subtle highlight */
+  --accent: oklch(0.28 0.02 260);
+  --accent-foreground: oklch(0.95 0 0);
+
+  /* Destructive - softer red */
+  --destructive: oklch(0.60 0.2 25);
+
+  /* Borders - subtle glow effect */
+  --border: oklch(0.30 0.01 260);
+  --input: oklch(0.25 0.01 260);
+  --ring: oklch(0.55 0.18 250);
+
+  /* Charts - vibrant colors for dark mode */
+  --chart-1: oklch(0.65 0.2 250);
+  --chart-2: oklch(0.70 0.18 170);
+  --chart-3: oklch(0.75 0.19 80);
+  --chart-4: oklch(0.65 0.22 300);
+  --chart-5: oklch(0.70 0.20 30);
+
+  /* Sidebar - glass effect base */
+  --sidebar: oklch(0.16 0.012 260);
+  --sidebar-foreground: oklch(0.92 0 0);
+  --sidebar-primary: oklch(0.65 0.2 250);
+  --sidebar-primary-foreground: oklch(0.98 0 0);
+  --sidebar-accent: oklch(0.25 0.015 260);
+  --sidebar-accent-foreground: oklch(0.95 0 0);
+  --sidebar-border: oklch(0.28 0.01 260);
+  --sidebar-ring: oklch(0.55 0.18 250);
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
+
   body {
     @apply bg-background text-foreground;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Typography base styles */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-semibold tracking-tight text-foreground;
+  }
+
+  h1 {
+    @apply text-3xl lg:text-4xl leading-tight;
+  }
+
+  h2 {
+    @apply text-2xl lg:text-3xl leading-tight;
+  }
+
+  h3 {
+    @apply text-xl lg:text-2xl leading-snug;
+  }
+
+  h4 {
+    @apply text-lg lg:text-xl leading-snug;
+  }
+
+  p {
+    @apply leading-relaxed;
+  }
+}
+
+/* ===== Modern UI Utility Classes ===== */
+
+@layer utilities {
+
+  /* ===== Typography Utilities ===== */
+
+  /* Display text - Large hero headings */
+  .text-display {
+    @apply text-4xl font-bold tracking-tight leading-none;
+  }
+
+  /* Heading - Section headings */
+  .text-heading {
+    @apply text-2xl font-semibold tracking-tight leading-tight;
+  }
+
+  /* Title - Card/component titles */
+  .text-title {
+    @apply text-lg font-semibold leading-snug;
+  }
+
+  /* Subtitle - Secondary headings */
+  .text-subtitle {
+    @apply text-base font-medium leading-normal;
+  }
+
+  /* Body - Standard body text */
+  .text-body {
+    @apply text-sm leading-relaxed;
+  }
+
+  /* Caption - Small labels and helper text */
+  .text-caption {
+    @apply text-xs leading-normal text-muted-foreground;
+  }
+
+  /* Label - Form labels and small emphasized text */
+  .text-label {
+    @apply text-sm font-medium leading-none;
+  }
+
+  /* Glassmorphism effect */
+  .glass {
+    @apply bg-white/5 backdrop-blur-xl border border-white/10;
+  }
+
+  .glass-card {
+    @apply bg-white/[0.03] backdrop-blur-xl border border-white/[0.08] shadow-xl shadow-black/20;
+  }
+
+  /* Gradient borders */
+  .gradient-border {
+    position: relative;
+  }
+
+  .gradient-border::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(135deg, oklch(0.65 0.2 250), oklch(0.55 0.18 280));
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  /* Glow effects */
+  .glow {
+    @apply shadow-lg shadow-primary/20;
+  }
+
+  .glow-sm {
+    @apply shadow-md shadow-primary/15;
+  }
+
+  .glow-lg {
+    @apply shadow-xl shadow-primary/25;
+  }
+
+  /* Text glow for headings */
+  .text-glow {
+    text-shadow: 0 0 20px oklch(0.65 0.2 250 / 0.5);
+  }
+
+  /* Gradient backgrounds */
+  .bg-gradient-dark {
+    @apply bg-gradient-to-br from-background via-card to-background;
+  }
+
+  .bg-gradient-card {
+    @apply bg-gradient-to-br from-card to-muted/50;
+  }
+
+  .bg-gradient-primary {
+    @apply bg-gradient-to-r from-blue-600 to-indigo-600;
+  }
+
+  .bg-gradient-accent {
+    @apply bg-gradient-to-r from-blue-500/20 to-indigo-500/20;
+  }
+
+  /* Hover animations */
+  .hover-lift {
+    @apply transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg;
+  }
+
+  .hover-glow {
+    @apply transition-all duration-300 hover:shadow-lg hover:shadow-primary/20;
+  }
+
+  /* Animated gradient border */
+  .animate-gradient {
+    background-size: 200% 200%;
+    animation: gradient-shift 3s ease infinite;
+  }
+
+  @keyframes gradient-shift {
+
+    0%,
+    100% {
+      background-position: 0% 50%;
+    }
+
+    50% {
+      background-position: 100% 50%;
+    }
+  }
+
+  /* Fade in animation */
+  .animate-fade-in {
+    animation: fade-in 0.3s ease-out;
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* Pulse glow for notifications */
+  .animate-pulse-glow {
+    animation: pulse-glow 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse-glow {
+
+    0%,
+    100% {
+      box-shadow: 0 0 5px oklch(0.65 0.2 250 / 0.4);
+    }
+
+    50% {
+      box-shadow: 0 0 20px oklch(0.65 0.2 250 / 0.6);
+    }
+  }
+
+  /* Status indicators */
+  .status-online {
+    @apply bg-emerald-500 shadow-lg shadow-emerald-500/50;
+  }
+
+  .status-offline {
+    @apply bg-gray-500;
+  }
+
+  .status-warning {
+    @apply bg-amber-500 shadow-lg shadow-amber-500/50;
   }
 }

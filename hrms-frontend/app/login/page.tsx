@@ -79,19 +79,19 @@ export default function LoginPage() {
     }
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-blue-50">
-            <div className="bg-white px-8 py-10 rounded-xl shadow-xl max-w-md w-full mx-4">
+        <div className="min-h-screen flex items-center justify-center">
+            <div className="bg-card px-8 py-10 rounded-xl shadow-xl max-w-md w-full mx-4 border border-border">
                 <div className="text-center mb-8">
                     {/* Logo */}
                     <div className="flex justify-center mb-6">
                         <img src="/logo.svg" alt="ARYtech Logo" width="160" height="45" />
                     </div>
-                    <p className="text-gray-500 text-sm">Attendance Management System</p>
+                    <p className="text-muted-foreground text-sm">Attendance Management System</p>
                 </div>
 
                 {error && (
-                    <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-md">
-                        <p className="text-sm text-red-600">{error}</p>
+                    <div className="mb-4 p-3 bg-destructive/10 border border-destructive/30 rounded-md">
+                        <p className="text-sm text-destructive">{error}</p>
                     </div>
                 )}
 
@@ -101,7 +101,7 @@ export default function LoginPage() {
                             {/* Email/Password Form */}
                             <form onSubmit={handleEmailLogin} className="space-y-4">
                                 <div className="space-y-2">
-                                    <Label htmlFor="email" className="text-sm font-medium text-gray-700">Email</Label>
+                                    <Label htmlFor="email" className="text-sm font-medium text-foreground">Email</Label>
                                     <Input
                                         id="email"
                                         type="email"
@@ -114,7 +114,7 @@ export default function LoginPage() {
                                     />
                                 </div>
                                 <div className="space-y-2">
-                                    <Label htmlFor="password" className="text-sm font-medium text-gray-700">Password</Label>
+                                    <Label htmlFor="password" className="text-sm font-medium text-foreground">Password</Label>
                                     <Input
                                         id="password"
                                         type="password"
@@ -134,10 +134,10 @@ export default function LoginPage() {
                             {/* Divider */}
                             <div className="relative my-6">
                                 <div className="absolute inset-0 flex items-center">
-                                    <span className="w-full border-t border-gray-200" />
+                                    <span className="w-full border-t border-border" />
                                 </div>
                                 <div className="relative flex justify-center text-xs uppercase">
-                                    <span className="bg-white px-3 text-gray-400 font-medium">Or continue with</span>
+                                    <span className="bg-card px-3 text-muted-foreground font-medium">Or continue with</span>
                                 </div>
                             </div>
                         </>
@@ -170,8 +170,8 @@ export default function LoginPage() {
                         {loading ? 'Signing in...' : 'Sign in with Google'}
                     </Button>
 
-                    <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-center">
-                        <p className="text-sm text-red-700 font-medium">Sign in with your ARYtech account</p>
+                    <div className="p-3 bg-primary/10 border border-primary/30 rounded-lg text-center">
+                        <p className="text-sm text-primary font-medium">Sign in with your ARYtech account</p>
                     </div>
                 </div>
             </div>

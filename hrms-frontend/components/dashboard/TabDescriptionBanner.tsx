@@ -22,37 +22,37 @@ export function TabDescriptionBanner({ tabInfo }: TabDescriptionBannerProps) {
 
     return (
         <div className={cn(
-            "mb-6 p-4 rounded-lg border",
-            tabInfo.color === 'blue' && "bg-blue-50 border-blue-200",
-            tabInfo.color === 'green' && "bg-green-50 border-green-200",
-            tabInfo.color === 'amber' && "bg-amber-50 border-amber-200",
+            "mb-6 p-4 rounded-xl border backdrop-blur-sm transition-all duration-300",
+            tabInfo.color === 'blue' && "bg-blue-500/10 border-blue-500/30",
+            tabInfo.color === 'green' && "bg-emerald-500/10 border-emerald-500/30",
+            tabInfo.color === 'amber' && "bg-amber-500/10 border-amber-500/30",
         )}>
             <div className="flex items-start gap-3">
                 <div className={cn(
                     "p-2 rounded-lg flex-shrink-0",
-                    tabInfo.color === 'blue' && "bg-blue-100",
-                    tabInfo.color === 'green' && "bg-green-100",
-                    tabInfo.color === 'amber' && "bg-amber-100",
+                    tabInfo.color === 'blue' && "bg-blue-500/20",
+                    tabInfo.color === 'green' && "bg-emerald-500/20",
+                    tabInfo.color === 'amber' && "bg-amber-500/20",
                 )}>
                     <HelpCircle className={cn(
                         "h-5 w-5",
-                        tabInfo.color === 'blue' && "text-blue-600",
-                        tabInfo.color === 'green' && "text-green-600",
-                        tabInfo.color === 'amber' && "text-amber-600",
+                        tabInfo.color === 'blue' && "text-blue-400",
+                        tabInfo.color === 'green' && "text-emerald-400",
+                        tabInfo.color === 'amber' && "text-amber-400",
                     )} />
                 </div>
                 <div>
                     <h3 className={cn(
-                        "font-semibold",
-                        tabInfo.color === 'blue' && "text-blue-900",
-                        tabInfo.color === 'green' && "text-green-900",
-                        tabInfo.color === 'amber' && "text-amber-900",
+                        "font-semibold text-base tracking-tight",
+                        tabInfo.color === 'blue' && "text-blue-300",
+                        tabInfo.color === 'green' && "text-emerald-300",
+                        tabInfo.color === 'amber' && "text-amber-300",
                     )}>{tabInfo.title}</h3>
                     <p className={cn(
-                        "text-sm mt-1",
-                        tabInfo.color === 'blue' && "text-blue-700",
-                        tabInfo.color === 'green' && "text-green-700",
-                        tabInfo.color === 'amber' && "text-amber-700",
+                        "text-sm mt-1.5 leading-relaxed",
+                        tabInfo.color === 'blue' && "text-blue-400/80",
+                        tabInfo.color === 'green' && "text-emerald-400/80",
+                        tabInfo.color === 'amber' && "text-amber-400/80",
                     )}>{tabInfo.description}</p>
                 </div>
             </div>
@@ -147,4 +147,3 @@ export const adminApproverTabDescriptions: Record<string, TabDescription> = {
         color: 'blue'
     },
 }
-

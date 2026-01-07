@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { EmployeeForm } from './EmployeeForm'
+import { EmployeeProfileCard } from './EmployeeProfileCard'
 import {
     AlertDialog,
     AlertDialogAction,
@@ -128,14 +129,14 @@ export function EmployeeList() {
 
     if (error) {
         return (
-            <Card className="border-red-200 bg-red-50">
+            <Card className="border-red-500/30 bg-red-500/10">
                 <CardContent className="pt-6">
                     <div className="text-center py-8">
                         <XCircle className="h-12 w-12 text-red-400 mx-auto mb-4" />
-                        <p className="text-sm text-red-600 font-medium">
+                        <p className="text-sm text-red-400 font-medium">
                             Failed to load employees
                         </p>
-                        <p className="text-xs text-red-500 mt-2">
+                        <p className="text-xs text-red-400/80 mt-2">
                             {error instanceof Error ? error.message : 'Please check your permissions and try again.'}
                         </p>
                     </div>
@@ -146,23 +147,23 @@ export function EmployeeList() {
 
     if (isLoading) {
         return (
-            <Card className="border-slate-200">
+            <Card className="glass-card border-border/50">
                 <CardHeader>
                     <div className="flex items-center gap-3">
-                        <Skeleton className="h-10 w-10 rounded-xl" />
+                        <Skeleton className="h-10 w-10 rounded-xl bg-muted/50" />
                         <div className="space-y-2">
-                            <Skeleton className="h-5 w-40" />
-                            <Skeleton className="h-4 w-60" />
+                            <Skeleton className="h-5 w-40 bg-muted/50" />
+                            <Skeleton className="h-4 w-60 bg-muted/50" />
                         </div>
                     </div>
                 </CardHeader>
                 <CardContent>
                     <div className="space-y-3">
-                        <Skeleton className="h-12 w-full rounded-xl" />
-                        <Skeleton className="h-16 w-full" />
-                        <Skeleton className="h-16 w-full" />
-                        <Skeleton className="h-16 w-full" />
-                        <Skeleton className="h-16 w-full" />
+                        <Skeleton className="h-12 w-full rounded-xl bg-muted/50" />
+                        <Skeleton className="h-16 w-full bg-muted/50" />
+                        <Skeleton className="h-16 w-full bg-muted/50" />
+                        <Skeleton className="h-16 w-full bg-muted/50" />
+                        <Skeleton className="h-16 w-full bg-muted/50" />
                     </div>
                 </CardContent>
             </Card>
@@ -171,7 +172,7 @@ export function EmployeeList() {
 
     return (
         <>
-            <Card className="border-slate-200 shadow-sm">
+            <Card className="glass-card border-border/50">
                 <CardHeader className="pb-4">
                     <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                         <div className="flex items-center gap-3">
@@ -179,7 +180,7 @@ export function EmployeeList() {
                                 <Users className="h-5 w-5 text-white" />
                             </div>
                             <div>
-                                <CardTitle className="text-lg">Employees</CardTitle>
+                                <CardTitle className="text-lg text-foreground">Employees</CardTitle>
                                 <CardDescription className="text-sm">
                                     {activeCount} active • {inactiveCount} inactive
                                 </CardDescription>
@@ -195,12 +196,12 @@ export function EmployeeList() {
                     {/* Search and Filters */}
                     <div className="flex flex-col sm:flex-row gap-3">
                         <div className="relative flex-1">
-                            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                             <Input
                                 placeholder="Search by name, email, team, or job title..."
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
-                                className="pl-10 bg-slate-50 border-slate-200 focus:bg-white transition-colors"
+                                className="pl-10 bg-muted/50 border-border/50 focus:bg-background transition-colors"
                             />
                         </div>
                         <div className="flex gap-2">
@@ -210,7 +211,7 @@ export function EmployeeList() {
                                 onClick={() => setStatusFilter('all')}
                                 className={cn(
                                     "rounded-full transition-all",
-                                    statusFilter === 'all' ? "bg-slate-900" : "border-slate-200"
+                                    statusFilter === 'all' ? "bg-foreground text-background" : "border-border/50"
                                 )}
                             >
                                 All
@@ -221,7 +222,7 @@ export function EmployeeList() {
                                 onClick={() => setStatusFilter('active')}
                                 className={cn(
                                     "rounded-full transition-all",
-                                    statusFilter === 'active' ? "bg-emerald-600 hover:bg-emerald-700" : "border-slate-200"
+                                    statusFilter === 'active' ? "bg-emerald-600 hover:bg-emerald-700" : "border-border/50"
                                 )}
                             >
                                 <CheckCircle2 className="mr-1 h-3 w-3" />
@@ -233,7 +234,7 @@ export function EmployeeList() {
                                 onClick={() => setStatusFilter('inactive')}
                                 className={cn(
                                     "rounded-full transition-all",
-                                    statusFilter === 'inactive' ? "bg-slate-600" : "border-slate-200"
+                                    statusFilter === 'inactive' ? "bg-muted-foreground" : "border-border/50"
                                 )}
                             >
                                 <XCircle className="mr-1 h-3 w-3" />
@@ -251,8 +252,8 @@ export function EmployeeList() {
                                     className={cn(
                                         "group flex items-center gap-4 p-4 rounded-xl border transition-all duration-200 hover:shadow-md",
                                         employee.is_active
-                                            ? "bg-white border-slate-200 hover:border-blue-200"
-                                            : "bg-slate-50 border-slate-200 opacity-75"
+                                            ? "bg-card border-border/50 hover:border-primary/30"
+                                            : "bg-muted/30 border-border/50 opacity-75"
                                     )}
                                 >
                                     {/* Avatar */}
@@ -267,14 +268,14 @@ export function EmployeeList() {
                                     <div className="flex-1 min-w-0 grid grid-cols-1 md:grid-cols-3 gap-2 md:gap-4">
                                         <div className="min-w-0">
                                             <div className="flex items-center gap-2">
-                                                <p className="font-semibold text-slate-900 truncate">{employee.name}</p>
+                                                <p className="font-semibold text-foreground truncate tracking-tight">{employee.name}</p>
                                                 {employee.is_active ? (
                                                     <span className="h-2 w-2 rounded-full bg-emerald-500 flex-shrink-0" title="Active" />
                                                 ) : (
                                                     <Badge variant="secondary" className="text-[10px] px-1.5 py-0">Inactive</Badge>
                                                 )}
                                             </div>
-                                            <p className="text-sm text-slate-500 truncate flex items-center gap-1">
+                                            <p className="text-sm text-muted-foreground truncate flex items-center gap-1">
                                                 <Mail className="h-3 w-3" />
                                                 {employee.email}
                                             </p>
@@ -282,29 +283,29 @@ export function EmployeeList() {
 
                                         <div className="hidden md:block min-w-0">
                                             {employee.JobTitles ? (
-                                                <div className="flex items-center gap-1.5 text-sm text-slate-600">
-                                                    <Briefcase className="h-3.5 w-3.5 text-slate-400" />
+                                                <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                                                    <Briefcase className="h-3.5 w-3.5" />
                                                     <span className="truncate">{employee.JobTitles.title_name}</span>
                                                 </div>
                                             ) : (
-                                                <span className="text-sm text-slate-400">No job title</span>
+                                                <span className="text-sm text-muted-foreground/50">No job title</span>
                                             )}
                                         </div>
 
                                         <div className="hidden md:block min-w-0">
                                             {employee.Teams ? (
-                                                <div className="flex items-center gap-1.5 text-sm text-slate-600">
-                                                    <Building2 className="h-3.5 w-3.5 text-slate-400" />
+                                                <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                                                    <Building2 className="h-3.5 w-3.5" />
                                                     <span className="truncate">{employee.Teams.team_name}</span>
                                                 </div>
                                             ) : (
-                                                <span className="text-sm text-slate-400">No team</span>
+                                                <span className="text-sm text-muted-foreground/50">No team</span>
                                             )}
                                         </div>
                                     </div>
 
                                     {/* Mobile Info */}
-                                    <div className="md:hidden text-xs text-slate-500 space-y-1">
+                                    <div className="md:hidden text-xs text-muted-foreground space-y-1">
                                         {employee.JobTitles && (
                                             <Badge variant="outline" className="text-[10px]">
                                                 {employee.JobTitles.title_name}
@@ -357,15 +358,15 @@ export function EmployeeList() {
                         </div>
                     ) : (
                         <div className="text-center py-12">
-                            <div className="h-16 w-16 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                                <Users className="h-8 w-8 text-slate-400" />
+                            <div className="h-16 w-16 bg-muted/50 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                                <Users className="h-8 w-8 text-muted-foreground" />
                             </div>
-                            <p className="text-slate-600 font-medium">
+                            <p className="text-foreground font-medium">
                                 {searchTerm || statusFilter !== 'all'
                                     ? 'No employees match your filters'
                                     : 'No employees yet'}
                             </p>
-                            <p className="text-sm text-slate-500 mt-1">
+                            <p className="text-sm text-muted-foreground mt-1">
                                 {searchTerm || statusFilter !== 'all'
                                     ? 'Try adjusting your search or filter criteria'
                                     : 'Add your first employee to get started'}
@@ -383,7 +384,13 @@ export function EmployeeList() {
 
             <EmployeeForm open={formOpen} onOpenChange={setFormOpen} employee={editingEmployee} />
 
-            <EmployeeForm open={viewOpen} onOpenChange={setViewOpen} employee={viewingEmployee} mode="view" />
+            <EmployeeProfileCard
+                open={viewOpen}
+                onOpenChange={setViewOpen}
+                employee={viewingEmployee}
+                onEdit={handleEdit}
+                onDeactivate={(emp) => setDeactivateDialog({ open: true, employee: emp })}
+            />
 
             <AlertDialog
                 open={deactivateDialog.open}
@@ -392,14 +399,14 @@ export function EmployeeList() {
                 <AlertDialogContent className="max-w-md">
                     <AlertDialogHeader>
                         <div className="flex items-center gap-3 mb-2">
-                            <div className="h-10 w-10 bg-red-100 rounded-xl flex items-center justify-center">
-                                <UserX className="h-5 w-5 text-red-600" />
+                            <div className="h-10 w-10 bg-red-500/20 rounded-xl flex items-center justify-center">
+                                <UserX className="h-5 w-5 text-red-400" />
                             </div>
-                            <AlertDialogTitle>Deactivate Employee</AlertDialogTitle>
+                            <AlertDialogTitle className="text-foreground">Deactivate Employee</AlertDialogTitle>
                         </div>
                         <AlertDialogDescription className="text-left">
                             Are you sure you want to deactivate{' '}
-                            <strong className="text-slate-900">{deactivateDialog.employee?.name}</strong>?
+                            <strong className="text-foreground">{deactivateDialog.employee?.name}</strong>?
                             They will no longer be able to access the system.
                         </AlertDialogDescription>
                     </AlertDialogHeader>

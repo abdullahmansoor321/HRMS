@@ -28,7 +28,7 @@ export function SelfDashboard({ activeTab }: SelfDashboardProps) {
         <>
             {/* My Attendance Tab */}
             {activeTab === 'my-attendance' && (
-                <div className="space-y-6">
+                <div className="space-y-6 animate-fade-in">
                     {/* Today's Attendance - Full Width */}
                     <AttendanceWidget />
 
@@ -42,10 +42,12 @@ export function SelfDashboard({ activeTab }: SelfDashboardProps) {
 
             {/* My History Tab */}
             {activeTab === 'my-history' && (
-                <div className="space-y-4">
+                <div className="space-y-4 animate-fade-in">
                     <div className="flex items-center gap-2 mb-4">
-                        <History className="h-5 w-5 text-blue-600" />
-                        <h3 className="text-lg font-semibold text-gray-900">Attendance History</h3>
+                        <div className="p-1.5 rounded-lg bg-primary/20">
+                            <History className="h-5 w-5 text-primary" />
+                        </div>
+                        <h3 className="text-base font-bold text-foreground tracking-tight">Attendance History</h3>
                     </div>
                     <AttendanceSummaryTable />
                 </div>
@@ -53,10 +55,12 @@ export function SelfDashboard({ activeTab }: SelfDashboardProps) {
 
             {/* My Requests Tab */}
             {activeTab === 'my-requests' && (
-                <div className="space-y-4">
+                <div className="space-y-4 animate-fade-in">
                     <div className="flex items-center gap-2 mb-4">
-                        <FileText className="h-5 w-5 text-blue-600" />
-                        <h3 className="text-lg font-semibold text-gray-900">My Missing Entry Requests</h3>
+                        <div className="p-1.5 rounded-lg bg-primary/20">
+                            <FileText className="h-5 w-5 text-primary" />
+                        </div>
+                        <h3 className="text-base font-bold text-foreground tracking-tight">My Missing Entry Requests</h3>
                     </div>
                     <MyRequestsHistory />
                 </div>

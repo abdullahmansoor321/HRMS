@@ -172,12 +172,12 @@ export function ReportingStructureManagement() {
 
     if (error) {
         return (
-            <Card className="border-red-200 bg-red-50">
+            <Card className="border-red-500/30 bg-red-500/10">
                 <CardContent className="pt-6">
                     <div className="text-center py-8">
                         <XCircle className="h-12 w-12 text-red-400 mx-auto mb-4" />
-                        <p className="text-sm text-red-600 font-medium">Failed to load reporting structures</p>
-                        <p className="text-xs text-red-500 mt-2">
+                        <p className="text-sm text-red-400 font-medium">Failed to load reporting structures</p>
+                        <p className="text-xs text-red-400/80 mt-2">
                             {error instanceof Error ? error.message : 'Unknown error'}
                         </p>
                     </div>
@@ -188,21 +188,21 @@ export function ReportingStructureManagement() {
 
     if (isLoading) {
         return (
-            <Card className="border-slate-200">
+            <Card className="glass-card border-border/50">
                 <CardHeader>
                     <div className="flex items-center gap-3">
-                        <Skeleton className="h-10 w-10 rounded-xl" />
+                        <Skeleton className="h-10 w-10 rounded-xl bg-muted/50" />
                         <div className="space-y-2">
-                            <Skeleton className="h-5 w-40" />
-                            <Skeleton className="h-4 w-60" />
+                            <Skeleton className="h-5 w-40 bg-muted/50" />
+                            <Skeleton className="h-4 w-60 bg-muted/50" />
                         </div>
                     </div>
                 </CardHeader>
                 <CardContent>
                     <div className="space-y-3">
-                        <Skeleton className="h-12 w-full rounded-xl" />
-                        <Skeleton className="h-24 w-full rounded-xl" />
-                        <Skeleton className="h-24 w-full rounded-xl" />
+                        <Skeleton className="h-12 w-full rounded-xl bg-muted/50" />
+                        <Skeleton className="h-24 w-full rounded-xl bg-muted/50" />
+                        <Skeleton className="h-24 w-full rounded-xl bg-muted/50" />
                     </div>
                 </CardContent>
             </Card>
@@ -211,7 +211,7 @@ export function ReportingStructureManagement() {
 
     return (
         <>
-            <Card className="border-slate-200 shadow-sm">
+            <Card className="glass-card border-border/50">
                 <CardHeader className="pb-4">
                     <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                         <div className="flex items-center gap-3">
@@ -219,7 +219,7 @@ export function ReportingStructureManagement() {
                                 <Network className="h-5 w-5 text-white" />
                             </div>
                             <div>
-                                <CardTitle className="text-lg">Organization Structure</CardTitle>
+                                <CardTitle className="text-lg text-foreground">Organization Structure</CardTitle>
                                 <CardDescription className="text-sm">
                                     {totalRelationships} relationships • {uniqueEmployees} employees
                                 </CardDescription>
@@ -234,12 +234,12 @@ export function ReportingStructureManagement() {
                 <CardContent className="space-y-4">
                     {/* Search */}
                     <div className="relative">
-                        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                         <Input
                             placeholder="Search by employee, manager, or relationship type..."
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
-                            className="pl-10 bg-slate-50 border-slate-200 focus:bg-white transition-colors"
+                            className="pl-10 bg-muted/50 border-border/50 focus:bg-background transition-colors"
                         />
                     </div>
 
@@ -248,7 +248,7 @@ export function ReportingStructureManagement() {
                             {Object.values(groupedByEmployee).map((emp) => (
                                 <div
                                     key={emp.employee_id}
-                                    className="p-4 bg-white border-2 border-slate-200 rounded-xl hover:border-indigo-200 hover:shadow-md transition-all duration-200"
+                                    className="p-4 bg-card border-2 border-border/50 rounded-xl hover:border-indigo-500/30 hover:shadow-md transition-all duration-200"
                                 >
                                     {/* Employee Info */}
                                     <div className="flex items-center gap-3 mb-4">
@@ -259,8 +259,8 @@ export function ReportingStructureManagement() {
                                             {getInitials(emp.name)}
                                         </div>
                                         <div>
-                                            <p className="font-semibold text-slate-900">{emp.name}</p>
-                                            <p className="text-sm text-slate-500 flex items-center gap-1">
+                                            <p className="font-semibold text-foreground">{emp.name}</p>
+                                            <p className="text-sm text-muted-foreground flex items-center gap-1">
                                                 <Mail className="h-3 w-3" />
                                                 {emp.email}
                                             </p>
@@ -268,8 +268,8 @@ export function ReportingStructureManagement() {
                                     </div>
 
                                     {/* Reporting Relationships */}
-                                    <div className="ml-4 pl-4 border-l-2 border-slate-200 space-y-2">
-                                        <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-2">
+                                    <div className="ml-4 pl-4 border-l-2 border-border/50 space-y-2">
+                                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">
                                             Reports to
                                         </p>
                                         {emp.managers.map((mgr) => (
@@ -278,12 +278,12 @@ export function ReportingStructureManagement() {
                                                 className={cn(
                                                     "group flex items-center justify-between p-3 rounded-xl transition-colors",
                                                     mgr.used_for_attendance
-                                                        ? "bg-gradient-to-r from-blue-50 to-indigo-50 border-2 border-blue-200"
-                                                        : "bg-slate-50 border-2 border-slate-100"
+                                                        ? "bg-gradient-to-r from-blue-500/10 to-indigo-500/10 border-2 border-blue-500/30"
+                                                        : "bg-muted/50 border-2 border-border/50"
                                                 )}
                                             >
                                                 <div className="flex items-center gap-3">
-                                                    <ChevronRight className="h-4 w-4 text-slate-400" />
+                                                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
                                                     <div className={cn(
                                                         "h-9 w-9 rounded-lg flex items-center justify-center text-white font-semibold text-xs",
                                                         getColorFromString(mgr.manager_name)
@@ -292,7 +292,7 @@ export function ReportingStructureManagement() {
                                                     </div>
                                                     <div>
                                                         <div className="flex items-center gap-2 flex-wrap">
-                                                            <p className="font-medium text-slate-900">
+                                                            <p className="font-medium text-foreground">
                                                                 {mgr.manager_name}
                                                             </p>
                                                             <Badge
@@ -300,8 +300,8 @@ export function ReportingStructureManagement() {
                                                                 className={cn(
                                                                     "text-xs",
                                                                     mgr.used_for_attendance
-                                                                        ? "bg-blue-100 text-blue-700 border-blue-300"
-                                                                        : "bg-slate-100 text-slate-600 border-slate-200"
+                                                                        ? "bg-blue-500/20 text-blue-400 border-blue-500/30"
+                                                                        : "bg-muted/50 text-muted-foreground border-border/50"
                                                                 )}
                                                             >
                                                                 {mgr.relationship_type}
@@ -313,7 +313,7 @@ export function ReportingStructureManagement() {
                                                                 </Badge>
                                                             )}
                                                         </div>
-                                                        <p className="text-xs text-slate-500">
+                                                        <p className="text-xs text-muted-foreground">
                                                             {mgr.manager_email}
                                                         </p>
                                                     </div>
@@ -331,7 +331,7 @@ export function ReportingStructureManagement() {
                                                             },
                                                         })
                                                     }
-                                                    className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity text-slate-400 hover:text-red-600 hover:bg-red-50"
+                                                    className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-red-400 hover:bg-red-500/20"
                                                 >
                                                     <Trash2 className="h-4 w-4" />
                                                 </Button>
@@ -343,15 +343,15 @@ export function ReportingStructureManagement() {
                         </div>
                     ) : (
                         <div className="text-center py-12">
-                            <div className="h-16 w-16 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                                <Network className="h-8 w-8 text-slate-400" />
+                            <div className="h-16 w-16 bg-muted/50 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                                <Network className="h-8 w-8 text-muted-foreground" />
                             </div>
-                            <p className="text-slate-600 font-medium">
+                            <p className="text-foreground font-medium">
                                 {searchTerm
                                     ? 'No structures match your search'
                                     : 'No reporting structures yet'}
                             </p>
-                            <p className="text-sm text-slate-500 mt-1">
+                            <p className="text-sm text-muted-foreground mt-1">
                                 {searchTerm
                                     ? 'Try a different search term'
                                     : 'Define who reports to whom in your organization'}
@@ -372,10 +372,10 @@ export function ReportingStructureManagement() {
                 <DialogContent className="sm:max-w-md">
                     <DialogHeader>
                         <div className="flex items-center gap-3 mb-2">
-                            <div className="h-10 w-10 bg-indigo-100 rounded-xl flex items-center justify-center">
-                                <Network className="h-5 w-5 text-indigo-600" />
+                            <div className="h-10 w-10 bg-indigo-500/20 rounded-xl flex items-center justify-center">
+                                <Network className="h-5 w-5 text-indigo-400" />
                             </div>
-                            <DialogTitle>Create Reporting Relationship</DialogTitle>
+                            <DialogTitle className="text-foreground">Create Reporting Relationship</DialogTitle>
                         </div>
                         <DialogDescription>
                             Define who reports to whom in your organization.
@@ -388,7 +388,7 @@ export function ReportingStructureManagement() {
                                 value={selectedEmployeeId}
                                 onValueChange={setSelectedEmployeeId}
                             >
-                                <SelectTrigger className="bg-slate-50 focus:bg-white">
+                                <SelectTrigger className="bg-muted/50 focus:bg-background">
                                     <SelectValue placeholder="Select an employee" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -414,9 +414,9 @@ export function ReportingStructureManagement() {
                             </Select>
                         </div>
                         <div className="flex justify-center">
-                            <div className="flex items-center gap-2 p-2 bg-slate-50 rounded-lg">
-                                <ArrowRight className="h-4 w-4 text-slate-400" />
-                                <span className="text-xs text-slate-500">reports to</span>
+                            <div className="flex items-center gap-2 p-2 bg-muted/50 rounded-lg">
+                                <ArrowRight className="h-4 w-4 text-muted-foreground" />
+                                <span className="text-xs text-muted-foreground">reports to</span>
                             </div>
                         </div>
                         <div className="space-y-2">
@@ -425,7 +425,7 @@ export function ReportingStructureManagement() {
                                 value={selectedManagerId}
                                 onValueChange={setSelectedManagerId}
                             >
-                                <SelectTrigger className="bg-slate-50 focus:bg-white">
+                                <SelectTrigger className="bg-muted/50 focus:bg-background">
                                     <SelectValue placeholder="Select a manager" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -456,7 +456,7 @@ export function ReportingStructureManagement() {
                                 value={selectedRelationshipTypeId}
                                 onValueChange={setSelectedRelationshipTypeId}
                             >
-                                <SelectTrigger className="bg-slate-50 focus:bg-white">
+                                <SelectTrigger className="bg-muted/50 focus:bg-background">
                                     <SelectValue placeholder="Select relationship type" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -495,26 +495,27 @@ export function ReportingStructureManagement() {
                         </Button>
                     </DialogFooter>
                 </DialogContent>
-            </Dialog>
+            </Dialog >
 
             {/* Delete Confirmation */}
-            <AlertDialog
+            < AlertDialog
                 open={deleteDialog.open}
-                onOpenChange={(open) => setDeleteDialog({ ...deleteDialog, open })}
+                onOpenChange={(open) => setDeleteDialog({ ...deleteDialog, open })
+                }
             >
                 <AlertDialogContent className="max-w-md">
                     <AlertDialogHeader>
                         <div className="flex items-center gap-3 mb-2">
-                            <div className="h-10 w-10 bg-red-100 rounded-xl flex items-center justify-center">
-                                <Trash2 className="h-5 w-5 text-red-600" />
+                            <div className="h-10 w-10 bg-red-500/20 rounded-xl flex items-center justify-center">
+                                <Trash2 className="h-5 w-5 text-red-400" />
                             </div>
-                            <AlertDialogTitle>Delete Reporting Relationship</AlertDialogTitle>
+                            <AlertDialogTitle className="text-foreground">Delete Reporting Relationship</AlertDialogTitle>
                         </div>
                         <AlertDialogDescription className="text-left">
                             Are you sure you want to remove the relationship where{' '}
-                            <strong className="text-slate-900">{deleteDialog.structure?.employeeName}</strong>{' '}
+                            <strong className="text-foreground">{deleteDialog.structure?.employeeName}</strong>{' '}
                             reports to{' '}
-                            <strong className="text-slate-900">{deleteDialog.structure?.managerName}</strong>?
+                            <strong className="text-foreground">{deleteDialog.structure?.managerName}</strong>?
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
@@ -527,7 +528,7 @@ export function ReportingStructureManagement() {
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
-            </AlertDialog>
+            </AlertDialog >
         </>
     )
 }

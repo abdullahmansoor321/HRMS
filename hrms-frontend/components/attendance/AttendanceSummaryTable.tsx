@@ -133,9 +133,9 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
                 const overtime = item.worked_hours - required
                 // Overtime should be shown with purple styling
                 if (overtime > 0) {
-                    return <Badge className="bg-purple-100 text-purple-700 hover:bg-purple-100" title={`Overtime: +${formatHours(overtime)} compensation`}>{label}</Badge>
+                    return <Badge className="bg-violet-500/20 text-violet-400 border border-violet-500/30 hover:bg-violet-500/30" title={`Overtime: +${formatHours(overtime)} compensation`}>{label}</Badge>
                 }
-                return <Badge className="bg-green-100 text-green-700 hover:bg-green-100" title="No Violation">{label}</Badge>
+                return <Badge className="bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/30" title="No Violation">{label}</Badge>
             }
             case 'VIOLATION':
                 return <Badge variant="destructive">{label}{item.violation_hours > 0 ? ` (-${formatHours(item.violation_hours)})` : ''}</Badge>
@@ -144,12 +144,12 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
                 return <Badge variant="secondary">{label}</Badge>
             case 'LEAVE':
                 // Approved leave - yellow/warm badge
-                return <Badge className="bg-yellow-100 text-yellow-700 hover:bg-yellow-100">{label}</Badge>
+                return <Badge className="bg-amber-500/20 text-amber-400 border border-amber-500/30 hover:bg-amber-500/30">{label}</Badge>
             case 'WEEKEND':
                 // Blue badge for worked on weekend (compensatory hours)
                 if (item.worked_hours > 0) {
                     return (
-                        <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100">
+                        <Badge className="bg-blue-500/20 text-blue-400 border border-blue-500/30 hover:bg-blue-500/30">
                             {label}
                         </Badge>
                     )
@@ -163,7 +163,7 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
                 // Blue badge for worked on exception day (compensatory hours)
                 if (item.worked_hours > 0) {
                     return (
-                        <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100">
+                        <Badge className="bg-blue-500/20 text-blue-400 border border-blue-500/30 hover:bg-blue-500/30">
                             {label}
                         </Badge>
                     )
@@ -185,14 +185,14 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
     // Show loading state if dates are not yet initialized or data is loading
     if (!mounted || !startDate || !endDate || isLoading) {
         return (
-            <Card>
+            <Card className="glass-card border-border/50">
                 <CardHeader>
-                    <CardTitle>Attendance Summary</CardTitle>
+                    <CardTitle className="text-foreground">Attendance Summary</CardTitle>
                 </CardHeader>
                 <CardContent>
                     <div className="space-y-3">
-                        <Skeleton className="h-10 w-full" />
-                        <Skeleton className="h-64 w-full" />
+                        <Skeleton className="h-10 w-full bg-muted/50" />
+                        <Skeleton className="h-64 w-full bg-muted/50" />
                     </div>
                 </CardContent>
             </Card>
@@ -200,10 +200,10 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
     }
 
     return (
-        <Card>
+        <Card className="glass-card border-border/50">
             <CardHeader>
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                    <CardTitle>Attendance Summary</CardTitle>
+                    <CardTitle className="text-foreground">Attendance Summary</CardTitle>
                     <DateRangePicker
                         startDate={startDate}
                         endDate={endDate}
@@ -218,17 +218,17 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
                 {/* Enhanced Summary Stats - Hours Logged, Required, Violations, Leaves */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
                     {/* Total Worked Hours */}
-                    <div className="p-4 rounded-lg border border-green-200 bg-green-50 dark:bg-green-950 dark:border-green-800">
+                    <div className="p-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10">
                         <div className="flex items-start justify-between mb-2">
                             <div>
-                                <p className="text-xs font-medium text-green-700 dark:text-green-300 uppercase tracking-wider">Hours Logged</p>
-                                <p className="text-2xl font-bold text-green-600 dark:text-green-400 mt-2">
+                                <p className="text-xs font-medium text-emerald-400 uppercase tracking-wider">Hours Logged</p>
+                                <p className="text-2xl font-bold text-emerald-400 mt-2 tracking-tight">
                                     {formatHours(totalWorkedHours)}
                                 </p>
                             </div>
-                            <div className="text-3xl text-green-200 dark:text-green-900">📊</div>
+                            <div className="text-3xl opacity-30">📊</div>
                         </div>
-                        <p className="text-xs text-green-600 dark:text-green-400 mt-1">
+                        <p className="text-xs text-emerald-400/70 mt-1">
                             {(() => {
                                 // Calculate compensation hours: overworked on regular days + weekend/holiday work
                                 const overworkedHours = days.reduce((acc, d) => {
@@ -252,36 +252,36 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
                     </div>
 
                     {/* Total Required Hours */}
-                    <div className="p-4 rounded-lg border border-blue-200 bg-blue-50 dark:bg-blue-950 dark:border-blue-800">
+                    <div className="p-4 rounded-xl border border-blue-500/30 bg-blue-500/10">
                         <div className="flex items-start justify-between mb-2">
                             <div>
-                                <p className="text-xs font-medium text-blue-700 dark:text-blue-300 uppercase tracking-wider">Required</p>
-                                <p className="text-2xl font-bold text-blue-600 dark:text-blue-400 mt-2">
+                                <p className="text-xs font-medium text-blue-400 uppercase tracking-wider">Required</p>
+                                <p className="text-2xl font-bold text-blue-400 mt-2 tracking-tight">
                                     {formatHours(days.reduce((acc, d) => acc + d.effective_required_hours, 0))}
                                 </p>
                             </div>
-                            <div className="text-3xl text-blue-200 dark:text-blue-900">📋</div>
+                            <div className="text-3xl opacity-30">📋</div>
                         </div>
-                        <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">
+                        <p className="text-xs text-blue-400/70 mt-1">
                             Avg {formatHours(days.length > 0 ? (days.reduce((acc, d) => acc + d.effective_required_hours, 0) / days.length) : 0)}/day
                         </p>
                     </div>
 
                     {/* Violations */}
-                    <div className="p-4 rounded-lg border border-amber-200 bg-amber-50 dark:bg-amber-950 dark:border-amber-800">
+                    <div className="p-4 rounded-xl border border-amber-500/30 bg-amber-500/10">
                         <div className="flex items-start justify-between mb-2">
                             <div>
-                                <p className="text-xs font-medium text-amber-700 dark:text-amber-300 uppercase tracking-wider">Violations</p>
-                                <p className="text-2xl font-bold text-amber-600 dark:text-amber-400 mt-2">
+                                <p className="text-xs font-medium text-amber-400 uppercase tracking-wider">Violations</p>
+                                <p className="text-2xl font-bold text-amber-400 mt-2">
                                     {(() => {
                                         const violationDays = days.filter(d => d.date !== todayStr && d.status === 'VIOLATION').length
                                         return violationDays === 0 ? '—' : violationDays
                                     })()}
                                 </p>
                             </div>
-                            <div className="text-3xl text-amber-200 dark:text-amber-900">⚠️</div>
+                            <div className="text-3xl opacity-30">⚠️</div>
                         </div>
-                        <p className="text-xs text-amber-600 dark:text-amber-400 mt-1">
+                        <p className="text-xs text-amber-400/70 mt-1">
                             {(() => {
                                 const totalViolationHrs = days.reduce((sum, d) => (d.date === todayStr ? sum : sum + (d.violation_hours || 0)), 0)
                                 return totalViolationHrs > 0 ? `${formatHours(totalViolationHrs)} deficit` : 'All compliant'
@@ -290,17 +290,17 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
                     </div>
 
                     {/* Leaves */}
-                    <div className="p-4 rounded-lg border border-purple-200 bg-purple-50 dark:bg-purple-950 dark:border-purple-800">
+                    <div className="p-4 rounded-xl border border-violet-500/30 bg-violet-500/10">
                         <div className="flex items-start justify-between mb-2">
                             <div>
-                                <p className="text-xs font-medium text-purple-700 dark:text-purple-300 uppercase tracking-wider">Leaves</p>
-                                <p className="text-2xl font-bold text-purple-600 dark:text-purple-400 mt-2">
+                                <p className="text-xs font-medium text-violet-400 uppercase tracking-wider">Leaves</p>
+                                <p className="text-2xl font-bold text-violet-400 mt-2">
                                     {totalLeaves === 0 ? '—' : totalLeaves}
                                 </p>
                             </div>
-                            <div className="text-3xl text-purple-200 dark:text-purple-900">🏖️</div>
+                            <div className="text-3xl opacity-30">🏖️</div>
                         </div>
-                        <p className="text-xs text-purple-600 dark:text-purple-400 mt-1">
+                        <p className="text-xs text-violet-400/70 mt-1">
                             {(() => {
                                 const workingDays = days.filter(d => d.status !== 'WEEKEND' && d.status !== 'EXCEPTION_DAY').length
                                 return totalLeaves > 0
@@ -314,23 +314,23 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
                 {/* Attendance Table */}
                 {days.length === 0 ? (
                     <div className="text-center py-8">
-                        <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <svg className="mx-auto h-12 w-12 text-muted-foreground/30" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                         </svg>
-                        <p className="mt-2 text-sm text-gray-500">No attendance records found</p>
-                        <p className="text-xs text-gray-400">Select a different date range</p>
+                        <p className="mt-2 text-sm text-muted-foreground">No attendance records found</p>
+                        <p className="text-xs text-muted-foreground/70">Select a different date range</p>
                     </div>
                 ) : (
                     <div className="overflow-x-auto">
                         <Table>
                             <TableHeader>
-                                <TableRow>
-                                    <TableHead>Date</TableHead>
-                                    <TableHead>In</TableHead>
-                                    <TableHead>Out</TableHead>
-                                    <TableHead className="text-right">Worked Hours</TableHead>
-                                    <TableHead className="text-right">Req Hours</TableHead>
-                                    <TableHead>Status</TableHead>
+                                <TableRow className="border-border/50 hover:bg-transparent">
+                                    <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/80">Date</TableHead>
+                                    <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/80">In</TableHead>
+                                    <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/80">Out</TableHead>
+                                    <TableHead className="text-right text-xs font-semibold uppercase tracking-wider text-muted-foreground/80">Worked Hours</TableHead>
+                                    <TableHead className="text-right text-xs font-semibold uppercase tracking-wider text-muted-foreground/80">Req Hours</TableHead>
+                                    <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/80">Status</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -355,24 +355,24 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
                                     return (
                                         <React.Fragment key={day.date}>
                                             <TableRow
-                                                className={`
+                                                className={`border-border/50 transition-colors
                                             ${day.status === 'VIOLATION' && !isToday
-                                                        ? 'bg-red-50 hover:bg-red-100'
+                                                        ? 'bg-red-500/10 hover:bg-red-500/20'
                                                         : day.status === 'NO_ATTENDANCE'
-                                                            ? 'bg-yellow-50 hover:bg-yellow-100'
+                                                            ? 'bg-amber-500/10 hover:bg-amber-500/20'
                                                             : day.status === 'EXCEPTION_DAY'
-                                                                ? 'bg-blue-50 hover:bg-blue-100'
+                                                                ? 'bg-blue-500/10 hover:bg-blue-500/20'
                                                                 : day.status === 'WEEKEND'
-                                                                    ? 'bg-gray-50 hover:bg-gray-100'
-                                                                    : ''}
+                                                                    ? 'bg-muted/50 hover:bg-muted'
+                                                                    : 'hover:bg-accent/50'}
                                             ${hasMultipleSessions ? 'cursor-pointer' : ''}
                                         `}
                                                 onClick={hasMultipleSessions ? () => toggleExpanded(day.date) : undefined}
                                             >
-                                                <TableCell className="font-medium whitespace-nowrap">
+                                                <TableCell className="font-medium whitespace-nowrap text-foreground">
                                                     <div className="flex items-center gap-1">
                                                         {hasMultipleSessions && (
-                                                            isExpanded ? <ChevronUp className="h-4 w-4 text-gray-500" /> : <ChevronDown className="h-4 w-4 text-gray-500" />
+                                                            isExpanded ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />
                                                         )}
                                                         {formatDateShort(day.date)}
                                                     </div>
@@ -393,7 +393,7 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
                                                             {sessionCount > 1 && (
                                                                 <Badge
                                                                     variant="outline"
-                                                                    className="text-xs px-1.5 py-0 h-5 cursor-pointer hover:bg-gray-100"
+                                                                    className="text-xs px-1.5 py-0 h-5 cursor-pointer hover:bg-accent border-border/50"
                                                                 >
                                                                     {sessionCount} sessions
                                                                 </Badge>
@@ -402,7 +402,7 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
                                                     )}
                                                 </TableCell>
                                                 <TableCell className="text-right">
-                                                    <span className={`font-medium ${day.status === 'VIOLATION' ? 'text-red-600' : (day.status === 'WEEKEND' || day.status === 'EXCEPTION_DAY') && day.worked_hours > 0 ? 'text-blue-600' : ''}`}>
+                                                    <span className={`font-medium ${day.status === 'VIOLATION' ? 'text-red-400' : (day.status === 'WEEKEND' || day.status === 'EXCEPTION_DAY') && day.worked_hours > 0 ? 'text-blue-400' : 'text-foreground'}`}>
                                                         {day.status === 'NO_ATTENDANCE' || (day.status === 'WEEKEND' && day.worked_hours === 0) || (day.status === 'EXCEPTION_DAY' && day.worked_hours === 0) ? '0:00' : formatHours(isTodayRow ? liveWorkedForDay : day.worked_hours)}
                                                     </span>
                                                 </TableCell>
@@ -416,18 +416,18 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
                                                 </TableCell>
                                                 <TableCell>
                                                     {day.status === 'LEAVE' ? (
-                                                        <Badge className="bg-yellow-100 text-yellow-700 hover:bg-yellow-100" title="Approved Leave">Leave</Badge>
+                                                        <Badge className="bg-amber-500/20 text-amber-400 border border-amber-500/30 hover:bg-amber-500/30" title="Approved Leave">Leave</Badge>
                                                     ) : day.status === 'NO_ATTENDANCE' ? (
                                                         <Badge variant="secondary" title="No check-in/check-out found - counted as Leave">Leave</Badge>
                                                     ) : day.status === 'WEEKEND' ? (
                                                         day.worked_hours > 0 ? (
-                                                            <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100" title="Worked on a weekend (compensatory hours)">Weekend Worked</Badge>
+                                                            <Badge className="bg-blue-500/20 text-blue-400 border border-blue-500/30 hover:bg-blue-500/30" title="Worked on a weekend (compensatory hours)">Weekend Worked</Badge>
                                                         ) : (
                                                             <Badge variant="secondary" title="Weekend: No work recorded">Weekend</Badge>
                                                         )
                                                     ) : day.status === 'EXCEPTION_DAY' ? (
                                                         day.worked_hours > 0 ? (
-                                                            <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100" title={`Worked on ${day.exception_type || 'Holiday'} (compensatory)`}>Worked on {day.exception_type || 'Holiday'}</Badge>
+                                                            <Badge className="bg-blue-500/20 text-blue-400 border border-blue-500/30 hover:bg-blue-500/30" title={`Worked on ${day.exception_type || 'Holiday'} (compensatory)`}>Worked on {day.exception_type || 'Holiday'}</Badge>
                                                         ) : (
                                                             <Badge variant="secondary" title={`${day.exception_type || 'Holiday'}: No work recorded`}>{day.exception_type || 'Holiday'}</Badge>
                                                         )
@@ -448,25 +448,25 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
                                             </TableRow>
                                             {/* Expanded sessions row */}
                                             {isExpanded && hasMultipleSessions && day.sessions && (
-                                                <TableRow key={`${day.date}-sessions`} className="bg-gray-50">
+                                                <TableRow key={`${day.date}-sessions`} className="bg-muted/30 border-border/50">
                                                     <TableCell colSpan={6} className="py-2 px-4">
                                                         <div className="ml-6 space-y-1">
-                                                            <p className="text-xs font-medium text-gray-500 mb-2">Session Details:</p>
+                                                            <p className="text-xs font-medium text-muted-foreground mb-2">Session Details:</p>
                                                             {day.sessions.map((session, idx) => {
                                                                 // Use backend-provided hours if available
                                                                 const sessionDuration = session.hours || 0
                                                                 return (
-                                                                    <div key={idx} className={`flex items-center gap-4 text-sm py-1 px-3 bg-white rounded border ${session.is_orphan ? 'border-orange-300 bg-orange-50' : ''}`}>
-                                                                        <span className="text-gray-500 font-medium w-20">Session {idx + 1}</span>
-                                                                        <span className="text-green-600">In: {formatTime(session.check_in)}</span>
+                                                                    <div key={idx} className={`flex items-center gap-4 text-sm py-1 px-3 bg-card rounded-lg border border-border/50 ${session.is_orphan ? 'border-orange-500/50 bg-orange-500/10' : ''}`}>
+                                                                        <span className="text-muted-foreground font-medium w-20">Session {idx + 1}</span>
+                                                                        <span className="text-emerald-400">In: {formatTime(session.check_in)}</span>
                                                                         {session.is_orphan ? (
-                                                                            <span className="text-orange-600 font-medium">Out: Missing</span>
+                                                                            <span className="text-orange-400 font-medium">Out: Missing</span>
                                                                         ) : (
-                                                                            <span className={`text-red-600`}>Out: {session.check_out ? formatTime(session.check_out) : 'Current'}</span>
+                                                                            <span className="text-red-400">Out: {session.check_out ? formatTime(session.check_out) : 'Current'}</span>
                                                                         )}
-                                                                        <span className="text-gray-600 ml-auto">
+                                                                        <span className="text-muted-foreground ml-auto">
                                                                             {session.is_orphan ? (
-                                                                                <Badge variant="outline" className="text-orange-600 border-orange-300">Pending</Badge>
+                                                                                <Badge variant="outline" className="text-orange-400 border-orange-500/50">Pending</Badge>
                                                                             ) : (
                                                                                 ''
                                                                             )}
