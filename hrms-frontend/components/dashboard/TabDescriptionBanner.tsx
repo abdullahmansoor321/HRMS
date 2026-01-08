@@ -23,9 +23,9 @@ export function TabDescriptionBanner({ tabInfo }: TabDescriptionBannerProps) {
     return (
         <div className={cn(
             "mb-6 p-4 rounded-xl border backdrop-blur-sm transition-all duration-300",
-            tabInfo.color === 'blue' && "bg-blue-500/10 border-blue-500/30",
-            tabInfo.color === 'green' && "bg-emerald-500/10 border-emerald-500/30",
-            tabInfo.color === 'amber' && "bg-amber-500/10 border-amber-500/30",
+            tabInfo.color === 'blue' && "bg-pattern-blue",
+            tabInfo.color === 'green' && "bg-pattern-green",
+            tabInfo.color === 'amber' && "bg-pattern-amber",
         )}>
             <div className="flex items-start gap-3">
                 <div className={cn(

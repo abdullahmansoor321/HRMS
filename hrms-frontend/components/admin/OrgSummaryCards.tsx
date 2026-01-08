@@ -43,10 +43,10 @@ export function OrgSummaryCards() {
             subtitle: `across ${summary.total_teams} team${summary.total_teams !== 1 ? 's' : ''}`,
             icon: Users,
             gradient: 'from-blue-500 to-indigo-600',
-            bgColor: 'bg-blue-500/10',
+            bgColor: 'bg-pattern-blue',
             textColor: 'text-blue-400',
             iconBg: 'bg-blue-500/20',
-            borderColor: 'border-blue-500/30',
+            borderColor: '', // Handled by pattern class
         },
         {
             title: 'Present Today',
@@ -54,10 +54,10 @@ export function OrgSummaryCards() {
             subtitle: `${summary.total_employees > 0 ? Math.round((summary.present_today / summary.total_employees) * 100) : 0}% attendance`,
             icon: CheckCircle2,
             gradient: 'from-emerald-500 to-green-600',
-            bgColor: 'bg-emerald-500/10',
+            bgColor: 'bg-pattern-green',
             textColor: 'text-emerald-400',
             iconBg: 'bg-emerald-500/20',
-            borderColor: 'border-emerald-500/30',
+            borderColor: '', // Handled by pattern class
         },
         {
             title: 'Absent Today',
@@ -65,10 +65,10 @@ export function OrgSummaryCards() {
             subtitle: `${summary.total_employees > 0 ? Math.round((summary.absent_today / summary.total_employees) * 100) : 0}% of team`,
             icon: XCircle,
             gradient: 'from-red-500 to-rose-600',
-            bgColor: 'bg-red-500/10',
+            bgColor: 'bg-pattern-red',
             textColor: 'text-red-400',
             iconBg: 'bg-red-500/20',
-            borderColor: 'border-red-500/30',
+            borderColor: '', // Handled by pattern class
         },
     ]
 

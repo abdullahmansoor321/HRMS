@@ -218,7 +218,7 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
                 {/* Enhanced Summary Stats - Hours Logged, Required, Violations, Leaves */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
                     {/* Total Worked Hours */}
-                    <div className="p-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10">
+                    <div className="p-4 rounded-xl bg-pattern-green">
                         <div className="flex items-start justify-between mb-2">
                             <div>
                                 <p className="text-xs font-medium text-emerald-400 uppercase tracking-wider">Hours Logged</p>
@@ -252,7 +252,7 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
                     </div>
 
                     {/* Total Required Hours */}
-                    <div className="p-4 rounded-xl border border-blue-500/30 bg-blue-500/10">
+                    <div className="p-4 rounded-xl bg-pattern-blue">
                         <div className="flex items-start justify-between mb-2">
                             <div>
                                 <p className="text-xs font-medium text-blue-400 uppercase tracking-wider">Required</p>
@@ -268,7 +268,7 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
                     </div>
 
                     {/* Violations */}
-                    <div className="p-4 rounded-xl border border-amber-500/30 bg-amber-500/10">
+                    <div className="p-4 rounded-xl bg-pattern-amber">
                         <div className="flex items-start justify-between mb-2">
                             <div>
                                 <p className="text-xs font-medium text-amber-400 uppercase tracking-wider">Violations</p>
@@ -290,7 +290,7 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
                     </div>
 
                     {/* Leaves */}
-                    <div className="p-4 rounded-xl border border-violet-500/30 bg-violet-500/10">
+                    <div className="p-4 rounded-xl bg-pattern-violet">
                         <div className="flex items-start justify-between mb-2">
                             <div>
                                 <p className="text-xs font-medium text-violet-400 uppercase tracking-wider">Leaves</p>

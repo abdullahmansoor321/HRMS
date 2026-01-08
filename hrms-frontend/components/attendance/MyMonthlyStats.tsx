@@ -211,7 +211,7 @@ export function MyMonthlyStats() {
                 {/* Main Stats Grid */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
                     {/* Total Hours Logged */}
-                    <div className="bg-blue-500/10 rounded-xl p-4 border border-blue-500/30">
+                    <div className="rounded-xl p-4 bg-pattern-blue">
                         <div className="flex items-center justify-between mb-2">
                             <Clock className="h-5 w-5 text-blue-400" />
                             <Badge variant="outline" className="text-[10px] bg-blue-500/20 border-blue-500/30 text-blue-400">
@@ -225,7 +225,7 @@ export function MyMonthlyStats() {
                     </div>
 
                     {/* Daily Average */}
-                    <div className="bg-emerald-500/10 rounded-xl p-4 border border-emerald-500/30">
+                    <div className="rounded-xl p-4 bg-pattern-green">
                         <div className="flex items-center justify-between mb-2">
                             <Timer className="h-5 w-5 text-emerald-400" />
                         </div>
@@ -236,7 +236,7 @@ export function MyMonthlyStats() {
                     </div>
 
                     {/* Required Hours */}
-                    <div className="bg-sky-500/10 rounded-xl p-4 border border-sky-500/30">
+                    <div className="rounded-xl p-4 bg-pattern-blue">
                         <div className="flex items-center justify-between mb-2">
                             <Target className="h-5 w-5 text-sky-400" />
                         </div>
@@ -247,7 +247,7 @@ export function MyMonthlyStats() {
                     </div>
 
                     {/* Attendance Rate */}
-                    <div className="bg-amber-500/10 rounded-xl p-4 border border-amber-500/30">
+                    <div className="rounded-xl p-4 bg-pattern-amber">
                         <div className="flex items-center justify-between mb-2">
                             <Target className="h-5 w-5 text-amber-400" />
                         </div>

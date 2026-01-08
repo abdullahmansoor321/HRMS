@@ -57,7 +57,7 @@ export function useAdminActivityFeed() {
                 event_type: event.event_type,
                 event_timestamp: event.event_timestamp,
                 formatted_time: format(new Date(event.event_timestamp), 'hh:mm a'),
-                formatted_date: format(new Date(event.event_timestamp), 'MMM dd'),
+                formatted_date: format(new Date(event.event_timestamp), 'PP'),
             }))
 
             return formattedEvents

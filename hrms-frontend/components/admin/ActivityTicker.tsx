@@ -16,6 +16,7 @@ import { useEmployees } from '@/hooks/useEmployees'
 import { toast } from 'sonner'
 import type { ActivityEvent } from '@/hooks/useAdminActivityFeed'
 import { differenceInMinutes, formatDistanceToNow, format } from 'date-fns'
+import { useAuth } from '@/contexts/AuthContext'
 
 export function ActivityTicker() {
     const { activities, isLoading, isFetching, refetch } = useAdminActivityFeed() as {
@@ -24,6 +25,7 @@ export function ActivityTicker() {
         isFetching: boolean
         refetch: () => void
     }
+    const { profile } = useAuth()
     const [animatingIds, setAnimatingIds] = useState<number[]>([])
     const [searchQuery, setSearchQuery] = useState('')
     const [debouncedQuery, setDebouncedQuery] = useState('')
@@ -568,7 +570,7 @@ export function ActivityTicker() {
                                                     {row.totalDurationMinutes != null ? `${Math.floor(row.totalDurationMinutes / 60)}h ${row.totalDurationMinutes % 60}m` : '—'}
                                                 </td>
                                                 <td className="py-3 px-3">
-                                                    {row.lastCheckOut?.formatted_date ?? row.firstCheckIn?.formatted_date ?? format(new Date(), 'PP')}
+                                                    {row.lastCheckOut?.formatted_date ?? row.firstCheckIn?.formatted_date ?? format(profile?.serverDate ? new Date(profile.serverDate) : new Date(), 'PP')}
                                                 </td>
                                             </tr>
                                             {row.expandable && expandedEmployeeId === row.employee_id && (
