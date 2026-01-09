@@ -6,9 +6,16 @@ import { createContext, useContext, useEffect, useState, useCallback, useRef } f
 import { useRouter } from 'next/navigation'
 import { User } from '@supabase/supabase-js'
 
+// Anchor for server time - persists across component mounts
+interface ServerTimeAnchor {
+    serverTime: string
+    perfNow: number
+}
+
 interface AuthContextType {
     user: User | null
     profile: AuthMeResponse | null
+    serverTimeAnchor: ServerTimeAnchor | null
     isLoading: boolean
     noEmployeeProfile: boolean
     isEmployee: boolean
@@ -22,6 +29,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined)
 export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [user, setUser] = useState<User | null>(null)
     const [profile, setProfile] = useState<AuthMeResponse | null>(null)
+    const [serverTimeAnchor, setServerTimeAnchor] = useState<ServerTimeAnchor | null>(null)
     const [isLoading, setIsLoading] = useState(true)
     const [noEmployeeProfile, setNoEmployeeProfile] = useState(false)
     const supabase = createClient()
@@ -166,7 +174,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 }
             }
 
-
+            // Set server time anchor ONCE when profile is fetched
+            // This persists across component mounts so time doesn't reset on tab switches
+            if (data.serverTime && !serverTimeAnchor) {
+                setServerTimeAnchor({
+                    serverTime: data.serverTime,
+                    perfNow: performance.now(),
+                })
+            }
 
             setProfile(data)
             setIsLoading(false)
@@ -342,6 +357,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             value={{
                 user,
                 profile,
+                serverTimeAnchor,
                 isLoading,
                 noEmployeeProfile,
                 isEmployee,

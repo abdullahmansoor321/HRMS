@@ -464,11 +464,13 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
                                                                         ) : (
                                                                             <span className="text-red-400">Out: {session.check_out ? formatTime(session.check_out) : 'Current'}</span>
                                                                         )}
-                                                                        <span className="text-muted-foreground ml-auto">
+                                                                        <span className="text-blue-400 font-medium ml-auto">
                                                                             {session.is_orphan ? (
                                                                                 <Badge variant="outline" className="text-orange-400 border-orange-500/50">Pending</Badge>
+                                                                            ) : sessionDuration > 0 ? (
+                                                                                formatHours(sessionDuration)
                                                                             ) : (
-                                                                                ''
+                                                                                '—'
                                                                             )}
                                                                         </span>
                                                                     </div>

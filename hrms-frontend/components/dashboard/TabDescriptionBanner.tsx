@@ -48,12 +48,7 @@ export function TabDescriptionBanner({ tabInfo }: TabDescriptionBannerProps) {
                         tabInfo.color === 'green' && "text-emerald-300",
                         tabInfo.color === 'amber' && "text-amber-300",
                     )}>{tabInfo.title}</h3>
-                    <p className={cn(
-                        "text-sm mt-1.5 leading-relaxed",
-                        tabInfo.color === 'blue' && "text-blue-400/80",
-                        tabInfo.color === 'green' && "text-emerald-400/80",
-                        tabInfo.color === 'amber' && "text-amber-400/80",
-                    )}>{tabInfo.description}</p>
+                    <p className="text-sm mt-1.5 leading-relaxed text-slate-200">{tabInfo.description}</p>
                 </div>
             </div>
         </div>

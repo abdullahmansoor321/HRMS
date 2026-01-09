@@ -227,7 +227,7 @@ export function ActivityTicker() {
             sessionsMap.set(employee_id, sessions)
             // take the latest session if exists, otherwise push placeholder row so employee appears
             const latest = sessions.length > 0 ? sessions[sessions.length - 1] : null
-            const expandable = sessions.length > 1 || checkIns > 1 || checkOuts > 1 || (checkIns > 0 && checkOuts > 0)
+            const expandable = sessions.length > 1
             if (latest) {
                 latest.eventsCount = eventsCount
                 latest.checkIns = checkIns
@@ -548,25 +548,25 @@ export function ActivityTicker() {
                                                                     aria-controls={`employee-sessions-${row.employee_id}`}
                                                                     id={`employee-name-${row.employee_id}`}
                                                                 >
-                                                                    <span className="font-semibold underline decoration-dotted decoration-1">{row.employee_name}</span>
+                                                                    <span className="font-bold text-base text-foreground underline decoration-dotted decoration-1">{row.employee_name}</span>
                                                                     <ChevronDown className={cn('w-4 h-4 text-slate-400 transform transition-transform', expandedEmployeeId === row.employee_id && 'rotate-180')} />
                                                                 </button>
                                                             ) : (
-                                                                <span className="font-semibold">{row.employee_name}</span>
+                                                                <span className="font-bold text-base text-foreground">{row.employee_name}</span>
                                                             )}
                                                         </div>
                                                     </div>
                                                 </td>
-                                                <td className="py-3 px-3">
+                                                <td className="py-3 px-3 text-emerald-400 font-medium">
                                                     {row.firstCheckIn ? row.firstCheckIn.formatted_time : '—'}
                                                 </td>
-                                                <td className="py-3 px-3">
+                                                <td className="py-3 px-3 text-red-400 font-medium">
                                                     {row.lastCheckOut ? row.lastCheckOut.formatted_time : <span className="text-slate-400">—</span>}
                                                 </td>
-                                                <td className="py-3 px-3">
+                                                <td className="py-3 px-3 text-blue-400 font-medium">
                                                     {(sessionsMap.get(row.employee_id) || []).length}
                                                 </td>
-                                                <td className="py-3 px-3">
+                                                <td className="py-3 px-3 text-blue-400 font-medium">
                                                     {row.totalDurationMinutes != null ? `${Math.floor(row.totalDurationMinutes / 60)}h ${row.totalDurationMinutes % 60}m` : '—'}
                                                 </td>
                                                 <td className="py-3 px-3">
@@ -589,10 +589,10 @@ export function ActivityTicker() {
                                                                     </thead>
                                                                     <tbody>
                                                                         {(sessionsMap.get(row.employee_id) || []).map((s, idx) => (
-                                                                            <tr key={idx} className="border-b border-border/30">
-                                                                                <td className="py-2 px-3">{s.check_in ? s.check_in.formatted_time : '—'}</td>
-                                                                                <td className="py-2 px-3">{s.check_out ? s.check_out.formatted_time : '—'}</td>
-                                                                                <td className="py-2 px-3">{s.durationMinutes != null ? `${Math.floor(s.durationMinutes / 60)}h ${s.durationMinutes % 60}m` : '—'}</td>
+                                                                            <tr key={idx} className="border-b border-border/30 hover:bg-muted/30 transition-colors">
+                                                                                <td className="py-2 px-3 text-emerald-400 font-medium">{s.check_in ? s.check_in.formatted_time : '—'}</td>
+                                                                                <td className="py-2 px-3 text-red-400 font-medium">{s.check_out ? s.check_out.formatted_time : '—'}</td>
+                                                                                <td className="py-2 px-3 text-blue-400 font-medium">{s.durationMinutes != null ? `${Math.floor(s.durationMinutes / 60)}h ${s.durationMinutes % 60}m` : '—'}</td>
                                                                             </tr>
                                                                         ))}
                                                                     </tbody>

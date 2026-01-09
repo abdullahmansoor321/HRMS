@@ -1,27 +1,22 @@
 import { useAuth } from '@/contexts/AuthContext'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 
 /**
- * Increment time string (HH:MM:SS) by one second
+ * Add seconds to a time string (HH:MM:SS)
  */
-function incrementTimeString(time: string): string {
+function addSecondsToTimeString(time: string, secondsToAdd: number): string {
   const [h, m, s] = time.split(':').map(Number)
-  let newS = s + 1
-  let newM = m
-  let newH = h
-  
-  if (newS >= 60) {
-    newS = 0
-    newM++
-  }
-  if (newM >= 60) {
-    newM = 0
-    newH++
-  }
-  if (newH >= 24) {
-    newH = 0
-  }
-  
+
+  // Convert to total seconds, add elapsed, then convert back
+  let totalSeconds = h * 3600 + m * 60 + s + Math.floor(secondsToAdd)
+
+  // Handle day wraparound
+  totalSeconds = ((totalSeconds % 86400) + 86400) % 86400
+
+  const newH = Math.floor(totalSeconds / 3600)
+  const newM = Math.floor((totalSeconds % 3600) / 60)
+  const newS = totalSeconds % 60
+
   return `${String(newH).padStart(2, '0')}:${String(newM).padStart(2, '0')}:${String(newS).padStart(2, '0')}`
 }
 
@@ -52,8 +47,8 @@ function formatTo12HourShort(time: string): string {
 export function formatTimestamp(timestamp: string | null | undefined): string {
   if (!timestamp) return '-'
   // Extract time portion: handle both "T" separator and space separator
-  const timePart = timestamp.includes('T') 
-    ? timestamp.split('T')[1]?.substring(0, 8) 
+  const timePart = timestamp.includes('T')
+    ? timestamp.split('T')[1]?.substring(0, 8)
     : timestamp.split(' ')[1]?.substring(0, 8)
   if (!timePart) return '-'
   return formatTo12HourShort(timePart)
@@ -91,29 +86,46 @@ export function formatDateShort(dateStr: string | null | undefined): string {
 
 /**
  * Hook to get the current time from server (via auth-me response).
- * Increments locally every second using string manipulation (no Date parsing).
+ * Uses performance.now() as a monotonic timer to calculate elapsed time.
+ * This approach:
+ * - Does NOT use client's system clock (Date.now) - can't be manipulated
+ * - Does NOT require extra API calls
+ * - Accurately tracks time even when tab is backgrounded
+ * - Uses anchor from AuthContext so time persists across component mounts
  */
 export function useServerTime() {
-  const { profile } = useAuth()
+  const { profile, serverTimeAnchor } = useAuth()
   const [currentTimeStr, setCurrentTimeStr] = useState<string>('00:00:00')
   const [mounted, setMounted] = useState(false)
 
-  // Initialize with server time when profile loads
+  // Calculate current time based on elapsed time since anchor
+  const calculateCurrentTime = useCallback((): string => {
+    if (!serverTimeAnchor) return '00:00:00'
+
+    const elapsedMs = performance.now() - serverTimeAnchor.perfNow
+    const elapsedSeconds = elapsedMs / 1000
+
+    return addSecondsToTimeString(serverTimeAnchor.serverTime, elapsedSeconds)
+  }, [serverTimeAnchor])
+
+  // Initialize time when anchor is available
   useEffect(() => {
-    if (profile?.serverTime) {
-      setCurrentTimeStr(profile.serverTime)
+    if (serverTimeAnchor) {
+      setCurrentTimeStr(calculateCurrentTime())
     }
     setMounted(true)
-  }, [profile?.serverTime])
+  }, [serverTimeAnchor, calculateCurrentTime])
 
-  // Increment time every second using string manipulation
+  // Update display every second using the calculated time
   useEffect(() => {
-    if (!mounted) return
+    if (!mounted || !serverTimeAnchor) return
+
     const timer = setInterval(() => {
-      setCurrentTimeStr(prev => incrementTimeString(prev))
+      setCurrentTimeStr(calculateCurrentTime())
     }, 1000)
+
     return () => clearInterval(timer)
-  }, [mounted])
+  }, [mounted, serverTimeAnchor, calculateCurrentTime])
 
   return {
     // Raw 24-hour format from server (HH:MM:SS)
