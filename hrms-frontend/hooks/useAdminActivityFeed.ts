@@ -38,9 +38,11 @@ export function useAdminActivityFeed() {
                     Employees!inner(
                         employee_id,
                         name,
-                        email
+                        email,
+                        is_active
                     )
                 `)
+                .eq('Employees.is_active', true)
                 .gte('event_timestamp', startOfDay)
                 .lte('event_timestamp', endOfDay)
                 .order('event_timestamp', { ascending: false })

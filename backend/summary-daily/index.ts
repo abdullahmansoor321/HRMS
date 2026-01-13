@@ -33,7 +33,16 @@ function calculateWorkedTime(events: any[], nowPKT: Date, dateStr: string, isTod
   let totalMs = 0;
   let lastCheckIn: Date | null = null;
 
-  for (const event of events) {
+  // Sort events: primary by timestamp, secondary by type (CHECK_OUT before CHECK_IN for same timestamp)
+  const sortedEvents = [...events].sort((a, b) => {
+    const timeCompare = new Date(a.event_timestamp).getTime() - new Date(b.event_timestamp).getTime();
+    if (timeCompare !== 0) return timeCompare;
+    if (a.event_type === 'CHECK_OUT' && b.event_type === 'CHECK_IN') return -1;
+    if (a.event_type === 'CHECK_IN' && b.event_type === 'CHECK_OUT') return 1;
+    return 0;
+  });
+
+  for (const event of sortedEvents) {
     const eventTime = new Date(event.event_timestamp);
     if (event.event_type === 'CHECK_IN') {
       lastCheckIn = eventTime;
@@ -61,7 +70,16 @@ function calculatePresenceInWindow(events: any[], windowStart: Date, windowEnd: 
   // Use the earlier of windowEnd or current time as the effective end
   const effectiveEnd = new Date(Math.min(windowEnd.getTime(), nowPKT.getTime()));
 
-  for (const event of events) {
+  // Sort events: primary by timestamp, secondary by type (CHECK_OUT before CHECK_IN for same timestamp)
+  const sortedEvents = [...events].sort((a, b) => {
+    const timeCompare = new Date(a.event_timestamp).getTime() - new Date(b.event_timestamp).getTime();
+    if (timeCompare !== 0) return timeCompare;
+    if (a.event_type === 'CHECK_OUT' && b.event_type === 'CHECK_IN') return -1;
+    if (a.event_type === 'CHECK_IN' && b.event_type === 'CHECK_OUT') return 1;
+    return 0;
+  });
+
+  for (const event of sortedEvents) {
     const eventTime = new Date(event.event_timestamp);
     if (event.event_type === 'CHECK_IN') {
       lastCheckIn = eventTime;
@@ -92,7 +110,18 @@ function buildSessions(events: any[], nowPKT: Date, dateStr: string, isToday: bo
   const sessions: any[] = [];
   let lastCheckIn: any = null;
 
-  for (const event of events) {
+  // Sort events: primary by timestamp, secondary by type (CHECK_OUT before CHECK_IN for same timestamp)
+  // This ensures proper pairing when a session ends at the same time another begins
+  const sortedEvents = [...events].sort((a, b) => {
+    const timeCompare = new Date(a.event_timestamp).getTime() - new Date(b.event_timestamp).getTime();
+    if (timeCompare !== 0) return timeCompare;
+    // Same timestamp: CHECK_OUT should come before CHECK_IN
+    if (a.event_type === 'CHECK_OUT' && b.event_type === 'CHECK_IN') return -1;
+    if (a.event_type === 'CHECK_IN' && b.event_type === 'CHECK_OUT') return 1;
+    return 0;
+  });
+
+  for (const event of sortedEvents) {
     if (event.event_type === 'CHECK_IN') {
       if (lastCheckIn) {
         sessions.push({

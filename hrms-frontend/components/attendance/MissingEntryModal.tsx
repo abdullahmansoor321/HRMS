@@ -145,6 +145,25 @@ export function MissingEntryModal() {
         fetchEventsAndRequests()
     }, [date, profile?.employee_id, supabase])
 
+    // Manual mode override
+    const handleToggleMode = () => {
+        const nextMode = requestMode === 'full_session' ? 'checkout_only' : 'full_session'
+        setRequestMode(nextMode)
+
+        // If switching back to checkout_only, restore the last check-in time if it exists
+        if (nextMode === 'checkout_only' && existingEvents.length > 0) {
+            const lastEvent = existingEvents[existingEvents.length - 1]
+            if (lastEvent.event_type === 'CHECK_IN') {
+                setCheckInTime(format(new Date(lastEvent.event_timestamp), 'HH:mm'))
+            }
+        } else if (nextMode === 'full_session') {
+            setCheckInTime('')
+        }
+        setCheckOutTime('')
+        setFormError(null)
+        setFieldErrors({})
+    }
+
     const resetForm = () => {
         setDate(undefined)
         setCheckInTime('')
@@ -613,28 +632,51 @@ export function MissingEntryModal() {
                                     </div>
 
                                     <div className="space-y-4">
-                                        {/* Check-in Time Input */}
                                         {requestMode === 'full_session' ? (
-                                            <div className="space-y-2">
-                                                <Label className="flex items-center gap-2 font-medium text-foreground">
-                                                    <LogIn className="h-4 w-4 text-emerald-400" />
-                                                    Check In Time
-                                                </Label>
-                                                <TimePicker
-                                                    value={checkInTime}
-                                                    onChange={(v) => { setCheckInTime(v); setFieldErrors(prev => ({ ...prev, checkInTime: '' })); setFormError(null); }}
-                                                    placeholder="HH:MM"
-                                                />
-                                                {fieldErrors.checkInTime && <p className="text-sm text-red-600 mt-1">{fieldErrors.checkInTime}</p>}
+                                            <div className="space-y-4">
+                                                <div className="space-y-2">
+                                                    <Label className="flex items-center gap-2 font-medium text-foreground">
+                                                        <LogIn className="h-4 w-4 text-emerald-400" />
+                                                        Check In Time
+                                                    </Label>
+                                                    <TimePicker
+                                                        value={checkInTime}
+                                                        onChange={(v) => { setCheckInTime(v); setFieldErrors(prev => ({ ...prev, checkInTime: '' })); setFormError(null); }}
+                                                        placeholder="HH:MM"
+                                                    />
+                                                    {fieldErrors.checkInTime && <p className="text-sm text-red-600 mt-1">{fieldErrors.checkInTime}</p>}
+                                                </div>
+                                                {existingEvents.length > 0 && existingEvents[existingEvents.length - 1].event_type === 'CHECK_IN' && (
+                                                    <Button
+                                                        type="button"
+                                                        variant="ghost"
+                                                        size="sm"
+                                                        onClick={handleToggleMode}
+                                                        className="text-xs text-blue-400 hover:text-blue-300 h-7"
+                                                    >
+                                                        Click here to complete the ongoing session instead
+                                                    </Button>
+                                                )}
                                             </div>
                                         ) : (
-                                            <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-4">
-                                                <Label className="flex items-center gap-2 font-medium text-foreground mb-2">
-                                                    <LogIn className="h-4 w-4 text-emerald-400" />
-                                                    Existing Check In
-                                                </Label>
-                                                <div className="text-lg font-bold text-emerald-400 text-center bg-card rounded-lg p-3 border border-border/50">
-                                                    {checkInTime}
+                                            <div className="space-y-2">
+                                                <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-4 relative group">
+                                                    <Label className="flex items-center gap-2 font-medium text-foreground mb-2">
+                                                        <LogIn className="h-4 w-4 text-emerald-400" />
+                                                        Existing Check In
+                                                    </Label>
+                                                    <div className="text-lg font-bold text-emerald-400 text-center bg-card rounded-lg p-3 border border-border/50">
+                                                        {checkInTime}
+                                                    </div>
+                                                    <Button
+                                                        type="button"
+                                                        variant="secondary"
+                                                        size="sm"
+                                                        onClick={handleToggleMode}
+                                                        className="absolute -top-2 -right-2 h-7 rounded-full shadow-lg border border-border"
+                                                    >
+                                                        Add New Session Instead
+                                                    </Button>
                                                 </div>
                                             </div>
                                         )}

@@ -15,19 +15,19 @@ const PAKISTAN_TZ_OFFSET_MS = 5 * 60 * 60 * 1000; // UTC+5
 function getCurrentPKTTime(): { dateStr: string; timeStr: string; fullStr: string; isoStr: string } {
   const nowUTC = new Date();
   const nowPKT = new Date(nowUTC.getTime() + PAKISTAN_TZ_OFFSET_MS);
-  
+
   const year = nowPKT.getUTCFullYear();
   const month = String(nowPKT.getUTCMonth() + 1).padStart(2, '0');
   const day = String(nowPKT.getUTCDate()).padStart(2, '0');
   const hours = String(nowPKT.getUTCHours()).padStart(2, '0');
   const minutes = String(nowPKT.getUTCMinutes()).padStart(2, '0');
   const seconds = String(nowPKT.getUTCSeconds()).padStart(2, '0');
-  
+
   const dateStr = `${year}-${month}-${day}`;
   const timeStr = `${hours}:${minutes}:${seconds}`;
   const fullStr = `${dateStr} ${timeStr}`;
   const isoStr = `${dateStr}T${timeStr}+05:00`;
-  
+
   return { dateStr, timeStr, fullStr, isoStr };
 }
 
@@ -49,32 +49,33 @@ serve(async (req) => {
 
     const { data: { user }, error: authError } = await supabaseClient.auth.getUser();
     if (authError || !user) {
-        // This handles cases where the JWT is invalid or expired
-        return new Response(JSON.stringify({ error: "Unauthorized: Invalid session." }), {
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-            status: 401,
-        });
+      // This handles cases where the JWT is invalid or expired
+      return new Response(JSON.stringify({ error: "Unauthorized: Invalid session." }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 401,
+      });
     }
 
     const { data: employeeProfile, error: queryError } = await supabaseClient
       .from('Employees')
       .select(`*, JobTitles (*), Teams (*), EmployeeRoles(Roles(*))`)
       .eq('email', user.email)
+      .eq('is_active', true)
       .single();
 
     // Check for specific error code that indicates no rows were found.
     if (queryError) {
-        if (queryError.code === 'PGRST116') {
-            // PGRST116 is the PostgREST code for "query returned no rows"
-            return new Response(JSON.stringify({
-                error: "User profile not found. The authenticated user does not have a corresponding employee profile in the database."
-            }), {
-                headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-                status: 404,
-            });
-        }
-        // If it's a different error, throw it to be caught by the general catch block
-        throw queryError;
+      if (queryError.code === 'PGRST116') {
+        // PGRST116 is the PostgREST code for "query returned no rows"
+        return new Response(JSON.stringify({
+          error: "User profile not found or inactive."
+        }), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 404,
+        });
+      }
+      // If it's a different error, throw it to be caught by the general catch block
+      throw queryError;
     }
 
     const formattedProfile = {

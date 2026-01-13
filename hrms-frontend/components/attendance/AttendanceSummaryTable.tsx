@@ -462,7 +462,7 @@ export function AttendanceSummaryTable({ employeeId }: AttendanceSummaryTablePro
                                                                         {session.is_orphan ? (
                                                                             <span className="text-orange-400 font-medium">Out: Missing</span>
                                                                         ) : (
-                                                                            <span className="text-red-400">Out: {session.check_out ? formatTime(session.check_out) : 'Current'}</span>
+                                                                            <span className="text-red-400">Out: {session.check_out ? formatTime(session.check_out) : '-'}</span>
                                                                         )}
                                                                         <span className="text-blue-400 font-medium ml-auto">
                                                                             {session.is_orphan ? (

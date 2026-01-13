@@ -105,13 +105,13 @@ export function useEmployees() {
 
     const updateEmployee = useMutation({
         mutationFn: async (payload: UpdateEmployeePayload & { policy_effective_from?: string; policy_change_reason?: string }) => {
-            const { 
-                employee_id, 
-                policy_effective_from, 
+            const {
+                employee_id,
+                policy_effective_from,
                 policy_change_reason,
-                ...updateData 
+                ...updateData
             } = payload
-            
+
             // If policy is being changed, record it in history
             if (updateData.policy_override_id !== undefined) {
                 try {
@@ -133,7 +133,7 @@ export function useEmployees() {
                     // Only record history if policy actually changed
                     if (currentPolicyId !== newPolicyId) {
                         const changeReason = policy_change_reason || 'Policy updated via admin'
-                        
+
                         // Record the policy change in history
                         // If removing a policy, record with null policy_id
                         const { error: historyError } = await supabase
@@ -144,7 +144,7 @@ export function useEmployees() {
                                 effective_from: policy_effective_from || new Date().toISOString().split('T')[0],
                                 change_reason: changeReason,
                             })
-                        
+
                         if (historyError) {
                             console.error('Failed to record policy history:', historyError)
                             // Propagate error to prevent silent failures in audit trail
@@ -156,7 +156,7 @@ export function useEmployees() {
                     throw err
                 }
             }
-            
+
             const { data, error } = await supabase
                 .from('Employees')
                 .update(updateData)
@@ -206,6 +206,31 @@ export function useEmployees() {
         },
     })
 
+    const activateEmployee = useMutation({
+        mutationFn: async (employeeId: number) => {
+            const { data, error } = await supabase
+                .from('Employees')
+                .update({ is_active: true })
+                .eq('employee_id', employeeId)
+                .select()
+                .single()
+
+            if (error) throw error
+            return data
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['employees'] })
+            queryClient.invalidateQueries({ queryKey: ['team-summary'] })
+            queryClient.invalidateQueries({ queryKey: ['org-summary'] })
+            toast.success('Employee activated successfully')
+        },
+        onError: (error: Error) => {
+            toast.error('Failed to activate employee', {
+                description: error.message,
+            })
+        },
+    })
+
     return {
         employees,
         isLoading,
@@ -214,5 +239,6 @@ export function useEmployees() {
         createEmployee,
         updateEmployee,
         deactivateEmployee,
+        activateEmployee,
     }
 }

@@ -31,6 +31,7 @@ import {
     UserPlus,
     Edit,
     UserX,
+    UserCheck,
     MoreHorizontal,
     Eye,
     Users,
@@ -75,7 +76,7 @@ const getColorFromString = (str: string) => {
 }
 
 export function EmployeeList() {
-    const { employees, isLoading, error, deactivateEmployee } = useEmployees()
+    const { employees, isLoading, error, deactivateEmployee, activateEmployee } = useEmployees()
     const [searchTerm, setSearchTerm] = useState('')
     const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all')
     const [formOpen, setFormOpen] = useState(false)
@@ -83,6 +84,10 @@ export function EmployeeList() {
     const [viewOpen, setViewOpen] = useState(false)
     const [viewingEmployee, setViewingEmployee] = useState<EmployeeWithRelations | null>(null)
     const [deactivateDialog, setDeactivateDialog] = useState<{
+        open: boolean
+        employee: EmployeeWithRelations | null
+    }>({ open: false, employee: null })
+    const [activateDialog, setActivateDialog] = useState<{
         open: boolean
         employee: EmployeeWithRelations | null
     }>({ open: false, employee: null })
@@ -106,6 +111,13 @@ export function EmployeeList() {
         if (deactivateDialog.employee) {
             await deactivateEmployee.mutateAsync(deactivateDialog.employee.employee_id)
             setDeactivateDialog({ open: false, employee: null })
+        }
+    }
+
+    const handleActivate = async () => {
+        if (activateDialog.employee) {
+            await activateEmployee.mutateAsync(activateDialog.employee.employee_id)
+            setActivateDialog({ open: false, employee: null })
         }
     }
 
@@ -341,13 +353,21 @@ export function EmployeeList() {
                                                     Edit Details
                                                 </DropdownMenuItem>
                                                 <DropdownMenuSeparator />
-                                                {employee.is_active && (
+                                                {employee.is_active ? (
                                                     <DropdownMenuItem
                                                         onClick={() => setDeactivateDialog({ open: true, employee })}
                                                         className="text-red-600 focus:text-red-600"
                                                     >
                                                         <UserX className="mr-2 h-4 w-4" />
                                                         Deactivate
+                                                    </DropdownMenuItem>
+                                                ) : (
+                                                    <DropdownMenuItem
+                                                        onClick={() => setActivateDialog({ open: true, employee })}
+                                                        className="text-emerald-600 focus:text-emerald-600"
+                                                    >
+                                                        <UserCheck className="mr-2 h-4 w-4" />
+                                                        Reactivate
                                                     </DropdownMenuItem>
                                                 )}
                                             </DropdownMenuContent>
@@ -390,6 +410,7 @@ export function EmployeeList() {
                 employee={viewingEmployee}
                 onEdit={handleEdit}
                 onDeactivate={(emp) => setDeactivateDialog({ open: true, employee: emp })}
+                onReactivate={(emp) => setActivateDialog({ open: true, employee: emp })}
             />
 
             <AlertDialog
@@ -417,6 +438,36 @@ export function EmployeeList() {
                             className="bg-red-600 hover:bg-red-700 rounded-lg"
                         >
                             Deactivate
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+
+            <AlertDialog
+                open={activateDialog.open}
+                onOpenChange={(open) => setActivateDialog({ ...activateDialog, open })}
+            >
+                <AlertDialogContent className="max-w-md">
+                    <AlertDialogHeader>
+                        <div className="flex items-center gap-3 mb-2">
+                            <div className="h-10 w-10 bg-emerald-500/20 rounded-xl flex items-center justify-center">
+                                <UserCheck className="h-5 w-5 text-emerald-400" />
+                            </div>
+                            <AlertDialogTitle className="text-foreground">Reactivate Employee</AlertDialogTitle>
+                        </div>
+                        <AlertDialogDescription className="text-left">
+                            Are you sure you want to reactivate{' '}
+                            <strong className="text-foreground">{activateDialog.employee?.name}</strong>?
+                            They will regain access to the system.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel className="rounded-lg">Cancel</AlertDialogCancel>
+                        <AlertDialogAction
+                            onClick={handleActivate}
+                            className="bg-emerald-600 hover:bg-emerald-700 rounded-lg"
+                        >
+                            Reactivate
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>

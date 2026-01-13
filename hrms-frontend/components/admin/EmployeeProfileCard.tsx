@@ -21,6 +21,7 @@ import {
     Clock,
     Edit,
     UserX,
+    UserCheck,
     MapPin,
     Sparkles,
 } from 'lucide-react'
@@ -34,6 +35,7 @@ interface EmployeeProfileCardProps {
     employee: EmployeeWithRelations | null
     onEdit?: (employee: EmployeeWithRelations) => void
     onDeactivate?: (employee: EmployeeWithRelations) => void
+    onReactivate?: (employee: EmployeeWithRelations) => void
 }
 
 // Get initials from name
@@ -71,6 +73,7 @@ export function EmployeeProfileCard({
     employee,
     onEdit,
     onDeactivate,
+    onReactivate,
 }: EmployeeProfileCardProps) {
     const { structures } = useReportingStructure()
     const { employees } = useEmployees()
@@ -276,6 +279,20 @@ export function EmployeeProfileCard({
                                 >
                                     <UserX className="h-4 w-4 mr-1.5" />
                                     Deactivate
+                                </Button>
+                            )}
+                            {!employee.is_active && onReactivate && (
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => {
+                                        onOpenChange(false)
+                                        onReactivate(employee)
+                                    }}
+                                    className="text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10 hover:border-emerald-500/50"
+                                >
+                                    <UserCheck className="h-4 w-4 mr-1.5" />
+                                    Reactivate
                                 </Button>
                             )}
                             {onEdit && (

@@ -1,0 +1,1632 @@
+{
+    "openapi": "3.0.3",
+    "info": {
+        "title": "HRMS API Documentation",
+        "description": "Human Resource Management System API documentation covering Supabase Edge Functions and direct table operations.",
+        "version": "1.0.0",
+        "contact": {
+            "name": "HRMS Development Team"
+        }
+    },
+    "servers": [
+        {
+            "url": "{supabaseUrl}",
+            "description": "Supabase Backend"
+        }
+    ],
+    "tags": [
+        {
+            "name": "Authentication",
+            "description": "User authentication and profile endpoints"
+        },
+        {
+            "name": "Attendance",
+            "description": "Check-in/check-out and attendance tracking"
+        },
+        {
+            "name": "Approvals",
+            "description": "Missing entry request approvals"
+        },
+        {
+            "name": "Summaries",
+            "description": "Attendance summary and reports"
+        },
+        {
+            "name": "Access Control",
+            "description": "Location and IP verification"
+        },
+        {
+            "name": "Employees",
+            "description": "Employee management (Direct Table)"
+        },
+        {
+            "name": "Teams",
+            "description": "Team management (Direct Table)"
+        },
+        {
+            "name": "Roles",
+            "description": "Role management (Direct Table)"
+        },
+        {
+            "name": "Policies",
+            "description": "Attendance policy management (Direct Table)"
+        },
+        {
+            "name": "Job Titles",
+            "description": "Job title management (Direct Table)"
+        },
+        {
+            "name": "Exception Days",
+            "description": "Holiday and exception day management (Direct Table)"
+        },
+        {
+            "name": "Reporting Structure",
+            "description": "Employee reporting hierarchy (Direct Table)"
+        }
+    ],
+    "components": {
+        "securitySchemes": {
+            "bearerAuth": {
+                "type": "http",
+                "scheme": "bearer",
+                "bearerFormat": "JWT",
+                "description": "Your Supabase JWT access token from user login"
+            }
+        },
+        "schemas": {
+            "Error": {
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string",
+                        "description": "Error message"
+                    }
+                }
+            },
+            "Employee": {
+                "type": "object",
+                "properties": {
+                    "employee_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email"
+                    },
+                    "team_id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true
+                    },
+                    "job_title_id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true
+                    },
+                    "policy_id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
+            "Team": {
+                "type": "object",
+                "properties": {
+                    "team_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "team_name": {
+                        "type": "string"
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
+            "AttendanceEvent": {
+                "type": "object",
+                "properties": {
+                    "event_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "employee_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "event_timestamp": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "event_type": {
+                        "type": "string",
+                        "enum": [
+                            "CHECK_IN",
+                            "CHECK_OUT"
+                        ]
+                    }
+                }
+            },
+            "AttendancePolicy": {
+                "type": "object",
+                "properties": {
+                    "policy_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "policy_name": {
+                        "type": "string"
+                    },
+                    "required_hours": {
+                        "type": "number"
+                    },
+                    "core_start_time": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "core_end_time": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
+            "JobTitle": {
+                "type": "object",
+                "properties": {
+                    "job_title_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "title_name": {
+                        "type": "string"
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
+            "Role": {
+                "type": "object",
+                "properties": {
+                    "role_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "role_name": {
+                        "type": "string"
+                    }
+                }
+            },
+            "EmployeeRole": {
+                "type": "object",
+                "properties": {
+                    "employee_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "role_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    }
+                }
+            },
+            "MissingEntryRequest": {
+                "type": "object",
+                "properties": {
+                    "request_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "employee_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "requested_date": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "requested_time": {
+                        "type": "string"
+                    },
+                    "entry_type": {
+                        "type": "string",
+                        "enum": [
+                            "CHECK_IN",
+                            "CHECK_OUT"
+                        ]
+                    },
+                    "reason": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "PENDING",
+                            "APPROVED",
+                            "REJECTED"
+                        ]
+                    },
+                    "paired_request_id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "reviewed_by_employee_id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true
+                    },
+                    "reviewed_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    }
+                }
+            },
+            "ExceptionDay": {
+                "type": "object",
+                "properties": {
+                    "exception_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "exception_date": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "exception_type": {
+                        "type": "string",
+                        "enum": [
+                            "HOLIDAY",
+                            "HALF_DAY",
+                            "OPTIONAL"
+                        ]
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
+            "ReportingRelationshipType": {
+                "type": "object",
+                "properties": {
+                    "relationship_type_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "type_name": {
+                        "type": "string"
+                    },
+                    "used_for_attendance": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "EmployeeReportingStructure": {
+                "type": "object",
+                "properties": {
+                    "employee_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "reports_to_employee_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "relationship_type_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    }
+                }
+            },
+            "AccessControlConfig": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "office_latitude": {
+                        "type": "number"
+                    },
+                    "office_longitude": {
+                        "type": "number"
+                    },
+                    "geofence_radius_meters": {
+                        "type": "number"
+                    },
+                    "allowed_ips": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                }
+            },
+            "UserProfile": {
+                "type": "object",
+                "properties": {
+                    "employee_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email"
+                    },
+                    "roles": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "Teams": {
+                        "$ref": "#/components/schemas/Team"
+                    },
+                    "JobTitles": {
+                        "$ref": "#/components/schemas/JobTitle"
+                    },
+                    "serverDateTime": {
+                        "type": "string",
+                        "description": "Server time in PKT (YYYY-MM-DD HH:MM:SS)"
+                    },
+                    "serverDate": {
+                        "type": "string",
+                        "description": "Server date in PKT (YYYY-MM-DD)"
+                    },
+                    "serverTime": {
+                        "type": "string",
+                        "description": "Server time in PKT (HH:MM:SS)"
+                    },
+                    "serverTimeISO": {
+                        "type": "string",
+                        "description": "Server time in ISO format with timezone"
+                    }
+                }
+            },
+            "DailySummary": {
+                "type": "object",
+                "properties": {
+                    "date": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "PRESENT",
+                            "ABSENT",
+                            "WEEKEND",
+                            "HOLIDAY",
+                            "HALF_DAY",
+                            "LEAVE"
+                        ]
+                    },
+                    "totalWorkedHours": {
+                        "type": "number"
+                    },
+                    "coreHoursWorked": {
+                        "type": "number"
+                    },
+                    "requiredHours": {
+                        "type": "number"
+                    },
+                    "sessions": {
+                        "type": "array",
+                        "items": {
+                            "type": "object"
+                        }
+                    },
+                    "isLate": {
+                        "type": "boolean"
+                    },
+                    "isEarlyDeparture": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "AggregateSummary": {
+                "type": "object",
+                "properties": {
+                    "totalDays": {
+                        "type": "integer"
+                    },
+                    "presentDays": {
+                        "type": "integer"
+                    },
+                    "absentDays": {
+                        "type": "integer"
+                    },
+                    "weekendDays": {
+                        "type": "integer"
+                    },
+                    "holidayDays": {
+                        "type": "integer"
+                    },
+                    "totalWorkedHours": {
+                        "type": "number"
+                    },
+                    "totalRequiredHours": {
+                        "type": "number"
+                    },
+                    "lateDays": {
+                        "type": "integer"
+                    },
+                    "earlyDepartureDays": {
+                        "type": "integer"
+                    },
+                    "dailyBreakdown": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/DailySummary"
+                        }
+                    }
+                }
+            },
+            "TeamMember": {
+                "type": "object",
+                "properties": {
+                    "employee_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email"
+                    },
+                    "job_title": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                }
+            },
+            "VerifyAccessRequest": {
+                "type": "object",
+                "properties": {
+                    "latitude": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "longitude": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "user_ip": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                }
+            },
+            "VerifyAccessResponse": {
+                "type": "object",
+                "properties": {
+                    "allowed": {
+                        "type": "boolean"
+                    },
+                    "method": {
+                        "type": "string",
+                        "enum": [
+                            "geofence",
+                            "ip",
+                            "denied"
+                        ]
+                    },
+                    "reason": {
+                        "type": "string"
+                    }
+                }
+            }
+        }
+    },
+    "security": [
+        {
+            "bearerAuth": []
+        }
+    ],
+    "paths": {
+        "/functions/v1/auth-me": {
+            "get": {
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Get authenticated user profile",
+                "description": "Returns the authenticated user's employee profile with roles and current server time in PKT.",
+                "operationId": "getAuthMe",
+                "responses": {
+                    "200": {
+                        "description": "User profile retrieved successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserProfile"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized - Invalid or expired session",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "User profile not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/functions/v1/attendance-check-in": {
+            "post": {
+                "tags": [
+                    "Attendance"
+                ],
+                "summary": "Record employee check-in",
+                "description": "Records a CHECK_IN event for the authenticated employee. Fails if already checked in today without checking out.",
+                "operationId": "checkIn",
+                "responses": {
+                    "200": {
+                        "description": "Check-in successful",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "timestamp": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Already checked in",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "description": "Employee profile not found"
+                    }
+                }
+            }
+        },
+        "/functions/v1/attendance-check-out": {
+            "post": {
+                "tags": [
+                    "Attendance"
+                ],
+                "summary": "Record employee check-out",
+                "description": "Records a CHECK_OUT event for the authenticated employee. Requires a prior CHECK_IN on the same day.",
+                "operationId": "checkOut",
+                "responses": {
+                    "200": {
+                        "description": "Check-out successful",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "timestamp": {
+                                            "type": "string"
+                                        },
+                                        "date": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Must check in before checking out",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "description": "Employee profile not found"
+                    }
+                }
+            }
+        },
+        "/functions/v1/verify-access": {
+            "post": {
+                "tags": [
+                    "Access Control"
+                ],
+                "summary": "Verify location/IP access",
+                "description": "Verifies if the user is within the office geofence or has a whitelisted IP. Used before allowing check-in.",
+                "operationId": "verifyAccess",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/VerifyAccessRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Access verification result",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/VerifyAccessResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/functions/v1/approver-requests": {
+            "get": {
+                "tags": [
+                    "Approvals"
+                ],
+                "summary": "Get pending requests for approver",
+                "description": "Returns pending missing entry requests from team members who report to the authenticated approver.",
+                "operationId": "getApproverRequests",
+                "responses": {
+                    "200": {
+                        "description": "List of pending requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/MissingEntryRequest"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "description": "Approver role required"
+                    }
+                }
+            }
+        },
+        "/functions/v1/approver-team": {
+            "get": {
+                "tags": [
+                    "Approvals"
+                ],
+                "summary": "Get approver's team members",
+                "description": "Returns team members who report to the authenticated approver for attendance purposes.",
+                "operationId": "getApproverTeam",
+                "responses": {
+                    "200": {
+                        "description": "List of team members",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/TeamMember"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "description": "Approver role required"
+                    }
+                }
+            }
+        },
+        "/functions/v1/missing-entry-approve": {
+            "post": {
+                "tags": [
+                    "Approvals"
+                ],
+                "summary": "Approve a missing entry request",
+                "description": "Approves a pending missing entry request and creates the corresponding attendance event. Session-aware validation is performed.",
+                "operationId": "approveMissingEntry",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "request_id"
+                                ],
+                                "properties": {
+                                    "request_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Request approved successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean"
+                                        },
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request or already processed"
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "description": "Approver role required or not a direct report"
+                    },
+                    "404": {
+                        "description": "Request not found"
+                    }
+                }
+            }
+        },
+        "/functions/v1/missing-entry-reject": {
+            "post": {
+                "tags": [
+                    "Approvals"
+                ],
+                "summary": "Reject a missing entry request",
+                "description": "Rejects a pending missing entry request.",
+                "operationId": "rejectMissingEntry",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "request_id"
+                                ],
+                                "properties": {
+                                    "request_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Request rejected successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean"
+                                        },
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid request or already processed"
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "description": "Approver role required or not a direct report"
+                    },
+                    "404": {
+                        "description": "Request not found"
+                    }
+                }
+            }
+        },
+        "/functions/v1/summary-daily": {
+            "get": {
+                "tags": [
+                    "Summaries"
+                ],
+                "summary": "Get daily attendance summary",
+                "description": "Returns detailed attendance summary for a specific date including worked hours, sessions, and status.",
+                "operationId": "getDailySummary",
+                "parameters": [
+                    {
+                        "name": "date",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        },
+                        "description": "Date in YYYY-MM-DD format. Defaults to today."
+                    },
+                    {
+                        "name": "employee_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "Employee ID. Defaults to authenticated user. Requires admin/approver role for other employees."
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Daily summary retrieved successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DailySummary"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "description": "Access denied"
+                    }
+                }
+            }
+        },
+        "/functions/v1/summary-aggregate": {
+            "get": {
+                "tags": [
+                    "Summaries"
+                ],
+                "summary": "Get aggregate attendance summary",
+                "description": "Returns aggregated attendance statistics for a date range including total worked hours, present/absent days, and daily breakdown.",
+                "operationId": "getAggregateSummary",
+                "parameters": [
+                    {
+                        "name": "start_date",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        },
+                        "description": "Start date in YYYY-MM-DD format"
+                    },
+                    {
+                        "name": "end_date",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        },
+                        "description": "End date in YYYY-MM-DD format"
+                    },
+                    {
+                        "name": "employee_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "Employee ID. Defaults to authenticated user."
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Aggregate summary retrieved successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AggregateSummary"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "description": "Access denied"
+                    }
+                }
+            }
+        },
+        "/rest/v1/Employees": {
+            "get": {
+                "tags": [
+                    "Employees"
+                ],
+                "summary": "List employees",
+                "description": "Retrieve employee records with optional filtering and related data.",
+                "operationId": "listEmployees",
+                "parameters": [
+                    {
+                        "name": "select",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Columns to select. Use '*' for all columns. For related tables, use the foreign key column name (e.g., 'employee_id,name,email')."
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "List of employees",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/Employee"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Employees"
+                ],
+                "summary": "Create employee",
+                "description": "Create a new employee record.",
+                "operationId": "createEmployee",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Employee"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Employee created successfully"
+                    }
+                }
+            }
+        },
+        "/rest/v1/Teams": {
+            "get": {
+                "tags": [
+                    "Teams"
+                ],
+                "summary": "List teams",
+                "operationId": "listTeams",
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/Team"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Teams"
+                ],
+                "summary": "Create team",
+                "operationId": "createTeam",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Team"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Team created"
+                    }
+                }
+            }
+        },
+        "/rest/v1/AttendanceEvents": {
+            "get": {
+                "tags": [
+                    "Attendance"
+                ],
+                "summary": "List attendance events",
+                "description": "Query attendance check-in/check-out events. Use PostgREST filter syntax: eq., gte., lte., gt., lt. for comparisons.",
+                "operationId": "listAttendanceEvents",
+                "parameters": [
+                    {
+                        "name": "select",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "default": "*"
+                        },
+                        "description": "Columns to return. Use '*' for all columns."
+                    },
+                    {
+                        "name": "employee_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Filter by employee. Use 'eq.<UUID>' format. Example: eq.550e8400-e29b-41d4-a716-446655440000"
+                    },
+                    {
+                        "name": "event_type",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Filter by event type. Use 'eq.CHECK_IN' or 'eq.CHECK_OUT'"
+                    },
+                    {
+                        "name": "event_timestamp",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Filter by timestamp. Use 'gte.2026-01-01' (after date) or 'lt.2026-01-13' (before date)"
+                    },
+                    {
+                        "name": "order",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Sort results. Use 'event_timestamp.desc' (newest first) or 'event_timestamp.asc' (oldest first)"
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "Maximum number of records to return"
+                    },
+                    {
+                        "name": "offset",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "Number of records to skip (for pagination)"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "List of attendance events",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/AttendanceEvent"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/rest/v1/AttendancePolicies": {
+            "get": {
+                "tags": [
+                    "Policies"
+                ],
+                "summary": "List attendance policies",
+                "operationId": "listPolicies",
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/AttendancePolicy"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Policies"
+                ],
+                "summary": "Create attendance policy",
+                "operationId": "createPolicy",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AttendancePolicy"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Policy created"
+                    }
+                }
+            }
+        },
+        "/rest/v1/JobTitles": {
+            "get": {
+                "tags": [
+                    "Job Titles"
+                ],
+                "summary": "List job titles",
+                "operationId": "listJobTitles",
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/JobTitle"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Job Titles"
+                ],
+                "summary": "Create job title",
+                "operationId": "createJobTitle",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/JobTitle"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Job title created"
+                    }
+                }
+            }
+        },
+        "/rest/v1/Roles": {
+            "get": {
+                "tags": [
+                    "Roles"
+                ],
+                "summary": "List roles",
+                "operationId": "listRoles",
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/Role"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Roles"
+                ],
+                "summary": "Create role",
+                "operationId": "createRole",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Role"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Role created"
+                    }
+                }
+            }
+        },
+        "/rest/v1/EmployeeRoles": {
+            "get": {
+                "tags": [
+                    "Roles"
+                ],
+                "summary": "List employee role assignments",
+                "operationId": "listEmployeeRoles",
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/EmployeeRole"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Roles"
+                ],
+                "summary": "Assign role to employee",
+                "operationId": "assignRole",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/EmployeeRole"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Role assigned"
+                    }
+                }
+            }
+        },
+        "/rest/v1/MissingEntryRequests": {
+            "get": {
+                "tags": [
+                    "Approvals"
+                ],
+                "summary": "List missing entry requests",
+                "operationId": "listMissingEntryRequests",
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/MissingEntryRequest"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Approvals"
+                ],
+                "summary": "Create missing entry request",
+                "operationId": "createMissingEntryRequest",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/MissingEntryRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Request created"
+                    }
+                }
+            }
+        },
+        "/rest/v1/ExceptionDays": {
+            "get": {
+                "tags": [
+                    "Exception Days"
+                ],
+                "summary": "List exception days",
+                "description": "List holidays and exception days.",
+                "operationId": "listExceptionDays",
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ExceptionDay"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Exception Days"
+                ],
+                "summary": "Create exception day",
+                "operationId": "createExceptionDay",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ExceptionDay"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Exception day created"
+                    }
+                }
+            }
+        },
+        "/rest/v1/ReportingRelationshipTypes": {
+            "get": {
+                "tags": [
+                    "Reporting Structure"
+                ],
+                "summary": "List reporting relationship types",
+                "operationId": "listRelationshipTypes",
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ReportingRelationshipType"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/rest/v1/EmployeeReportingStructure": {
+            "get": {
+                "tags": [
+                    "Reporting Structure"
+                ],
+                "summary": "List employee reporting structure",
+                "operationId": "listReportingStructure",
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/EmployeeReportingStructure"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Reporting Structure"
+                ],
+                "summary": "Create reporting relationship",
+                "operationId": "createReportingRelationship",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/EmployeeReportingStructure"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Relationship created"
+                    }
+                }
+            }
+        },
+        "/rest/v1/access_control_config": {
+            "get": {
+                "tags": [
+                    "Access Control"
+                ],
+                "summary": "Get access control configuration",
+                "description": "Retrieve office location, geofence radius, and allowed IPs configuration.",
+                "operationId": "getAccessControlConfig",
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AccessControlConfig"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "tags": [
+                    "Access Control"
+                ],
+                "summary": "Update access control configuration",
+                "operationId": "updateAccessControlConfig",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AccessControlConfig"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Configuration updated"
+                    }
+                }
+            }
+        },
+        "/rest/v1/EmployeePolicyHistory": {
+            "get": {
+                "tags": [
+                    "Policies"
+                ],
+                "summary": "List employee policy history",
+                "description": "Track historical policy assignments for employees.",
+                "operationId": "listEmployeePolicyHistory",
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "employee_id": {
+                                                "type": "string",
+                                                "format": "uuid"
+                                            },
+                                            "policy_id": {
+                                                "type": "string",
+                                                "format": "uuid"
+                                            },
+                                            "effective_from": {
+                                                "type": "string",
+                                                "format": "date"
+                                            },
+                                            "effective_to": {
+                                                "type": "string",
+                                                "format": "date",
+                                                "nullable": true
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

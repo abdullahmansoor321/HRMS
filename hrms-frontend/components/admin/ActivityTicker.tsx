@@ -76,7 +76,9 @@ export function ActivityTicker() {
     const { employees: allEmployees = [], isLoading: employeesLoading } = useEmployees()
     // Map employees for selector and merging with activities
     const employees = useMemo(() => {
-        return (allEmployees || []).map(e => ({ employee_id: e.employee_id, name: e.name, email: e.email }))
+        return (allEmployees || [])
+            .filter(e => e.is_active)
+            .map(e => ({ employee_id: e.employee_id, name: e.name, email: e.email }))
     }, [allEmployees])
 
     // Debounce search input to avoid jitter when typing
@@ -174,8 +176,16 @@ export function ActivityTicker() {
         filteredEmployees.forEach(emp => {
             const employee_id = emp.employee_id
             const events = map.get(employee_id) || []
-            // Sort ascending so we can pair check-in then checkout
-            events.sort((a, b) => new Date(a.event_timestamp).getTime() - new Date(b.event_timestamp).getTime())
+            // Sort ascending: primary by timestamp, secondary by type (CHECK_OUT before CHECK_IN for same timestamp)
+            // This ensures proper pairing when a session ends at the same time another begins
+            events.sort((a, b) => {
+                const timeCompare = new Date(a.event_timestamp).getTime() - new Date(b.event_timestamp).getTime()
+                if (timeCompare !== 0) return timeCompare
+                // Same timestamp: CHECK_OUT should come before CHECK_IN
+                if (a.event_type === 'CHECK_OUT' && b.event_type === 'CHECK_IN') return -1
+                if (a.event_type === 'CHECK_IN' && b.event_type === 'CHECK_OUT') return 1
+                return 0
+            })
             let checkInEvent: any | null = null
             const sessions: SessionRow[] = []
 

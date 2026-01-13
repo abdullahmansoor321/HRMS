@@ -125,7 +125,7 @@ serve(async (req) => {
     // Get day boundaries for conflict detection
     const dateOfEntry = request.date_of_entry; // Format: 'YYYY-MM-DD'
     const { start: dayStart, end: dayEnd } = getDayBoundaries(dateOfEntry);
-    
+
     // proposed_time is already in PKT format: "YYYY-MM-DD HH:MM:SS"
     // Use it directly - no conversion needed
     const proposedTimePKT = request.proposed_time;
@@ -157,7 +157,7 @@ serve(async (req) => {
       if (eventBefore && eventBefore.event_type === 'CHECK_IN') {
         conflictError = 'There is already a CHECK_IN before this time without a CHECK_OUT. Please add a CHECK_OUT first.';
       }
-      
+
       // Check for CHECK_IN after - but allow if there's a pending CHECK_OUT that fills the gap
       if (eventAfter && eventAfter.event_type === 'CHECK_IN') {
         // Look for a pending CHECK_OUT between this CHECK_IN and the next CHECK_IN
@@ -169,7 +169,7 @@ serve(async (req) => {
           .eq('entry_type', 'CHECK_OUT')
           .eq('status', 'PENDING')
           .gt('proposed_time', proposedTimePKT)
-          .lt('proposed_time', eventAfter.event_timestamp)
+          .lte('proposed_time', eventAfter.event_timestamp)
           .limit(1)
           .single();
 
@@ -177,7 +177,6 @@ serve(async (req) => {
         if (!pendingCheckOut) {
           conflictError = 'There is already a CHECK_IN after this time. This would create duplicate check-ins.';
         }
-        // If pendingCheckOut exists, allow - the sequence will be valid after both are approved
       }
     } else {
       // CHECK_OUT validation
@@ -215,9 +214,24 @@ serve(async (req) => {
           conflictError = 'Cannot approve CHECK_OUT: The previous event is already a CHECK_OUT. A CHECK_IN is needed first.';
         }
       }
-      
+
       if (eventAfter && eventAfter.event_type === 'CHECK_OUT') {
-        conflictError = 'There is already a CHECK_OUT after this time. This would create duplicate check-outs.';
+        // Only reject if there's NO CHECK_IN between this CHECK_OUT and the next CHECK_OUT
+        // (i.e., a new session must start before another CHECK_OUT can exist)
+        const { data: checkInBetween } = await supabaseAdmin
+          .from('AttendanceEvents')
+          .select('event_id')
+          .eq('employee_id', request.employee_id)
+          .eq('event_type', 'CHECK_IN')
+          .gte('event_timestamp', proposedTimePKT)
+          .lt('event_timestamp', eventAfter.event_timestamp)
+          .limit(1)
+          .single();
+
+        if (!checkInBetween) {
+          conflictError = 'There is already a CHECK_OUT after this time. This would create duplicate check-outs.';
+        }
+        // If a CHECK_IN exists between, then the sequence is valid: CHECK_OUT → CHECK_IN → CHECK_OUT
       }
     }
 
@@ -269,9 +283,9 @@ serve(async (req) => {
     }
 
     return new Response(
-      JSON.stringify({ 
-        success: true, 
-        message: `Request ${request_id} has been approved.`, 
+      JSON.stringify({
+        success: true,
+        message: `Request ${request_id} has been approved.`,
         timestamp: proposedTimePKT,
         event: insertedEvent
       }),

@@ -142,3 +142,4 @@ export const adminApproverTabDescriptions: Record<string, TabDescription> = {
         color: 'blue'
     },
 }
+
