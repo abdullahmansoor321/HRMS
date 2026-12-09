@@ -1,0 +1,29 @@
+name: HRMS dependency upgrade
+on:
+  push:
+    branches: [fix/nextjs-security-upgrade]
+    paths: [.github/workflows/nextjs-security-upgrade.yml]
+permissions:
+  contents: write
+jobs:
+  upgrade:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: hrms-frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install next@16 react@19 react-dom@19 eslint-config-next@16 --save-exact
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: test-build-placeholder
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json
+          git commit -m "fix: upgrade Next.js and React security dependencies"
+          git push
