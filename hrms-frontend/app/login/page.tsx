@@ -14,7 +14,6 @@ export default function LoginPage() {
     const [password, setPassword] = useState('')
     const router = useRouter()
     const supabase = createClient()
-    const isDev = process.env.NODE_ENV === 'development'
 
     // Check if user is already logged in and redirect
     useEffect(() => {
@@ -107,9 +106,9 @@ export default function LoginPage() {
                 )}
 
                 <div className="space-y-5">
-                    {isDev && (
+                    {(
                         <>
-                            {/* Email/Password Form - Only in Development */}
+                            {/* Email/Password Form */}
                             <form onSubmit={handleEmailLogin} className="space-y-4">
                                 <div className="space-y-2">
                                     <Label htmlFor="email" className="text-sm font-medium text-gray-700">Email</Label>
