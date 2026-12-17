@@ -106,7 +106,7 @@ export function ExceptionDayForm({ open, onOpenChange, exceptionDay }: Exception
                             }}
                             placeholder="Select date"
                         />
-                        {dateError && <p className="text-xs text-red-600 mt-1">{dateError}</p>}
+                        {dateError && <p className="text-xs text-red-400 mt-1">{dateError}</p>}
                     </div>
 
                     <div className="space-y-2">
@@ -143,7 +143,7 @@ export function ExceptionDayForm({ open, onOpenChange, exceptionDay }: Exception
                         />
                     </div>
 
-                        <DialogFooter>
+                    <DialogFooter>
                         <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                             Cancel
                         </Button>

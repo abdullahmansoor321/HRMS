@@ -1,5 +1,5 @@
 // File: supabase/functions/missing-entry-approve/index.ts
-// FIXED v9: proposed_time comes in PKT format "YYYY-MM-DD HH:MM:SS" from frontend
+// FIXED v10: Session-aware validation - checks for pending paired requests
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 
@@ -150,9 +150,9 @@ serve(async (req) => {
 
     const { data: eventAfter } = await supabaseAdmin
       .from('AttendanceEvents')
-      .select('event_type')
+      .select('event_type, event_timestamp')
       .eq('employee_id', request.employee_id)
-      .gte('event_timestamp', proposedTimePKT)
+      .gt('event_timestamp', proposedTimePKT)
       .lte('event_timestamp', dayEnd)
       .order('event_timestamp', { ascending: true })
       .limit(1)
@@ -161,19 +161,79 @@ serve(async (req) => {
     let conflictError = null;
 
     if (request.entry_type === 'CHECK_IN') {
+      // Check for CHECK_IN before without CHECK_OUT
       if (eventBefore && eventBefore.event_type === 'CHECK_IN') {
         conflictError = 'There is already a CHECK_IN before this time without a CHECK_OUT. Please add a CHECK_OUT first.';
       }
+      
+      // Check for CHECK_IN after - but allow if there's a pending CHECK_OUT that fills the gap
       if (eventAfter && eventAfter.event_type === 'CHECK_IN') {
-        conflictError = 'There is already a CHECK_IN after this time. This would create duplicate check-ins.';
+        // Look for a pending CHECK_OUT between this CHECK_IN and the next CHECK_IN
+        const { data: pendingCheckOut } = await supabaseAdmin
+          .from('MissingEntryRequests')
+          .select('request_id, proposed_time')
+          .eq('employee_id', request.employee_id)
+          .eq('date_of_entry', dateOfEntry)
+          .eq('entry_type', 'CHECK_OUT')
+          .eq('status', 'PENDING')
+          .gt('proposed_time', proposedTimePKT)
+          .lte('proposed_time', eventAfter.event_timestamp)
+          .limit(1)
+          .single();
+
+        console.log('[missing-entry-approve] Checking for pending CHECK_OUT between times:', {
+          after: proposedTimePKT,
+          before: eventAfter.event_timestamp,
+          found: !!pendingCheckOut
+        });
+
+        // Only reject if NO pending CHECK_OUT will complete the session
+        if (!pendingCheckOut) {
+          conflictError = 'There is already a CHECK_IN after this time. This would create duplicate check-ins.';
+        }
+        // If pendingCheckOut exists, allow - the sequence will be valid after both are approved
       }
     } else {
-      // CHECK_OUT
+      // CHECK_OUT validation
       if (!eventBefore) {
-        conflictError = 'Cannot approve CHECK_OUT: No CHECK_IN found for this day. The employee must submit a CHECK_IN request first.';
+        // No approved event before - check for pending CHECK_IN
+        const { data: pendingCheckIn } = await supabaseAdmin
+          .from('MissingEntryRequests')
+          .select('request_id, proposed_time')
+          .eq('employee_id', request.employee_id)
+          .eq('date_of_entry', dateOfEntry)
+          .eq('entry_type', 'CHECK_IN')
+          .eq('status', 'PENDING')
+          .lt('proposed_time', proposedTimePKT)
+          .limit(1)
+          .single();
+
+        console.log('[missing-entry-approve] No event before, checking for pending CHECK_IN:', {
+          found: !!pendingCheckIn
+        });
+
+        if (!pendingCheckIn) {
+          conflictError = 'Cannot approve CHECK_OUT: No CHECK_IN found for this day. The employee must submit a CHECK_IN request first.';
+        }
+        // If pendingCheckIn exists, allow - CHECK_IN will be approved first
       } else if (eventBefore.event_type === 'CHECK_OUT') {
-        conflictError = 'Cannot approve CHECK_OUT: The previous event is already a CHECK_OUT. A CHECK_IN is needed first.';
+        // Previous event is CHECK_OUT - check for pending CHECK_IN between them
+        const { data: pendingCheckIn } = await supabaseAdmin
+          .from('MissingEntryRequests')
+          .select('request_id')
+          .eq('employee_id', request.employee_id)
+          .eq('date_of_entry', dateOfEntry)
+          .eq('entry_type', 'CHECK_IN')
+          .eq('status', 'PENDING')
+          .lt('proposed_time', proposedTimePKT)
+          .limit(1)
+          .single();
+
+        if (!pendingCheckIn) {
+          conflictError = 'Cannot approve CHECK_OUT: The previous event is already a CHECK_OUT. A CHECK_IN is needed first.';
+        }
       }
+      
       if (eventAfter && eventAfter.event_type === 'CHECK_OUT') {
         conflictError = 'There is already a CHECK_OUT after this time. This would create duplicate check-outs.';
       }

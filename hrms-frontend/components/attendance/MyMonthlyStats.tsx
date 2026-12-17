@@ -1,17 +1,11 @@
 'use client'
 
-import { useMemo, useState, useEffect } from 'react'
+import { useMemo } from 'react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAttendanceSummary } from '@/hooks/useAttendanceSummary'
-import {
-    startOfMonth,
-    format,
-    eachDayOfInterval,
-    isWeekend,
-    differenceInDays
-} from 'date-fns'
+import { useServerTime } from '@/hooks/useServerTime'
 import {
     TrendingUp,
     TrendingDown,
@@ -27,46 +21,87 @@ import {
     CalendarDays,
     Zap
 } from 'lucide-react'
-import { cn, parsePKT, getPKTNow } from '@/lib/utils'
+import { cn } from '@/lib/utils'
+
+// Helper to parse YYYY-MM-DD string to get start of month
+function getStartOfMonth(dateStr: string): string {
+    const [year, month] = dateStr.split('-')
+    return `${year}-${month}-01`
+}
+
+// Helper to get all days between two date strings (inclusive)
+function getDaysBetween(startStr: string, endStr: string): string[] {
+    const days: string[] = []
+    const [startYear, startMonth, startDay] = startStr.split('-').map(Number)
+    const [endYear, endMonth, endDay] = endStr.split('-').map(Number)
+
+    // Create dates without timezone conversion
+    let current = new Date(Date.UTC(startYear, startMonth - 1, startDay))
+    const end = new Date(Date.UTC(endYear, endMonth - 1, endDay))
+
+    while (current <= end) {
+        const year = current.getUTCFullYear()
+        const month = String(current.getUTCMonth() + 1).padStart(2, '0')
+        const day = String(current.getUTCDate()).padStart(2, '0')
+        days.push(`${year}-${month}-${day}`)
+        current.setUTCDate(current.getUTCDate() + 1)
+    }
+    return days
+}
+
+// Helper to check if a date string is a weekend
+function isWeekendDate(dateStr: string): boolean {
+    const [year, month, day] = dateStr.split('-').map(Number)
+    const date = new Date(Date.UTC(year, month - 1, day))
+    const dayOfWeek = date.getUTCDay()
+    return dayOfWeek === 0 || dayOfWeek === 6
+}
+
+// Format month name from date string
+function formatMonthYear(dateStr: string): string {
+    const [year, month] = dateStr.split('-').map(Number)
+    const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+    return `${months[month - 1]} ${year}`
+}
 
 export function MyMonthlyStats() {
-    const today = getPKTNow()
-    const monthStart = startOfMonth(today)
+    const { serverDate } = useServerTime()
+    // Use server date to determine today - no Date parsing
+    const todayStr = serverDate || ''
+    const monthStartStr = todayStr ? getStartOfMonth(todayStr) : ''
 
-    // Fetch personal month-to-date summary
-    const { days, totalWorkedHours: backendTotalWorkedHours, totalViolationHours, netViolationHours, isLoading, summary } = useAttendanceSummary(monthStart, today)
+    // Get yesterday's date (day before today)
+    function getYesterdayStr(dateStr: string): string {
+        const [year, month, day] = dateStr.split('-').map(Number)
+        const date = new Date(Date.UTC(year, month - 1, day))
+        date.setUTCDate(date.getUTCDate() - 1)
+        const y = date.getUTCFullYear()
+        const m = String(date.getUTCMonth() + 1).padStart(2, '0')
+        const d = String(date.getUTCDate()).padStart(2, '0')
+        return `${y}-${m}-${d}`
+    }
 
-    const [now, setNow] = useState<Date>(() => new Date())
-    useEffect(() => {
-        const handle = setInterval(() => setNow(new Date()), 15 * 1000)
-        return () => clearInterval(handle)
-    }, [])
+    const yesterdayStr = todayStr ? getYesterdayStr(todayStr) : ''
+
+    // Fetch personal month-to-date summary - use yesterday as end date
+    const { days, totalWorkedHours: backendTotalWorkedHours, totalViolationHours, netViolationHours, isLoading, summary } = useAttendanceSummary(
+        monthStartStr || undefined,
+        yesterdayStr || undefined
+    )
 
     const stats = useMemo(() => {
-        if (!days?.length) return null
+        if (!days?.length || !todayStr) return null
 
-        const todayStr = format(getPKTNow(), 'yyyy-MM-dd')
+        // Use worked_hours directly from backend (includes active session calculation)
+        const totalWorkedHours = backendTotalWorkedHours
 
-        // Add live duration for today's active session to the backend total
-        const openExtra = days.reduce((acc, d) => {
-            if (d.date !== todayStr) return acc
-            const dayExtra = (d.sessions || []).reduce((sub, s) => {
-                if (s.check_out) return sub
-                const duration = (now.getTime() - parsePKT(s.check_in).getTime()) / (1000 * 60 * 60)
-                return sub + Math.max(0, duration)
-            }, 0)
-            return acc + dayExtra
-        }, 0)
-
-        const totalWorkedHours = backendTotalWorkedHours + openExtra
-
-        // Calculate working days in month so far
-        const daysInMonth = eachDayOfInterval({ start: monthStart, end: today })
-        const workingDays = daysInMonth.filter(d => !isWeekend(d)).length
+        // Calculate working days in month so far using string-based dates
+        const daysInMonth = getDaysBetween(monthStartStr, todayStr)
+        const workingDays = daysInMonth.filter(d => !isWeekendDate(d)).length
         const daysWorked = days.filter(d => d.worked_hours > 0).length
 
-        // Days with violations - exclude today's in-progress status
-        const daysWithViolations = days.filter(d => d.date !== todayStr && d.status === 'VIOLATION').length
+        // Days with violations
+        const daysWithViolations = days.filter(d => d.status === 'VIOLATION').length
 
         // Days OK (no violations)
         const daysOK = days.filter(d => d.status === 'OK').length
@@ -81,9 +116,10 @@ export function MyMonthlyStats() {
         // Average daily hours (worked days only)
         const avgDailyHours = daysWorked > 0 ? totalWorkedHours / daysWorked : 0
 
-        // Streak calculation (consecutive OK days from today backwards)
+        // Streak calculation (consecutive OK days from last backwards)
+        // Sort by date string (YYYY-MM-DD format sorts correctly)
         let streak = 0
-        const sortedDays = [...days].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+        const sortedDays = [...days].sort((a, b) => b.date.localeCompare(a.date))
         for (const day of sortedDays) {
             if (day.status === 'OK' || (day.status === 'WEEKEND' && day.worked_hours > 0)) {
                 streak++
@@ -92,14 +128,12 @@ export function MyMonthlyStats() {
             }
         }
 
-        const totalViolationHoursExcludingToday = days.reduce((sum, d) => d.date === todayStr ? sum : sum + (d.violation_hours || 0), 0)
-
         return {
-            monthName: format(today, 'MMMM yyyy'),
+            monthName: formatMonthYear(todayStr),
             workingDays,
             daysWorked,
             totalWorkedHours,
-            totalViolationHours: totalViolationHoursExcludingToday,
+            totalViolationHours,
             netViolationHours,
             daysWithViolations,
             daysOK,
@@ -109,7 +143,7 @@ export function MyMonthlyStats() {
             avgDailyHours,
             streak,
         }
-    }, [days, monthStart, today, backendTotalWorkedHours, totalViolationHours, netViolationHours, now, summary])
+    }, [days, monthStartStr, todayStr, backendTotalWorkedHours, totalViolationHours, netViolationHours, summary])
 
     const formatHours = (hours: number) => {
         const h = Math.floor(Math.abs(hours))
@@ -120,11 +154,11 @@ export function MyMonthlyStats() {
 
     if (isLoading) {
         return (
-            <Card className="border-slate-200 shadow-sm">
+            <Card className="glass-card border-border/50">
                 <CardContent className="p-4 md:p-6">
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                         {[1, 2, 3, 4].map(i => (
-                            <Skeleton key={i} className="h-24 rounded-xl" />
+                            <Skeleton key={i} className="h-24 rounded-xl bg-muted/50" />
                         ))}
                     </div>
                 </CardContent>
@@ -141,26 +175,26 @@ export function MyMonthlyStats() {
         stats.attendanceRate >= 70 ? 'amber' : 'red'
 
     return (
-        <Card className="border-slate-200 shadow-sm overflow-hidden">
+        <Card className="glass-card border-border/50 overflow-hidden">
             {/* Gradient Header */}
-            <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 px-4 md:px-6 py-4">
+            <div className="bg-gradient-to-r from-primary/20 via-blue-500/20 to-primary/20 px-4 md:px-6 py-4 border-b border-border/50">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                        <div className="h-10 w-10 bg-white/10 backdrop-blur rounded-xl flex items-center justify-center">
-                            <BarChart3 className="h-5 w-5 text-white" />
+                        <div className="h-10 w-10 bg-primary/20 backdrop-blur rounded-xl flex items-center justify-center">
+                            <BarChart3 className="h-5 w-5 text-primary" />
                         </div>
                         <div>
-                            <h3 className="text-white font-semibold text-lg">{stats.monthName} Summary</h3>
-                            <p className="text-slate-400 text-sm">
+                            <h3 className="text-foreground font-semibold text-lg">{stats.monthName} Summary</h3>
+                            <p className="text-muted-foreground text-sm">
                                 {stats.daysWorked} of {stats.workingDays} working days
                             </p>
                         </div>
                     </div>
                     <Badge className={cn(
-                        "text-white border-0 hidden sm:flex",
-                        statusColor === 'emerald' && "bg-emerald-500/20",
-                        statusColor === 'amber' && "bg-amber-500/20",
-                        statusColor === 'red' && "bg-red-500/20",
+                        "border-0 hidden sm:flex",
+                        statusColor === 'emerald' && "bg-emerald-500/20 text-emerald-400",
+                        statusColor === 'amber' && "bg-amber-500/20 text-amber-400",
+                        statusColor === 'red' && "bg-red-500/20 text-red-400",
                     )}>
                         {stats.attendanceRate >= 90 ? (
                             <><CheckCircle2 className="h-3 w-3 mr-1" /> On Track</>
@@ -177,155 +211,127 @@ export function MyMonthlyStats() {
                 {/* Main Stats Grid */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
                     {/* Total Hours Logged */}
-                    <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl p-4 border border-blue-100">
+                    <div className="rounded-xl p-4 bg-pattern-blue">
                         <div className="flex items-center justify-between mb-2">
-                            <Clock className="h-5 w-5 text-blue-600" />
-                            <Badge variant="outline" className="text-[10px] bg-white border-blue-200 text-blue-600">
+                            <Clock className="h-5 w-5 text-blue-400" />
+                            <Badge variant="outline" className="text-[10px] bg-blue-500/20 border-blue-500/30 text-blue-400">
                                 MTD
                             </Badge>
                         </div>
-                        <p className="text-2xl md:text-3xl font-bold text-blue-700">
+                        <p className="text-2xl md:text-3xl font-bold text-blue-400 tracking-tight">
                             {formatHours(stats.totalWorkedHours)}
                         </p>
-                        <p className="text-xs text-blue-600 mt-1">Total Hours</p>
+                        <p className="text-xs text-blue-400/70 mt-1 font-medium uppercase tracking-wide">Total Worked Hours</p>
                     </div>
 
                     {/* Daily Average */}
-                    <div className="bg-gradient-to-br from-emerald-50 to-teal-50 rounded-xl p-4 border border-emerald-100">
+                    <div className="rounded-xl p-4 bg-pattern-green">
                         <div className="flex items-center justify-between mb-2">
-                            <Timer className="h-5 w-5 text-emerald-600" />
+                            <Timer className="h-5 w-5 text-emerald-400" />
                         </div>
-                        <p className="text-2xl md:text-3xl font-bold text-emerald-700">
+                        <p className="text-2xl md:text-3xl font-bold text-emerald-400 tracking-tight">
                             {formatHours(stats.avgDailyHours)}
                         </p>
-                        <p className="text-xs text-emerald-600 mt-1">Daily Average</p>
+                        <p className="text-xs text-emerald-400/70 mt-1 font-medium uppercase tracking-wide">Daily Average</p>
                     </div>
 
-                    {/* Net Balance */}
-                    <div className={cn(
-                        "rounded-xl p-4 border",
-                        stats.netViolationHours > 0
-                            ? "bg-gradient-to-br from-red-50 to-rose-50 border-red-100"
-                            : stats.netViolationHours < 0
-                                ? "bg-gradient-to-br from-emerald-50 to-green-50 border-emerald-100"
-                                : "bg-gradient-to-br from-slate-50 to-slate-100 border-slate-100"
-                    )}>
+                    {/* Required Hours */}
+                    <div className="rounded-xl p-4 bg-pattern-blue">
                         <div className="flex items-center justify-between mb-2">
-                            {stats.netViolationHours > 0 ? (
-                                <TrendingDown className="h-5 w-5 text-red-600" />
-                            ) : stats.netViolationHours < 0 ? (
-                                <TrendingUp className="h-5 w-5 text-emerald-600" />
-                            ) : (
-                                <Minus className="h-5 w-5 text-slate-400" />
-                            )}
-                            {stats.netViolationHours < 0 && (
-                                <Badge className="bg-emerald-100 text-emerald-600 text-[10px] border-0">
-                                    Credit
-                                </Badge>
-                            )}
+                            <Target className="h-5 w-5 text-sky-400" />
                         </div>
-                        <p className={cn(
-                            "text-2xl md:text-3xl font-bold",
-                            stats.netViolationHours > 0 ? "text-red-700" :
-                                stats.netViolationHours < 0 ? "text-emerald-700" : "text-slate-500"
-                        )}>
-                            {formatHours(stats.netViolationHours)}
+                        <p className="text-2xl md:text-3xl font-bold text-sky-400 tracking-tight">
+                            {formatHours(stats.expectedHours)}
                         </p>
-                        <p className={cn(
-                            "text-xs mt-1",
-                            stats.netViolationHours > 0 ? "text-red-600" :
-                                stats.netViolationHours < 0 ? "text-emerald-600" : "text-slate-500"
-                        )}>
-                            Net Balance
-                        </p>
+                        <p className="text-xs text-sky-400/70 mt-1 font-medium uppercase tracking-wide">Required Hours</p>
                     </div>
 
                     {/* Attendance Rate */}
-                    <div className="bg-gradient-to-br from-amber-50 to-orange-50 rounded-xl p-4 border border-amber-100">
+                    <div className="rounded-xl p-4 bg-pattern-amber">
                         <div className="flex items-center justify-between mb-2">
-                            <Target className="h-5 w-5 text-amber-600" />
+                            <Target className="h-5 w-5 text-amber-400" />
                         </div>
-                        <p className="text-2xl md:text-3xl font-bold text-amber-700">
+                        <p className="text-2xl md:text-3xl font-bold text-amber-400 tracking-tight">
                             {stats.attendanceRate.toFixed(0)}%
                         </p>
-                        <p className="text-xs text-amber-600 mt-1">Completion</p>
+                        <p className="text-xs text-amber-400/70 mt-1 font-medium uppercase tracking-wide">Completion</p>
                     </div>
                 </div>
 
                 {/* Secondary Stats Row */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mt-4">
                     {/* OK Days */}
-                    <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-xl border border-slate-100">
-                        <div className="h-10 w-10 bg-emerald-100 rounded-xl flex items-center justify-center flex-shrink-0">
-                            <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+                    <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-xl border border-border/50">
+                        <div className="h-10 w-10 bg-emerald-500/20 rounded-xl flex items-center justify-center flex-shrink-0">
+                            <CheckCircle2 className="h-5 w-5 text-emerald-400" />
                         </div>
                         <div>
-                            <p className="text-xl font-bold text-slate-900">{stats.daysOK}</p>
-                            <p className="text-xs text-slate-500">Perfect Days</p>
+                            <p className="text-xl font-bold text-foreground tracking-tight">{stats.daysOK}</p>
+                            <p className="text-xs text-muted-foreground font-medium">Perfect Days</p>
                         </div>
                     </div>
 
                     {/* Violation Days */}
-                    <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-xl border border-slate-100">
+                    <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-xl border border-border/50">
                         <div className={cn(
                             "h-10 w-10 rounded-xl flex items-center justify-center flex-shrink-0",
-                            stats.daysWithViolations > 0 ? "bg-red-100" : "bg-slate-100"
+                            stats.daysWithViolations > 0 ? "bg-red-500/20" : "bg-muted"
                         )}>
                             <AlertTriangle className={cn(
                                 "h-5 w-5",
-                                stats.daysWithViolations > 0 ? "text-red-600" : "text-slate-400"
+                                stats.daysWithViolations > 0 ? "text-red-400" : "text-muted-foreground"
                             )} />
                         </div>
                         <div>
-                            <p className="text-xl font-bold text-slate-900">{stats.daysWithViolations}</p>
-                            <p className="text-xs text-slate-500">Violation Days</p>
+                            <p className="text-xl font-bold text-foreground">{stats.daysWithViolations}</p>
+                            <p className="text-xs text-muted-foreground">Violation Days</p>
                         </div>
                     </div>
 
                     {/* Leave Days */}
-                    <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-xl border border-slate-100">
-                        <div className="h-10 w-10 bg-purple-100 rounded-xl flex items-center justify-center flex-shrink-0">
-                            <CalendarDays className="h-5 w-5 text-purple-600" />
+                    <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-xl border border-border/50">
+                        <div className="h-10 w-10 bg-violet-500/20 rounded-xl flex items-center justify-center flex-shrink-0">
+                            <CalendarDays className="h-5 w-5 text-violet-400" />
                         </div>
                         <div>
-                            <p className="text-xl font-bold text-slate-900">{stats.leaveDays}</p>
-                            <p className="text-xs text-slate-500">Leave Days</p>
+                            <p className="text-xl font-bold text-foreground">{stats.leaveDays}</p>
+                            <p className="text-xs text-muted-foreground">Leave Days</p>
                         </div>
                     </div>
 
                     {/* Streak */}
-                    <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-xl border border-slate-100">
+                    <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-xl border border-border/50">
                         <div className={cn(
                             "h-10 w-10 rounded-xl flex items-center justify-center flex-shrink-0",
-                            stats.streak >= 5 ? "bg-amber-100" : "bg-slate-100"
+                            stats.streak >= 5 ? "bg-amber-500/20" : "bg-muted"
                         )}>
                             <Zap className={cn(
                                 "h-5 w-5",
-                                stats.streak >= 5 ? "text-amber-600" : "text-slate-400"
+                                stats.streak >= 5 ? "text-amber-400" : "text-muted-foreground"
                             )} />
                         </div>
                         <div>
-                            <p className="text-xl font-bold text-slate-900">{stats.streak}</p>
-                            <p className="text-xs text-slate-500">Day Streak</p>
+                            <p className="text-xl font-bold text-foreground">{stats.streak}</p>
+                            <p className="text-xs text-muted-foreground">Day Streak</p>
                         </div>
                     </div>
                 </div>
 
                 {/* Progress Bar */}
-                <div className="mt-4 p-4 bg-slate-50 rounded-xl border border-slate-100">
+                <div className="mt-4 p-4 bg-muted/50 rounded-xl border border-border/50">
                     <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm font-medium text-slate-700">
+                        <span className="text-sm font-medium text-foreground">
                             Monthly Progress (Target: {formatHours(stats.expectedHours)})
                         </span>
                         <span className={cn(
                             "text-sm font-semibold",
-                            stats.attendanceRate >= 90 ? "text-emerald-600" :
-                                stats.attendanceRate >= 70 ? "text-amber-600" : "text-red-600"
+                            stats.attendanceRate >= 90 ? "text-emerald-400" :
+                                stats.attendanceRate >= 70 ? "text-amber-400" : "text-red-400"
                         )}>
                             {stats.attendanceRate.toFixed(1)}%
                         </span>
                     </div>
-                    <div className="h-3 bg-slate-200 rounded-full overflow-hidden">
+                    <div className="h-3 bg-muted rounded-full overflow-hidden">
                         <div
                             className={cn(
                                 "h-full rounded-full transition-all duration-500",
@@ -336,7 +342,7 @@ export function MyMonthlyStats() {
                             style={{ width: `${Math.min(stats.attendanceRate, 100)}%` }}
                         />
                     </div>
-                    <div className="flex justify-between mt-2 text-xs text-slate-500">
+                    <div className="flex justify-between mt-2 text-xs text-muted-foreground">
                         <span>Logged: {formatHours(stats.totalWorkedHours)}</span>
                         <span>Target: {formatHours(stats.expectedHours)}</span>
                     </div>

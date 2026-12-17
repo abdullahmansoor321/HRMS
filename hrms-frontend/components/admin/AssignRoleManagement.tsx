@@ -52,17 +52,17 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
-// Role badge styling
+// Role badge styling - dark mode compatible
 const getRoleBadgeStyle = (roleName: string) => {
     switch (roleName.toLowerCase()) {
         case 'admin':
-            return 'bg-red-100 text-red-700 border-red-200 hover:bg-red-200'
+            return 'bg-red-500/20 text-red-400 border-red-500/30 hover:bg-red-500/30'
         case 'approver':
-            return 'bg-blue-100 text-blue-700 border-blue-200 hover:bg-blue-200'
+            return 'bg-blue-500/20 text-blue-400 border-blue-500/30 hover:bg-blue-500/30'
         case 'employee':
-            return 'bg-emerald-100 text-emerald-700 border-emerald-200 hover:bg-emerald-200'
+            return 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/30'
         default:
-            return 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'
+            return 'bg-muted/50 text-muted-foreground border-border/50 hover:bg-muted'
     }
 }
 
@@ -229,21 +229,21 @@ export function AssignRoleManagement() {
 
     if (isLoading) {
         return (
-            <Card className="border-slate-200">
+            <Card className="glass-card border-border/50">
                 <CardHeader>
                     <div className="flex items-center gap-3">
-                        <Skeleton className="h-10 w-10 rounded-xl" />
+                        <Skeleton className="h-10 w-10 rounded-xl bg-muted/50" />
                         <div className="space-y-2">
-                            <Skeleton className="h-5 w-40" />
-                            <Skeleton className="h-4 w-60" />
+                            <Skeleton className="h-5 w-40 bg-muted/50" />
+                            <Skeleton className="h-4 w-60 bg-muted/50" />
                         </div>
                     </div>
                 </CardHeader>
                 <CardContent>
                     <div className="space-y-3">
-                        <Skeleton className="h-12 w-full rounded-xl" />
-                        <Skeleton className="h-20 w-full rounded-xl" />
-                        <Skeleton className="h-20 w-full rounded-xl" />
+                        <Skeleton className="h-12 w-full rounded-xl bg-muted/50" />
+                        <Skeleton className="h-20 w-full rounded-xl bg-muted/50" />
+                        <Skeleton className="h-20 w-full rounded-xl bg-muted/50" />
                     </div>
                 </CardContent>
             </Card>
@@ -252,12 +252,12 @@ export function AssignRoleManagement() {
 
     if (error) {
         return (
-            <Card className="border-red-200 bg-red-50">
+            <Card className="border-red-500/30 bg-red-500/10">
                 <CardContent className="pt-6">
                     <div className="text-center py-8">
                         <XCircle className="h-12 w-12 text-red-400 mx-auto mb-4" />
-                        <p className="text-sm text-red-600 font-medium">Failed to load role assignments</p>
-                        <p className="text-xs text-red-500 mt-2">
+                        <p className="text-sm text-red-400 font-medium">Failed to load role assignments</p>
+                        <p className="text-xs text-red-400/80 mt-2">
                             {error instanceof Error ? error.message : 'Unknown error'}
                         </p>
                     </div>
@@ -268,7 +268,7 @@ export function AssignRoleManagement() {
 
     return (
         <>
-            <Card className="border-slate-200 shadow-sm">
+            <Card className="glass-card border-border/50">
                 <CardHeader className="pb-4">
                     <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                         <div className="flex items-center gap-3">
@@ -276,7 +276,7 @@ export function AssignRoleManagement() {
                                 <UserCheck className="h-5 w-5 text-white" />
                             </div>
                             <div>
-                                <CardTitle className="text-lg">Role Assignments</CardTitle>
+                                <CardTitle className="text-lg text-foreground">Role Assignments</CardTitle>
                                 <CardDescription className="text-sm">
                                     {totalAssignments} assignments • {uniqueEmployees} employees
                                 </CardDescription>
@@ -291,12 +291,12 @@ export function AssignRoleManagement() {
                 <CardContent className="space-y-4">
                     {/* Search */}
                     <div className="relative">
-                        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                         <Input
                             placeholder="Search by name, email, or role..."
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
-                            className="pl-10 bg-slate-50 border-slate-200 focus:bg-white transition-colors"
+                            className="pl-10 bg-muted/50 border-border/50 focus:bg-background transition-colors"
                         />
                     </div>
 
@@ -305,7 +305,7 @@ export function AssignRoleManagement() {
                             {filteredEmployees.map((emp) => (
                                 <div
                                     key={emp.employee_id}
-                                    className="group flex items-center gap-4 p-4 bg-white border border-slate-200 rounded-xl hover:border-blue-200 hover:shadow-md transition-all duration-200"
+                                    className="group flex items-center gap-4 p-4 bg-card border border-border/50 rounded-xl hover:border-blue-500/30 hover:shadow-md transition-all duration-200"
                                 >
                                     {/* Avatar */}
                                     <div className={cn(
@@ -317,8 +317,8 @@ export function AssignRoleManagement() {
 
                                     {/* Info */}
                                     <div className="flex-1 min-w-0">
-                                        <p className="font-semibold text-slate-900 truncate">{emp.name}</p>
-                                        <p className="text-sm text-slate-500 truncate flex items-center gap-1">
+                                        <p className="font-semibold text-foreground truncate">{emp.name}</p>
+                                        <p className="text-sm text-muted-foreground truncate flex items-center gap-1">
                                             <Mail className="h-3 w-3" />
                                             {emp.email}
                                         </p>
@@ -326,58 +326,86 @@ export function AssignRoleManagement() {
 
                                     {/* Roles */}
                                     <div className="flex flex-wrap gap-2 items-center">
-                                        {emp.roles.map((role) => {
-                                            const Icon = getRoleIcon(role.role_name)
-                                            return (
-                                                <div
-                                                    key={role.employee_role_id}
-                                                    className="flex items-center gap-1"
-                                                >
-                                                    <Badge
-                                                        variant="outline"
-                                                        className={cn(
-                                                            "transition-colors cursor-default",
-                                                            getRoleBadgeStyle(role.role_name)
+                                        {(() => {
+                                            // Ensure every employee shows the default "Employee" tag.
+                                            const roleNames = emp.roles.map(r => r.role_name.toLowerCase())
+                                            const rolesToRender = [...emp.roles]
+                                            if (!roleNames.includes('employee')) {
+                                                // Add a virtual role entry to display protected employee tag
+                                                rolesToRender.unshift({
+                                                    employee_role_id: 0,
+                                                    role_id: -1,
+                                                    role_name: 'Employee',
+                                                })
+                                            }
+
+                                            return rolesToRender.map((role) => {
+                                                const Icon = getRoleIcon(role.role_name)
+                                                const isDefault = role.role_name.toLowerCase() === 'employee'
+
+                                                return (
+                                                    <div
+                                                        key={role.employee_role_id || `default-${emp.employee_id}`}
+                                                        className="flex items-center gap-1"
+                                                    >
+                                                        <Badge
+                                                            variant="outline"
+                                                            className={cn(
+                                                                "transition-colors cursor-default",
+                                                                getRoleBadgeStyle(role.role_name)
+                                                            )}
+                                                        >
+                                                            <Icon className="h-3 w-3 mr-1" />
+                                                            {role.role_name}
+                                                        </Badge>
+                                                        {isDefault ? (
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="sm"
+                                                                disabled
+                                                                title="Default role cannot be revoked"
+                                                                className="h-6 w-6 p-0 text-muted-foreground rounded-full cursor-not-allowed"
+                                                            >
+                                                                <Trash2 className="h-3 w-3" />
+                                                            </Button>
+                                                        ) : (
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="sm"
+                                                                className="h-6 w-6 p-0 text-muted-foreground hover:text-red-400 hover:bg-red-500/20 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                                                                onClick={() =>
+                                                                    setRevokeDialog({
+                                                                        open: true,
+                                                                        assignment: {
+                                                                            employee_role_id: role.employee_role_id,
+                                                                            name: emp.name,
+                                                                            role: role.role_name,
+                                                                        },
+                                                                    })
+                                                                }
+                                                            >
+                                                                <Trash2 className="h-3 w-3" />
+                                                            </Button>
                                                         )}
-                                                    >
-                                                        <Icon className="h-3 w-3 mr-1" />
-                                                        {role.role_name}
-                                                    </Badge>
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="sm"
-                                                        className="h-6 w-6 p-0 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
-                                                        onClick={() =>
-                                                            setRevokeDialog({
-                                                                open: true,
-                                                                assignment: {
-                                                                    employee_role_id: role.employee_role_id,
-                                                                    name: emp.name,
-                                                                    role: role.role_name,
-                                                                },
-                                                            })
-                                                        }
-                                                    >
-                                                        <Trash2 className="h-3 w-3" />
-                                                    </Button>
-                                                </div>
-                                            )
-                                        })}
+                                                    </div>
+                                                )
+                                            })
+                                        })()}
                                     </div>
                                 </div>
                             ))}
                         </div>
                     ) : (
                         <div className="text-center py-12">
-                            <div className="h-16 w-16 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                                <UserCheck className="h-8 w-8 text-slate-400" />
+                            <div className="h-16 w-16 bg-muted/50 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                                <UserCheck className="h-8 w-8 text-muted-foreground" />
                             </div>
-                            <p className="text-slate-600 font-medium">
+                            <p className="text-foreground font-medium">
                                 {searchTerm
                                     ? 'No employees match your search'
                                     : 'No role assignments yet'}
                             </p>
-                            <p className="text-sm text-slate-500 mt-1">
+                            <p className="text-sm text-muted-foreground mt-1">
                                 {searchTerm
                                     ? 'Try a different search term'
                                     : 'Start by assigning roles to employees'}
@@ -398,10 +426,10 @@ export function AssignRoleManagement() {
                 <DialogContent className="sm:max-w-lg">
                     <DialogHeader>
                         <div className="flex items-center gap-3 mb-2">
-                            <div className="h-10 w-10 bg-cyan-100 rounded-xl flex items-center justify-center">
-                                <Users className="h-5 w-5 text-cyan-600" />
+                            <div className="h-10 w-10 bg-cyan-500/20 rounded-xl flex items-center justify-center">
+                                <Users className="h-5 w-5 text-cyan-400" />
                             </div>
-                            <DialogTitle>Assign Role to Employees</DialogTitle>
+                            <DialogTitle className="text-foreground">Assign Role to Employees</DialogTitle>
                         </div>
                         <DialogDescription>
                             Select one or more employees and the role you want to assign to them.
@@ -412,7 +440,7 @@ export function AssignRoleManagement() {
                         <div className="space-y-2">
                             <Label htmlFor="role">Role to Assign</Label>
                             <Select value={selectedRoleId} onValueChange={setSelectedRoleId}>
-                                <SelectTrigger className="bg-slate-50 focus:bg-white">
+                                <SelectTrigger className="bg-muted/50 focus:bg-background">
                                     <SelectValue placeholder="Select a role" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -447,18 +475,18 @@ export function AssignRoleManagement() {
 
                             {/* Search within dialog */}
                             <div className="relative">
-                                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                                 <Input
                                     placeholder="Search employees..."
                                     value={dialogSearchTerm}
                                     onChange={(e) => setDialogSearchTerm(e.target.value)}
-                                    className="pl-10 bg-slate-50 focus:bg-white"
+                                    className="pl-10 bg-muted/50 focus:bg-background"
                                 />
                             </div>
 
                             {/* Select All */}
                             <div
-                                className="flex items-center gap-3 p-2 bg-slate-50 rounded-lg cursor-pointer hover:bg-slate-100 transition-colors"
+                                className="flex items-center gap-3 p-2 bg-muted/50 rounded-lg cursor-pointer hover:bg-muted transition-colors"
                                 onClick={handleSelectAll}
                             >
                                 <Checkbox
@@ -466,15 +494,15 @@ export function AssignRoleManagement() {
                                     className="data-[state=checked]:bg-cyan-600 data-[state=checked]:border-cyan-600"
                                 />
                                 <div className="flex items-center gap-2">
-                                    <CheckSquare className="h-4 w-4 text-slate-500" />
-                                    <span className="text-sm font-medium text-slate-700">
+                                    <CheckSquare className="h-4 w-4 text-muted-foreground" />
+                                    <span className="text-sm font-medium text-foreground">
                                         Select All ({filteredDialogEmployees.length})
                                     </span>
                                 </div>
                             </div>
 
                             {/* Employee List */}
-                            <ScrollArea className="h-[200px] border border-slate-200 rounded-lg">
+                            <ScrollArea className="h-[200px] border border-border/50 rounded-lg">
                                 <div className="p-2 space-y-1">
                                     {filteredDialogEmployees.length > 0 ? (
                                         filteredDialogEmployees.map((emp) => {
@@ -485,8 +513,8 @@ export function AssignRoleManagement() {
                                                     className={cn(
                                                         "flex items-center gap-3 p-2 rounded-lg cursor-pointer transition-colors",
                                                         isSelected
-                                                            ? "bg-cyan-50 border border-cyan-200"
-                                                            : "hover:bg-slate-50 border border-transparent"
+                                                            ? "bg-cyan-500/20 border border-cyan-500/30"
+                                                            : "hover:bg-muted/50 border border-transparent"
                                                     )}
                                                     onClick={() => handleToggleEmployee(emp.employee_id)}
                                                 >
@@ -501,14 +529,14 @@ export function AssignRoleManagement() {
                                                         {getInitials(emp.name)}
                                                     </div>
                                                     <div className="flex-1 min-w-0">
-                                                        <p className="text-sm font-medium text-slate-900 truncate">{emp.name}</p>
-                                                        <p className="text-xs text-slate-500 truncate">{emp.email}</p>
+                                                        <p className="text-sm font-medium text-foreground truncate">{emp.name}</p>
+                                                        <p className="text-xs text-muted-foreground truncate">{emp.email}</p>
                                                     </div>
                                                 </div>
                                             )
                                         })
                                     ) : (
-                                        <div className="text-center py-8 text-slate-500 text-sm">
+                                        <div className="text-center py-8 text-muted-foreground text-sm">
                                             No employees found
                                         </div>
                                     )}
@@ -541,14 +569,14 @@ export function AssignRoleManagement() {
                 <AlertDialogContent className="max-w-md">
                     <AlertDialogHeader>
                         <div className="flex items-center gap-3 mb-2">
-                            <div className="h-10 w-10 bg-red-100 rounded-xl flex items-center justify-center">
-                                <Trash2 className="h-5 w-5 text-red-600" />
+                            <div className="h-10 w-10 bg-red-500/20 rounded-xl flex items-center justify-center">
+                                <Trash2 className="h-5 w-5 text-red-400" />
                             </div>
-                            <AlertDialogTitle>Revoke Role</AlertDialogTitle>
+                            <AlertDialogTitle className="text-foreground">Revoke Role</AlertDialogTitle>
                         </div>
                         <AlertDialogDescription className="text-left">
-                            Are you sure you want to remove the <strong className="text-slate-900">{revokeDialog.assignment?.role}</strong>{' '}
-                            role from <strong className="text-slate-900">{revokeDialog.assignment?.name}</strong>?
+                            Are you sure you want to remove the <strong className="text-foreground">{revokeDialog.assignment?.role}</strong>{' '}
+                            role from <strong className="text-foreground">{revokeDialog.assignment?.name}</strong>?
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>

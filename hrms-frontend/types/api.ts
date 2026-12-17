@@ -15,6 +15,10 @@ export interface AuthMeResponse extends Employee {
     roles: string[]
     JobTitles: JobTitle | null
     Teams: Team | null
+    serverDateTime: string    // "YYYY-MM-DD HH:MM:SS"
+    serverDate: string        // "YYYY-MM-DD"
+    serverTime: string        // "HH:MM:SS"
+    serverTimeISO: string     // "YYYY-MM-DDTHH:MM:SS+05:00"
 }
 
 export interface DailySummaryResponse {

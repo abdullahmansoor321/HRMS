@@ -16,6 +16,7 @@ import { useEmployees } from '@/hooks/useEmployees'
 import { toast } from 'sonner'
 import type { ActivityEvent } from '@/hooks/useAdminActivityFeed'
 import { differenceInMinutes, formatDistanceToNow, format } from 'date-fns'
+import { useAuth } from '@/contexts/AuthContext'
 
 export function ActivityTicker() {
     const { activities, isLoading, isFetching, refetch } = useAdminActivityFeed() as {
@@ -24,6 +25,7 @@ export function ActivityTicker() {
         isFetching: boolean
         refetch: () => void
     }
+    const { profile } = useAuth()
     const [animatingIds, setAnimatingIds] = useState<number[]>([])
     const [searchQuery, setSearchQuery] = useState('')
     const [debouncedQuery, setDebouncedQuery] = useState('')
@@ -74,7 +76,9 @@ export function ActivityTicker() {
     const { employees: allEmployees = [], isLoading: employeesLoading } = useEmployees()
     // Map employees for selector and merging with activities
     const employees = useMemo(() => {
-        return (allEmployees || []).map(e => ({ employee_id: e.employee_id, name: e.name, email: e.email }))
+        return (allEmployees || [])
+            .filter(e => e.is_active)
+            .map(e => ({ employee_id: e.employee_id, name: e.name, email: e.email }))
     }, [allEmployees])
 
     // Debounce search input to avoid jitter when typing
@@ -172,8 +176,16 @@ export function ActivityTicker() {
         filteredEmployees.forEach(emp => {
             const employee_id = emp.employee_id
             const events = map.get(employee_id) || []
-            // Sort ascending so we can pair check-in then checkout
-            events.sort((a, b) => new Date(a.event_timestamp).getTime() - new Date(b.event_timestamp).getTime())
+            // Sort ascending: primary by timestamp, secondary by type (CHECK_OUT before CHECK_IN for same timestamp)
+            // This ensures proper pairing when a session ends at the same time another begins
+            events.sort((a, b) => {
+                const timeCompare = new Date(a.event_timestamp).getTime() - new Date(b.event_timestamp).getTime()
+                if (timeCompare !== 0) return timeCompare
+                // Same timestamp: CHECK_OUT should come before CHECK_IN
+                if (a.event_type === 'CHECK_OUT' && b.event_type === 'CHECK_IN') return -1
+                if (a.event_type === 'CHECK_IN' && b.event_type === 'CHECK_OUT') return 1
+                return 0
+            })
             let checkInEvent: any | null = null
             const sessions: SessionRow[] = []
 
@@ -225,7 +237,7 @@ export function ActivityTicker() {
             sessionsMap.set(employee_id, sessions)
             // take the latest session if exists, otherwise push placeholder row so employee appears
             const latest = sessions.length > 0 ? sessions[sessions.length - 1] : null
-            const expandable = sessions.length > 1 || checkIns > 1 || checkOuts > 1 || (checkIns > 0 && checkOuts > 0)
+            const expandable = sessions.length > 1
             if (latest) {
                 latest.eventsCount = eventsCount
                 latest.checkIns = checkIns
@@ -314,8 +326,8 @@ export function ActivityTicker() {
     }
 
     return (
-        <Card className="col-span-full border-green-200 bg-gradient-to-br from-green-50 to-white dark:from-green-950 dark:to-slate-950">
-            <CardHeader className="pb-3 border-b border-green-200 dark:border-green-900">
+        <Card className="col-span-full border-emerald-500/30 bg-gradient-to-br from-emerald-500/10 to-background">
+            <CardHeader className="pb-3 border-b border-emerald-500/20">
                 <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-3">
                         <div className="flex items-center gap-2">
@@ -325,19 +337,19 @@ export function ActivityTicker() {
                             )}
                             <CardTitle className="text-lg">Live Activity Feed</CardTitle>
                         </div>
-                        <span className="text-xs text-gray-500 font-medium">{filteredActivities.length} of {activities.length} updates</span>
+                        <span className="text-xs text-muted-foreground font-medium">{filteredActivities.length} of {activities.length} updates</span>
                         {activities.length > 0 && (
-                            <div className="text-sm text-slate-500 ml-3 flex items-center gap-3">
+                            <div className="text-sm text-muted-foreground ml-3 flex items-center gap-3">
                                 <span title={lastUpdatedExact}>
-                                    Updated: <strong className="text-slate-700 dark:text-slate-300">{lastUpdatedLabel}</strong>
+                                    Updated: <strong className="text-foreground">{lastUpdatedLabel}</strong>
                                 </span>
                                 {filteredActivities.length > 0 && filteredActivities[0].event_id !== activities[0].event_id && (
-                                    <span className="ml-2">• Filter: <strong className="text-slate-700 dark:text-slate-300">{filteredActivities[0].formatted_time}</strong></span>
+                                    <span className="ml-2">• Filter: <strong className="text-foreground">{filteredActivities[0].formatted_time}</strong></span>
                                 )}
                                 <div className="flex items-center gap-2">
-                                    <Badge className="bg-green-100 text-green-700">{arrivalsCount} Arrivals</Badge>
-                                    <Badge className="bg-orange-100 text-orange-700">{departuresCount} Departures</Badge>
-                                    <Badge className="bg-slate-100 text-slate-700">{sessionsTotal} Sessions</Badge>
+                                    <Badge className="bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">{arrivalsCount} Arrivals</Badge>
+                                    <Badge className="bg-orange-500/20 text-orange-400 border border-orange-500/30">{departuresCount} Departures</Badge>
+                                    <Badge className="bg-blue-500/20 text-blue-400 border border-blue-500/30">{sessionsTotal} Sessions</Badge>
                                 </div>
                             </div>
                         )}
@@ -366,12 +378,12 @@ export function ActivityTicker() {
                                 variant="outline"
                                 size="sm"
                                 className={cn(
-                                    "min-w-[10rem] justify-between bg-white dark:bg-slate-900 border-green-200 dark:border-green-900",
-                                    selectedEmployeeIds.length > 0 && "border-green-500 bg-green-50 dark:bg-green-950"
+                                    "min-w-[10rem] justify-between bg-card border-emerald-500/30",
+                                    selectedEmployeeIds.length > 0 && "border-emerald-500 bg-emerald-500/10"
                                 )}
                             >
                                 <div className="flex items-center gap-2">
-                                    <Users className="h-4 w-4 text-slate-500" />
+                                    <Users className="h-4 w-4 text-muted-foreground" />
                                     <span className="truncate">
                                         {selectedEmployeeIds.length === 0
                                             ? 'All employees'
@@ -384,7 +396,7 @@ export function ActivityTicker() {
                             </Button>
                         </PopoverTrigger>
                         <PopoverContent className="w-72 p-0" align="start">
-                            <div className="p-2 border-b border-slate-200 dark:border-slate-700">
+                            <div className="p-2 border-b border-border/50">
                                 <div className="relative">
                                     <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                                     <Input
@@ -397,7 +409,7 @@ export function ActivityTicker() {
                             </div>
 
                             {/* Select All / Clear */}
-                            <div className="flex items-center justify-between p-2 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                            <div className="flex items-center justify-between p-2 border-b border-border/50 bg-muted/50">
                                 <div
                                     className="flex items-center gap-2 cursor-pointer hover:text-green-600"
                                     onClick={handleSelectAll}
@@ -415,7 +427,7 @@ export function ActivityTicker() {
                                         variant="ghost"
                                         size="sm"
                                         onClick={handleClearSelection}
-                                        className="h-6 px-2 text-xs text-slate-500 hover:text-red-600"
+                                        className="h-6 px-2 text-xs text-muted-foreground hover:text-red-400"
                                     >
                                         Clear
                                     </Button>
@@ -434,8 +446,8 @@ export function ActivityTicker() {
                                                     className={cn(
                                                         "flex items-center gap-2 p-2 rounded-md cursor-pointer transition-colors",
                                                         isSelected
-                                                            ? "bg-green-50 dark:bg-green-950"
-                                                            : "hover:bg-slate-100 dark:hover:bg-slate-800"
+                                                            ? "bg-emerald-500/10"
+                                                            : "hover:bg-muted/50"
                                                     )}
                                                     onClick={() => handleToggleEmployee(emp.employee_id)}
                                                 >
@@ -445,13 +457,13 @@ export function ActivityTicker() {
                                                     />
                                                     <div className="flex-1 min-w-0">
                                                         <p className="text-sm font-medium truncate">{emp.name}</p>
-                                                        <p className="text-xs text-slate-500 truncate">{emp.email}</p>
+                                                        <p className="text-xs text-muted-foreground truncate">{emp.email}</p>
                                                     </div>
                                                 </div>
                                             )
                                         })
                                     ) : (
-                                        <div className="py-6 text-center text-sm text-slate-500">
+                                        <div className="py-6 text-center text-sm text-muted-foreground">
                                             No employees found
                                         </div>
                                     )}
@@ -460,9 +472,9 @@ export function ActivityTicker() {
 
                             {/* Footer with count */}
                             {selectedEmployeeIds.length > 0 && (
-                                <div className="p-2 border-t border-slate-200 dark:border-slate-700 bg-green-50 dark:bg-green-950">
+                                <div className="p-2 border-t border-border/50 bg-emerald-500/10">
                                     <div className="flex items-center justify-between">
-                                        <span className="text-xs text-green-700 dark:text-green-400">
+                                        <span className="text-xs text-emerald-400">
                                             {selectedEmployeeIds.length} employee{selectedEmployeeIds.length !== 1 ? 's' : ''} selected
                                         </span>
                                         <Button
@@ -484,12 +496,12 @@ export function ActivityTicker() {
                             placeholder="Search by employee name or email..."
                             value={searchQuery}
                             onChange={e => setSearchQuery(e.target.value)}
-                            className="pl-10 pr-10 bg-white dark:bg-slate-900 border-green-200 dark:border-green-900 focus:border-green-400"
+                            className="pl-10 pr-10 bg-card border-emerald-500/30 focus:border-emerald-500"
                         />
                         {searchQuery && (
                             <button
                                 onClick={() => setSearchQuery('')}
-                                className="absolute right-3 top-1/2 transform -translate-y-1/2 hover:text-slate-600 dark:hover:text-slate-300"
+                                className="absolute right-3 top-1/2 transform -translate-y-1/2 hover:text-foreground text-muted-foreground"
                                 aria-label="Clear search"
                             >
                                 <X className="w-4 h-4" />
@@ -502,15 +514,15 @@ export function ActivityTicker() {
             <CardContent className="pt-0 min-h-[160px]">
                 {employees.length === 0 && (
                     <div className="py-8 text-center">
-                        <div className="h-12 w-12 bg-gray-100 dark:bg-gray-800 rounded-full mx-auto flex items-center justify-center mb-3">
-                            <LogIn className="h-6 w-6 text-gray-400" />
+                        <div className="h-12 w-12 bg-muted/50 rounded-full mx-auto flex items-center justify-center mb-3">
+                            <LogIn className="h-6 w-6 text-muted-foreground" />
                         </div>
-                        <p className="text-gray-500 text-sm">No employees found</p>
+                        <p className="text-muted-foreground text-sm">No employees found</p>
                     </div>
                 )}
                 {employees.length > 0 && filteredEmployees.length === 0 && (
                     <div className="py-8 text-center">
-                        <p className="text-gray-500 text-sm">No matching employees found</p>
+                        <p className="text-muted-foreground text-sm">No matching employees found</p>
                     </div>
                 )}
                 {filteredEmployees.length > 0 && (
@@ -519,19 +531,19 @@ export function ActivityTicker() {
                         <div className="overflow-x-auto max-h-[420px] overflow-y-auto rounded-md">
                             <table className="w-full text-sm table-auto border-collapse">
                                 <thead>
-                                    <tr className="text-left border-b border-slate-200 dark:border-slate-700 sticky top-0 bg-white/90 dark:bg-slate-900/80 backdrop-blur-sm z-10">
-                                        <th className="py-2 px-3">Employee</th>
-                                        <th className="py-2 px-3">First Check-in</th>
-                                        <th className="py-2 px-3">Last Check-out</th>
-                                        <th className="py-2 px-3">Sessions</th>
-                                        <th className="py-2 px-3">Total Duration</th>
-                                        <th className="py-2 px-3">Date</th>
+                                    <tr className="text-left border-b border-border/50 sticky top-0 bg-card/90 backdrop-blur-sm z-10">
+                                        <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground/80">Employee</th>
+                                        <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground/80">First Check-in</th>
+                                        <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground/80">Last Check-out</th>
+                                        <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground/80 border-x border-border/10">Sessions</th>
+                                        <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground/80">Total Duration</th>
+                                        <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground/80">Date</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {sessionsByEmployee.map(row => (
                                         <React.Fragment key={row.employee_id}>
-                                            <tr className="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/40 even:bg-slate-50 odd:bg-white dark:even:bg-slate-900/30 dark:odd:bg-slate-800">
+                                            <tr className="border-b border-border/30 hover:bg-muted/50 even:bg-muted/30 odd:bg-card">
                                                 <td className="py-3 px-3">
                                                     <div className="flex flex-col">
                                                         <div className="flex items-center gap-2">
@@ -546,40 +558,40 @@ export function ActivityTicker() {
                                                                     aria-controls={`employee-sessions-${row.employee_id}`}
                                                                     id={`employee-name-${row.employee_id}`}
                                                                 >
-                                                                    <span className="font-semibold underline decoration-dotted decoration-1">{row.employee_name}</span>
+                                                                    <span className="font-bold text-base text-foreground underline decoration-dotted decoration-1">{row.employee_name}</span>
                                                                     <ChevronDown className={cn('w-4 h-4 text-slate-400 transform transition-transform', expandedEmployeeId === row.employee_id && 'rotate-180')} />
                                                                 </button>
                                                             ) : (
-                                                                <span className="font-semibold">{row.employee_name}</span>
+                                                                <span className="font-bold text-base text-foreground">{row.employee_name}</span>
                                                             )}
                                                         </div>
                                                     </div>
                                                 </td>
-                                                <td className="py-3 px-3">
+                                                <td className="py-3 px-3 text-emerald-400 font-medium">
                                                     {row.firstCheckIn ? row.firstCheckIn.formatted_time : '—'}
                                                 </td>
-                                                <td className="py-3 px-3">
+                                                <td className="py-3 px-3 text-red-400 font-medium">
                                                     {row.lastCheckOut ? row.lastCheckOut.formatted_time : <span className="text-slate-400">—</span>}
                                                 </td>
-                                                <td className="py-3 px-3">
+                                                <td className="py-3 px-3 text-blue-400 font-medium">
                                                     {(sessionsMap.get(row.employee_id) || []).length}
                                                 </td>
-                                                <td className="py-3 px-3">
+                                                <td className="py-3 px-3 text-blue-400 font-medium">
                                                     {row.totalDurationMinutes != null ? `${Math.floor(row.totalDurationMinutes / 60)}h ${row.totalDurationMinutes % 60}m` : '—'}
                                                 </td>
                                                 <td className="py-3 px-3">
-                                                    {row.lastCheckOut?.formatted_date ?? row.firstCheckIn?.formatted_date ?? format(new Date(), 'PP')}
+                                                    {row.lastCheckOut?.formatted_date ?? row.firstCheckIn?.formatted_date ?? format(profile?.serverDate ? new Date(profile.serverDate) : new Date(), 'PP')}
                                                 </td>
                                             </tr>
                                             {row.expandable && expandedEmployeeId === row.employee_id && (
-                                                <tr className="bg-slate-50 dark:bg-slate-900/40">
+                                                <tr className="bg-muted/50">
                                                     <td colSpan={6} className="py-2 px-3">
                                                         <div id={`employee-sessions-${row.employee_id}`} role="region" aria-labelledby={`employee-name-${row.employee_id}`} className="w-full">
-                                                            <div className="text-xs text-slate-700 dark:text-slate-300">Sessions for today</div>
+                                                            <div className="text-xs text-foreground">Sessions for today</div>
                                                             <div className={cn('mt-2 overflow-hidden transition-[max-height] duration-300', expandedEmployeeId === row.employee_id ? 'max-h-72' : 'max-h-0')}>
                                                                 <table className="w-full text-sm table-auto">
                                                                     <thead>
-                                                                        <tr className="text-left border-b border-slate-100 dark:border-slate-800">
+                                                                        <tr className="text-left border-b border-border/30">
                                                                             <th className="py-2 px-3">Check-in</th>
                                                                             <th className="py-2 px-3">Check-out</th>
                                                                             <th className="py-2 px-3">Duration</th>
@@ -587,10 +599,10 @@ export function ActivityTicker() {
                                                                     </thead>
                                                                     <tbody>
                                                                         {(sessionsMap.get(row.employee_id) || []).map((s, idx) => (
-                                                                            <tr key={idx} className="border-b border-slate-100 dark:border-slate-800">
-                                                                                <td className="py-2 px-3">{s.check_in ? s.check_in.formatted_time : '—'}</td>
-                                                                                <td className="py-2 px-3">{s.check_out ? s.check_out.formatted_time : '—'}</td>
-                                                                                <td className="py-2 px-3">{s.durationMinutes != null ? `${Math.floor(s.durationMinutes / 60)}h ${s.durationMinutes % 60}m` : '—'}</td>
+                                                                            <tr key={idx} className="border-b border-border/30 hover:bg-muted/30 transition-colors">
+                                                                                <td className="py-2 px-3 text-emerald-400 font-medium">{s.check_in ? s.check_in.formatted_time : '—'}</td>
+                                                                                <td className="py-2 px-3 text-red-400 font-medium">{s.check_out ? s.check_out.formatted_time : '—'}</td>
+                                                                                <td className="py-2 px-3 text-blue-400 font-medium">{s.durationMinutes != null ? `${Math.floor(s.durationMinutes / 60)}h ${s.durationMinutes % 60}m` : '—'}</td>
                                                                             </tr>
                                                                         ))}
                                                                     </tbody>

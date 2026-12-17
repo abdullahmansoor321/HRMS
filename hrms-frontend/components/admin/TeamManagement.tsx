@@ -28,18 +28,18 @@ import {
 import { Building2, Plus, Edit, Trash2, Users, MoreVertical, FileText, Search, XCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
-// Team color palette
+// Team color palette - dark mode compatible
 const teamColors = [
-    { bg: 'bg-blue-100', text: 'text-blue-700', border: 'border-blue-200', accent: 'bg-blue-500' },
-    { bg: 'bg-indigo-100', text: 'text-indigo-700', border: 'border-indigo-200', accent: 'bg-indigo-500' },
-    { bg: 'bg-purple-100', text: 'text-purple-700', border: 'border-purple-200', accent: 'bg-purple-500' },
-    { bg: 'bg-pink-100', text: 'text-pink-700', border: 'border-pink-200', accent: 'bg-pink-500' },
-    { bg: 'bg-red-100', text: 'text-red-700', border: 'border-red-200', accent: 'bg-red-500' },
-    { bg: 'bg-orange-100', text: 'text-orange-700', border: 'border-orange-200', accent: 'bg-orange-500' },
-    { bg: 'bg-amber-100', text: 'text-amber-700', border: 'border-amber-200', accent: 'bg-amber-500' },
-    { bg: 'bg-emerald-100', text: 'text-emerald-700', border: 'border-emerald-200', accent: 'bg-emerald-500' },
-    { bg: 'bg-teal-100', text: 'text-teal-700', border: 'border-teal-200', accent: 'bg-teal-500' },
-    { bg: 'bg-cyan-100', text: 'text-cyan-700', border: 'border-cyan-200', accent: 'bg-cyan-500' },
+    { bg: 'bg-blue-500/20', text: 'text-blue-400', border: 'border-blue-500/30', accent: 'bg-blue-500' },
+    { bg: 'bg-indigo-500/20', text: 'text-indigo-400', border: 'border-indigo-500/30', accent: 'bg-indigo-500' },
+    { bg: 'bg-purple-500/20', text: 'text-purple-400', border: 'border-purple-500/30', accent: 'bg-purple-500' },
+    { bg: 'bg-pink-500/20', text: 'text-pink-400', border: 'border-pink-500/30', accent: 'bg-pink-500' },
+    { bg: 'bg-red-500/20', text: 'text-red-400', border: 'border-red-500/30', accent: 'bg-red-500' },
+    { bg: 'bg-orange-500/20', text: 'text-orange-400', border: 'border-orange-500/30', accent: 'bg-orange-500' },
+    { bg: 'bg-amber-500/20', text: 'text-amber-400', border: 'border-amber-500/30', accent: 'bg-amber-500' },
+    { bg: 'bg-emerald-500/20', text: 'text-emerald-400', border: 'border-emerald-500/30', accent: 'bg-emerald-500' },
+    { bg: 'bg-teal-500/20', text: 'text-teal-400', border: 'border-teal-500/30', accent: 'bg-teal-500' },
+    { bg: 'bg-cyan-500/20', text: 'text-cyan-400', border: 'border-cyan-500/30', accent: 'bg-cyan-500' },
 ]
 
 const getTeamColor = (teamName: string) => {
@@ -90,12 +90,12 @@ export function TeamManagement() {
 
     if (error) {
         return (
-            <Card className="border-red-200 bg-red-50">
+            <Card className="border-red-500/30 bg-red-500/10">
                 <CardContent className="pt-6">
                     <div className="text-center py-8">
                         <XCircle className="h-12 w-12 text-red-400 mx-auto mb-4" />
-                        <p className="text-sm text-red-600 font-medium">Failed to load teams</p>
-                        <p className="text-xs text-red-500 mt-2">
+                        <p className="text-sm text-red-400 font-medium">Failed to load teams</p>
+                        <p className="text-xs text-red-400/80 mt-2">
                             {error instanceof Error ? error.message : 'Please check your permissions and try again.'}
                         </p>
                     </div>
@@ -106,21 +106,21 @@ export function TeamManagement() {
 
     if (isLoading) {
         return (
-            <Card className="border-slate-200">
+            <Card className="glass-card border-border/50">
                 <CardHeader>
                     <div className="flex items-center gap-3">
-                        <Skeleton className="h-10 w-10 rounded-xl" />
+                        <Skeleton className="h-10 w-10 rounded-xl bg-muted/50" />
                         <div className="space-y-2">
-                            <Skeleton className="h-5 w-40" />
-                            <Skeleton className="h-4 w-60" />
+                            <Skeleton className="h-5 w-40 bg-muted/50" />
+                            <Skeleton className="h-4 w-60 bg-muted/50" />
                         </div>
                     </div>
                 </CardHeader>
                 <CardContent>
                     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                        <Skeleton className="h-40 rounded-xl" />
-                        <Skeleton className="h-40 rounded-xl" />
-                        <Skeleton className="h-40 rounded-xl" />
+                        <Skeleton className="h-40 rounded-xl bg-muted/50" />
+                        <Skeleton className="h-40 rounded-xl bg-muted/50" />
+                        <Skeleton className="h-40 rounded-xl bg-muted/50" />
                     </div>
                 </CardContent>
             </Card>
@@ -129,7 +129,7 @@ export function TeamManagement() {
 
     return (
         <>
-            <Card className="border-slate-200 shadow-sm">
+            <Card className="glass-card border-border/50">
                 <CardHeader className="pb-4">
                     <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                         <div className="flex items-center gap-3">
@@ -137,7 +137,7 @@ export function TeamManagement() {
                                 <Building2 className="h-5 w-5 text-white" />
                             </div>
                             <div>
-                                <CardTitle className="text-lg">Teams</CardTitle>
+                                <CardTitle className="text-lg text-foreground">Teams</CardTitle>
                                 <CardDescription className="text-sm">
                                     {teams?.length || 0} teams • {totalEmployees} total members
                                 </CardDescription>
@@ -153,12 +153,12 @@ export function TeamManagement() {
                     {/* Search */}
                     {teams && teams.length > 0 && (
                         <div className="relative">
-                            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                             <Input
                                 placeholder="Search teams or policies..."
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
-                                className="pl-10 bg-slate-50 border-slate-200 focus:bg-white transition-colors"
+                                className="pl-10 bg-muted/50 border-border/50 focus:bg-background transition-colors"
                             />
                         </div>
                     )}
@@ -189,7 +189,7 @@ export function TeamManagement() {
                                                     )}>
                                                         <Building2 className={cn("h-5 w-5", colors.text)} />
                                                     </div>
-                                                    <CardTitle className="text-base">{team.team_name}</CardTitle>
+                                                    <CardTitle className="text-base text-foreground">{team.team_name}</CardTitle>
                                                 </div>
                                                 <DropdownMenu>
                                                     <DropdownMenuTrigger asChild>
@@ -230,34 +230,34 @@ export function TeamManagement() {
                                                         <Users className={cn("h-3.5 w-3.5", colors.text)} />
                                                     </div>
                                                     <div>
-                                                        <p className="text-lg font-bold text-slate-900">{memberCount}</p>
-                                                        <p className="text-xs text-slate-500">Members</p>
+                                                        <p className="text-lg font-bold text-foreground">{memberCount}</p>
+                                                        <p className="text-xs text-muted-foreground">Members</p>
                                                     </div>
                                                 </div>
                                             </div>
 
                                             {/* Policy */}
                                             {team.AttendancePolicies ? (
-                                                <div className="flex items-center gap-2 p-2.5 bg-slate-50 rounded-lg">
-                                                    <FileText className="h-4 w-4 text-slate-400 flex-shrink-0" />
+                                                <div className="flex items-center gap-2 p-2.5 bg-muted/50 rounded-lg">
+                                                    <FileText className="h-4 w-4 text-muted-foreground flex-shrink-0" />
                                                     <div className="min-w-0 flex-1">
-                                                        <p className="text-xs text-slate-500">Default Policy</p>
-                                                        <p className="text-sm font-medium text-slate-700 truncate">
+                                                        <p className="text-xs text-muted-foreground">Default Policy</p>
+                                                        <p className="text-sm font-medium text-foreground truncate">
                                                             {team.AttendancePolicies.policy_name}
                                                         </p>
                                                     </div>
                                                 </div>
                                             ) : (
-                                                <div className="flex items-center gap-2 p-2.5 bg-amber-50 rounded-lg border border-amber-200">
-                                                    <FileText className="h-4 w-4 text-amber-500 flex-shrink-0" />
-                                                    <p className="text-sm text-amber-700">No policy assigned</p>
+                                                <div className="flex items-center gap-2 p-2.5 bg-amber-500/10 rounded-lg border border-amber-500/30">
+                                                    <FileText className="h-4 w-4 text-amber-400 flex-shrink-0" />
+                                                    <p className="text-sm text-amber-400">No policy assigned</p>
                                                 </div>
                                             )}
 
                                             {/* Delete Warning */}
                                             {!canDelete(team) && (
-                                                <p className="text-xs text-slate-500 flex items-center gap-1">
-                                                    <span className="h-1 w-1 rounded-full bg-slate-400" />
+                                                <p className="text-xs text-muted-foreground flex items-center gap-1">
+                                                    <span className="h-1 w-1 rounded-full bg-muted-foreground" />
                                                     Remove members before deleting
                                                 </p>
                                             )}
@@ -268,13 +268,13 @@ export function TeamManagement() {
                         </div>
                     ) : (
                         <div className="text-center py-12">
-                            <div className="h-16 w-16 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                                <Building2 className="h-8 w-8 text-slate-400" />
+                            <div className="h-16 w-16 bg-muted/50 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                                <Building2 className="h-8 w-8 text-muted-foreground" />
                             </div>
-                            <p className="text-slate-600 font-medium">
+                            <p className="text-foreground font-medium">
                                 {searchTerm ? 'No teams match your search' : 'No teams yet'}
                             </p>
-                            <p className="text-sm text-slate-500 mt-1">
+                            <p className="text-sm text-muted-foreground mt-1">
                                 {searchTerm
                                     ? 'Try a different search term'
                                     : 'Create your first team to organize your employees'}
@@ -299,13 +299,13 @@ export function TeamManagement() {
                 <AlertDialogContent className="max-w-md">
                     <AlertDialogHeader>
                         <div className="flex items-center gap-3 mb-2">
-                            <div className="h-10 w-10 bg-red-100 rounded-xl flex items-center justify-center">
-                                <Trash2 className="h-5 w-5 text-red-600" />
+                            <div className="h-10 w-10 bg-red-500/20 rounded-xl flex items-center justify-center">
+                                <Trash2 className="h-5 w-5 text-red-400" />
                             </div>
-                            <AlertDialogTitle>Delete Team</AlertDialogTitle>
+                            <AlertDialogTitle className="text-foreground">Delete Team</AlertDialogTitle>
                         </div>
                         <AlertDialogDescription className="text-left">
-                            Are you sure you want to delete <strong className="text-slate-900">{deleteDialog.team?.team_name}</strong>?
+                            Are you sure you want to delete <strong className="text-foreground">{deleteDialog.team?.team_name}</strong>?
                             This action cannot be undone.
                         </AlertDialogDescription>
                     </AlertDialogHeader>

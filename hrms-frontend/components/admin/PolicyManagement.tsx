@@ -86,12 +86,12 @@ export function PolicyManagement() {
 
     if (error) {
         return (
-            <Card className="border-red-200 bg-red-50">
+            <Card className="border-red-500/30 bg-red-500/10">
                 <CardContent className="pt-6">
                     <div className="text-center py-8">
                         <XCircle className="h-12 w-12 text-red-400 mx-auto mb-4" />
-                        <p className="text-sm text-red-600 font-medium">Failed to load policies</p>
-                        <p className="text-xs text-red-500 mt-2">
+                        <p className="text-sm text-red-400 font-medium">Failed to load policies</p>
+                        <p className="text-xs text-red-400/80 mt-2">
                             {error instanceof Error ? error.message : 'Please check your permissions and try again.'}
                         </p>
                     </div>
@@ -102,20 +102,20 @@ export function PolicyManagement() {
 
     if (isLoading) {
         return (
-            <Card className="border-slate-200">
+            <Card className="glass-card border-border/50">
                 <CardHeader>
                     <div className="flex items-center gap-3">
-                        <Skeleton className="h-10 w-10 rounded-xl" />
+                        <Skeleton className="h-10 w-10 rounded-xl bg-muted/50" />
                         <div className="space-y-2">
-                            <Skeleton className="h-5 w-40" />
-                            <Skeleton className="h-4 w-60" />
+                            <Skeleton className="h-5 w-40 bg-muted/50" />
+                            <Skeleton className="h-4 w-60 bg-muted/50" />
                         </div>
                     </div>
                 </CardHeader>
                 <CardContent>
                     <div className="grid gap-4 md:grid-cols-2">
-                        <Skeleton className="h-48 rounded-xl" />
-                        <Skeleton className="h-48 rounded-xl" />
+                        <Skeleton className="h-48 rounded-xl bg-muted/50" />
+                        <Skeleton className="h-48 rounded-xl bg-muted/50" />
                     </div>
                 </CardContent>
             </Card>
@@ -124,7 +124,7 @@ export function PolicyManagement() {
 
     return (
         <>
-            <Card className="border-slate-200 shadow-sm">
+            <Card className="glass-card border-border/50">
                 <CardHeader className="pb-4">
                     <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                         <div className="flex items-center gap-3">
@@ -132,7 +132,7 @@ export function PolicyManagement() {
                                 <FileText className="h-5 w-5 text-white" />
                             </div>
                             <div>
-                                <CardTitle className="text-lg">Attendance Policies</CardTitle>
+                                <CardTitle className="text-lg text-foreground">Attendance Policies</CardTitle>
                                 <CardDescription className="text-sm">
                                     {activePolicies.length} active policies
                                 </CardDescription>
@@ -148,12 +148,12 @@ export function PolicyManagement() {
                     {/* Search */}
                     {policies && policies.length > 0 && (
                         <div className="relative">
-                            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                             <Input
                                 placeholder="Search policies..."
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
-                                className="pl-10 bg-slate-50 border-slate-200 focus:bg-white transition-colors"
+                                className="pl-10 bg-muted/50 border-border/50 focus:bg-background transition-colors"
                             />
                         </div>
                     )}
@@ -168,8 +168,8 @@ export function PolicyManagement() {
                                         className={cn(
                                             "group relative overflow-hidden border-2 transition-all duration-200 hover:shadow-lg",
                                             policy.is_global_default
-                                                ? "border-amber-200 bg-gradient-to-br from-amber-50/50 to-yellow-50/50"
-                                                : "border-slate-200 hover:border-emerald-200"
+                                                ? "border-amber-500/30 bg-gradient-to-br from-amber-500/10 to-yellow-500/10"
+                                                : "border-border/50 hover:border-emerald-500/30"
                                         )}
                                     >
                                         {/* Status indicator */}
@@ -184,21 +184,21 @@ export function PolicyManagement() {
                                                     <div className={cn(
                                                         "h-10 w-10 rounded-xl flex items-center justify-center",
                                                         policy.is_global_default
-                                                            ? "bg-amber-100"
-                                                            : "bg-emerald-100"
+                                                            ? "bg-amber-500/20"
+                                                            : "bg-emerald-500/20"
                                                     )}>
                                                         {policy.is_global_default ? (
-                                                            <Star className="h-5 w-5 text-amber-600 fill-amber-500" />
+                                                            <Star className="h-5 w-5 text-amber-400 fill-amber-400" />
                                                         ) : (
-                                                            <FileText className="h-5 w-5 text-emerald-600" />
+                                                            <FileText className="h-5 w-5 text-emerald-400" />
                                                         )}
                                                     </div>
                                                     <div>
-                                                        <CardTitle className="text-base flex items-center gap-2">
+                                                        <CardTitle className="text-base flex items-center gap-2 text-foreground">
                                                             {policy.policy_name}
                                                         </CardTitle>
                                                         {policy.is_global_default && (
-                                                            <Badge variant="secondary" className="mt-1 text-xs bg-amber-100 text-amber-700 border-amber-200">
+                                                            <Badge variant="secondary" className="mt-1 text-xs bg-amber-500/20 text-amber-400 border-amber-500/30">
                                                                 Default Policy
                                                             </Badge>
                                                         )}
@@ -237,19 +237,19 @@ export function PolicyManagement() {
                                         </CardHeader>
                                         <CardContent className="space-y-4">
                                             {/* Hours Visual */}
-                                            <div className="p-4 bg-slate-50 rounded-xl space-y-3">
+                                            <div className="p-4 bg-muted/50 rounded-xl space-y-3">
                                                 <div className="flex items-center justify-between">
                                                     <div className="flex items-center gap-2">
-                                                        <Timer className="h-4 w-4 text-slate-500" />
-                                                        <span className="text-sm text-slate-600">Required Hours</span>
+                                                        <Timer className="h-4 w-4 text-muted-foreground" />
+                                                        <span className="text-sm text-muted-foreground">Required Hours</span>
                                                     </div>
-                                                    <span className="text-lg font-bold text-slate-900">
+                                                    <span className="text-lg font-bold text-foreground">
                                                         {policy.base_required_hours}h
                                                     </span>
                                                 </div>
 
                                                 {/* Progress visualization */}
-                                                <div className="h-2 bg-slate-200 rounded-full overflow-hidden">
+                                                <div className="h-2 bg-muted rounded-full overflow-hidden">
                                                     <div
                                                         className={cn(
                                                             "h-full rounded-full",
@@ -263,11 +263,11 @@ export function PolicyManagement() {
                                             </div>
 
                                             {/* Core Hours */}
-                                            <div className="flex items-center gap-3 p-3 bg-blue-50 border border-blue-100 rounded-lg">
-                                                <Clock className="h-5 w-5 text-blue-500 flex-shrink-0" />
+                                            <div className="flex items-center gap-3 p-3 bg-blue-500/10 border border-blue-500/30 rounded-lg">
+                                                <Clock className="h-5 w-5 text-blue-400 flex-shrink-0" />
                                                 <div className="flex-1 min-w-0">
-                                                    <p className="text-xs text-blue-600 font-medium">Core Hours</p>
-                                                    <p className="text-sm font-semibold text-blue-900">
+                                                    <p className="text-xs text-blue-400 font-medium">Core Hours</p>
+                                                    <p className="text-sm font-semibold text-blue-300">
                                                         {policy.core_hours_start && policy.core_hours_end
                                                             ? `${formatTime(policy.core_hours_start)} - ${formatTime(policy.core_hours_end)}`
                                                             : 'Not configured'}
@@ -283,8 +283,8 @@ export function PolicyManagement() {
                             {inactivePolicies.length > 0 && (
                                 <div className="space-y-3">
                                     <div className="flex items-center gap-2">
-                                        <AlertCircle className="h-4 w-4 text-slate-400" />
-                                        <h3 className="text-sm font-medium text-slate-500">
+                                        <AlertCircle className="h-4 w-4 text-muted-foreground" />
+                                        <h3 className="text-sm font-medium text-muted-foreground">
                                             Inactive Policies ({inactivePolicies.length})
                                         </h3>
                                     </div>
@@ -292,20 +292,20 @@ export function PolicyManagement() {
                                         {inactivePolicies.map((policy) => (
                                             <div
                                                 key={policy.policy_id}
-                                                className="flex items-center justify-between p-3 bg-slate-50 border border-slate-200 rounded-xl"
+                                                className="flex items-center justify-between p-3 bg-muted/50 border border-border/50 rounded-xl"
                                             >
                                                 <div className="flex items-center gap-3">
-                                                    <div className="h-8 w-8 bg-slate-200 rounded-lg flex items-center justify-center">
-                                                        <FileText className="h-4 w-4 text-slate-400" />
+                                                    <div className="h-8 w-8 bg-muted rounded-lg flex items-center justify-center">
+                                                        <FileText className="h-4 w-4 text-muted-foreground" />
                                                     </div>
                                                     <div>
-                                                        <p className="font-medium text-slate-600">{policy.policy_name}</p>
-                                                        <p className="text-xs text-slate-400">
+                                                        <p className="font-medium text-muted-foreground">{policy.policy_name}</p>
+                                                        <p className="text-xs text-muted-foreground/70">
                                                             {policy.base_required_hours}h/day
                                                         </p>
                                                     </div>
                                                 </div>
-                                                <Badge variant="secondary" className="text-slate-500">Inactive</Badge>
+                                                <Badge variant="secondary" className="text-muted-foreground">Inactive</Badge>
                                             </div>
                                         ))}
                                     </div>
@@ -314,13 +314,13 @@ export function PolicyManagement() {
                         </div>
                     ) : (
                         <div className="text-center py-12">
-                            <div className="h-16 w-16 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                                <FileText className="h-8 w-8 text-slate-400" />
+                            <div className="h-16 w-16 bg-muted/50 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                                <FileText className="h-8 w-8 text-muted-foreground" />
                             </div>
-                            <p className="text-slate-600 font-medium">
+                            <p className="text-foreground font-medium">
                                 {searchTerm ? 'No policies match your search' : 'No attendance policies yet'}
                             </p>
-                            <p className="text-sm text-slate-500 mt-1">
+                            <p className="text-sm text-muted-foreground mt-1">
                                 {searchTerm
                                     ? 'Try a different search term'
                                     : 'Create your first policy to define working hour requirements'}
@@ -345,13 +345,13 @@ export function PolicyManagement() {
                 <AlertDialogContent className="max-w-md">
                     <AlertDialogHeader>
                         <div className="flex items-center gap-3 mb-2">
-                            <div className="h-10 w-10 bg-amber-100 rounded-xl flex items-center justify-center">
-                                <Pause className="h-5 w-5 text-amber-600" />
+                            <div className="h-10 w-10 bg-amber-500/20 rounded-xl flex items-center justify-center">
+                                <Pause className="h-5 w-5 text-amber-400" />
                             </div>
-                            <AlertDialogTitle>Deactivate Policy</AlertDialogTitle>
+                            <AlertDialogTitle className="text-foreground">Deactivate Policy</AlertDialogTitle>
                         </div>
                         <AlertDialogDescription className="text-left">
-                            Are you sure you want to deactivate <strong className="text-slate-900">{deactivateDialog.policy?.policy_name}</strong>?
+                            Are you sure you want to deactivate <strong className="text-foreground">{deactivateDialog.policy?.policy_name}</strong>?
                             This policy will no longer be available for assignment to new employees or teams.
                         </AlertDialogDescription>
                     </AlertDialogHeader>

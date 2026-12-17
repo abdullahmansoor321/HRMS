@@ -36,15 +36,16 @@ import {
 import { Briefcase, Plus, Edit, Trash2, MoreVertical, Search, XCircle, Layers } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
-// Level colors - higher level = more senior
+// Level colors - higher level = more senior (dark mode compatible)
 const getLevelStyle = (level: number | null) => {
-    if (!level) return { bg: 'bg-slate-100', text: 'text-slate-600', bar: 'bg-slate-400' }
+    if (!level) return { bg: 'bg-muted/50', text: 'text-muted-foreground', bar: 'bg-muted-foreground' }
 
-    if (level >= 5) return { bg: 'bg-amber-100', text: 'text-amber-700', bar: 'bg-amber-500' }
-    if (level >= 4) return { bg: 'bg-purple-100', text: 'text-purple-700', bar: 'bg-purple-500' }
-    if (level >= 3) return { bg: 'bg-blue-100', text: 'text-blue-700', bar: 'bg-blue-500' }
-    if (level >= 2) return { bg: 'bg-emerald-100', text: 'text-emerald-700', bar: 'bg-emerald-500' }
-    return { bg: 'bg-slate-100', text: 'text-slate-600', bar: 'bg-slate-400' }
+    if (level >= 5) return { bg: 'bg-amber-500/20', text: 'text-amber-400', bar: 'bg-amber-500' }
+    if (level >= 4) return { bg: 'bg-purple-500/20', text: 'text-purple-400', bar: 'bg-purple-500' }
+    if (level >= 3) return { bg: 'bg-blue-500/20', text: 'text-blue-400', bar: 'bg-blue-500' }
+    if (level >= 2) return { bg: 'bg-emerald-500/20', text: 'text-emerald-400', bar: 'bg-emerald-500' }
+    // Level 1 - entry level with cyan color
+    return { bg: 'bg-cyan-500/20', text: 'text-cyan-400', bar: 'bg-cyan-500' }
 }
 
 export function JobTitleManagement() {
@@ -132,12 +133,12 @@ export function JobTitleManagement() {
 
     if (error) {
         return (
-            <Card className="border-red-200 bg-red-50">
+            <Card className="border-red-500/30 bg-red-500/10">
                 <CardContent className="pt-6">
                     <div className="text-center py-8">
                         <XCircle className="h-12 w-12 text-red-400 mx-auto mb-4" />
-                        <p className="text-sm text-red-600 font-medium">Failed to load job titles</p>
-                        <p className="text-xs text-red-500 mt-2">
+                        <p className="text-sm text-red-400 font-medium">Failed to load job titles</p>
+                        <p className="text-xs text-red-400/80 mt-2">
                             {error instanceof Error ? error.message : 'Unknown error'}
                         </p>
                     </div>
@@ -148,21 +149,21 @@ export function JobTitleManagement() {
 
     if (isLoading) {
         return (
-            <Card className="border-slate-200">
+            <Card className="glass-card border-border/50">
                 <CardHeader>
                     <div className="flex items-center gap-3">
-                        <Skeleton className="h-10 w-10 rounded-xl" />
+                        <Skeleton className="h-10 w-10 rounded-xl bg-muted/50" />
                         <div className="space-y-2">
-                            <Skeleton className="h-5 w-40" />
-                            <Skeleton className="h-4 w-60" />
+                            <Skeleton className="h-5 w-40 bg-muted/50" />
+                            <Skeleton className="h-4 w-60 bg-muted/50" />
                         </div>
                     </div>
                 </CardHeader>
                 <CardContent>
                     <div className="grid gap-4 md:grid-cols-3">
-                        <Skeleton className="h-28 rounded-xl" />
-                        <Skeleton className="h-28 rounded-xl" />
-                        <Skeleton className="h-28 rounded-xl" />
+                        <Skeleton className="h-28 rounded-xl bg-muted/50" />
+                        <Skeleton className="h-28 rounded-xl bg-muted/50" />
+                        <Skeleton className="h-28 rounded-xl bg-muted/50" />
                     </div>
                 </CardContent>
             </Card>
@@ -171,7 +172,7 @@ export function JobTitleManagement() {
 
     return (
         <>
-            <Card className="border-slate-200 shadow-sm">
+            <Card className="glass-card border-border/50">
                 <CardHeader className="pb-4">
                     <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                         <div className="flex items-center gap-3">
@@ -179,7 +180,7 @@ export function JobTitleManagement() {
                                 <Briefcase className="h-5 w-5 text-white" />
                             </div>
                             <div>
-                                <CardTitle className="text-lg">Job Titles</CardTitle>
+                                <CardTitle className="text-lg text-foreground">Job Titles</CardTitle>
                                 <CardDescription className="text-sm">
                                     {activeJobTitles.length} active titles
                                 </CardDescription>
@@ -195,12 +196,12 @@ export function JobTitleManagement() {
                     {/* Search */}
                     {jobTitles && jobTitles.length > 0 && (
                         <div className="relative">
-                            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                             <Input
                                 placeholder="Search job titles..."
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
-                                className="pl-10 bg-slate-50 border-slate-200 focus:bg-white transition-colors"
+                                className="pl-10 bg-muted/50 border-border/50 focus:bg-background transition-colors"
                             />
                         </div>
                     )}
@@ -215,7 +216,7 @@ export function JobTitleManagement() {
                                     return (
                                         <div
                                             key={jobTitle.job_title_id}
-                                            className="group relative p-4 bg-white border-2 border-slate-200 rounded-xl hover:border-amber-200 hover:shadow-md transition-all duration-200"
+                                            className="group relative p-4 bg-card border-2 border-border/50 rounded-xl hover:border-amber-500/30 hover:shadow-md transition-all duration-200"
                                         >
                                             {/* Level indicator bar */}
                                             <div className={cn(
@@ -232,7 +233,7 @@ export function JobTitleManagement() {
                                                         <Briefcase className={cn("h-5 w-5", levelStyle.text)} />
                                                     </div>
                                                     <div>
-                                                        <p className="font-semibold text-slate-900">{jobTitle.title_name}</p>
+                                                        <p className="font-semibold text-foreground">{jobTitle.title_name}</p>
                                                         <Badge variant="outline" className="mt-1 font-mono text-xs">
                                                             {jobTitle.title_code}
                                                         </Badge>
@@ -266,10 +267,10 @@ export function JobTitleManagement() {
                                             </div>
 
                                             {jobTitle.level !== null && (
-                                                <div className="mt-3 pt-3 border-t border-slate-100">
+                                                <div className="mt-3 pt-3 border-t border-border/50">
                                                     <div className="flex items-center gap-2">
-                                                        <Layers className="h-4 w-4 text-slate-400" />
-                                                        <span className="text-sm text-slate-600">Level</span>
+                                                        <Layers className="h-4 w-4 text-muted-foreground" />
+                                                        <span className="text-sm text-muted-foreground">Level</span>
                                                         <Badge className={cn("ml-auto", levelStyle.bg, levelStyle.text)}>
                                                             {jobTitle.level}
                                                         </Badge>
@@ -284,7 +285,7 @@ export function JobTitleManagement() {
                             {/* Inactive Job Titles */}
                             {inactiveJobTitles.length > 0 && (
                                 <div className="space-y-3">
-                                    <h3 className="text-sm font-medium text-slate-500 flex items-center gap-2">
+                                    <h3 className="text-sm font-medium text-muted-foreground flex items-center gap-2">
                                         <XCircle className="h-4 w-4" />
                                         Inactive Titles ({inactiveJobTitles.length})
                                     </h3>
@@ -292,13 +293,13 @@ export function JobTitleManagement() {
                                         {inactiveJobTitles.map((jobTitle) => (
                                             <div
                                                 key={jobTitle.job_title_id}
-                                                className="flex items-center justify-between p-3 bg-slate-50 border border-slate-200 rounded-lg"
+                                                className="flex items-center justify-between p-3 bg-muted/50 border border-border/50 rounded-lg"
                                             >
                                                 <div className="flex items-center gap-2">
-                                                    <Briefcase className="h-4 w-4 text-slate-400" />
+                                                    <Briefcase className="h-4 w-4 text-muted-foreground" />
                                                     <div>
-                                                        <p className="text-sm font-medium text-slate-600">{jobTitle.title_name}</p>
-                                                        <p className="text-xs text-slate-400">{jobTitle.title_code}</p>
+                                                        <p className="text-sm font-medium text-muted-foreground">{jobTitle.title_name}</p>
+                                                        <p className="text-xs text-muted-foreground/70">{jobTitle.title_code}</p>
                                                     </div>
                                                 </div>
                                                 <Badge variant="secondary" className="text-xs">Inactive</Badge>
@@ -310,13 +311,13 @@ export function JobTitleManagement() {
                         </div>
                     ) : (
                         <div className="text-center py-12">
-                            <div className="h-16 w-16 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                                <Briefcase className="h-8 w-8 text-slate-400" />
+                            <div className="h-16 w-16 bg-muted/50 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                                <Briefcase className="h-8 w-8 text-muted-foreground" />
                             </div>
-                            <p className="text-slate-600 font-medium">
+                            <p className="text-foreground font-medium">
                                 {searchTerm ? 'No job titles match your search' : 'No job titles yet'}
                             </p>
-                            <p className="text-sm text-slate-500 mt-1">
+                            <p className="text-sm text-muted-foreground mt-1">
                                 {searchTerm
                                     ? 'Try a different search term'
                                     : 'Create job titles to define organizational hierarchy'}
@@ -337,10 +338,10 @@ export function JobTitleManagement() {
                 <DialogContent className="sm:max-w-md">
                     <DialogHeader>
                         <div className="flex items-center gap-3 mb-2">
-                            <div className="h-10 w-10 bg-amber-100 rounded-xl flex items-center justify-center">
-                                <Briefcase className="h-5 w-5 text-amber-600" />
+                            <div className="h-10 w-10 bg-amber-500/20 rounded-xl flex items-center justify-center">
+                                <Briefcase className="h-5 w-5 text-amber-400" />
                             </div>
-                            <DialogTitle>{editingJobTitle ? 'Edit Job Title' : 'Add New Job Title'}</DialogTitle>
+                            <DialogTitle className="text-foreground">{editingJobTitle ? 'Edit Job Title' : 'Add New Job Title'}</DialogTitle>
                         </div>
                         <DialogDescription>
                             {editingJobTitle
@@ -358,7 +359,7 @@ export function JobTitleManagement() {
                                 onChange={(e) => setFormData({ ...formData, title_name: e.target.value })}
                                 placeholder="e.g., Software Engineer, HR Manager"
                                 required
-                                className="bg-slate-50 focus:bg-white"
+                                className="bg-muted/50 focus:bg-background"
                             />
                         </div>
 
@@ -370,7 +371,7 @@ export function JobTitleManagement() {
                                 onChange={(e) => setFormData({ ...formData, title_code: e.target.value })}
                                 placeholder="e.g., SE, HRM"
                                 required
-                                className="bg-slate-50 focus:bg-white font-mono"
+                                className="bg-muted/50 focus:bg-background font-mono"
                             />
                         </div>
 
@@ -383,9 +384,9 @@ export function JobTitleManagement() {
                                 value={formData.level}
                                 onChange={(e) => setFormData({ ...formData, level: e.target.value })}
                                 placeholder="e.g., 1, 2, 3"
-                                className="bg-slate-50 focus:bg-white"
+                                className="bg-muted/50 focus:bg-background"
                             />
-                            <p className="text-xs text-slate-500">
+                            <p className="text-xs text-muted-foreground">
                                 Higher number = more senior position
                             </p>
                         </div>
@@ -418,14 +419,14 @@ export function JobTitleManagement() {
                 <AlertDialogContent className="max-w-md">
                     <AlertDialogHeader>
                         <div className="flex items-center gap-3 mb-2">
-                            <div className="h-10 w-10 bg-red-100 rounded-xl flex items-center justify-center">
-                                <Trash2 className="h-5 w-5 text-red-600" />
+                            <div className="h-10 w-10 bg-red-500/20 rounded-xl flex items-center justify-center">
+                                <Trash2 className="h-5 w-5 text-red-400" />
                             </div>
-                            <AlertDialogTitle>Deactivate Job Title</AlertDialogTitle>
+                            <AlertDialogTitle className="text-foreground">Deactivate Job Title</AlertDialogTitle>
                         </div>
                         <AlertDialogDescription className="text-left">
                             Are you sure you want to deactivate{' '}
-                            <strong className="text-slate-900">{deactivateDialog.jobTitle?.title_name}</strong>?
+                            <strong className="text-foreground">{deactivateDialog.jobTitle?.title_name}</strong>?
                             It will no longer be available for new employees.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
