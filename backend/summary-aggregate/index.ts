@@ -29,20 +29,16 @@ function roundTo(num: number, decimals: number) {
   return parseFloat(num.toFixed(decimals));
 }
 
-function calculateWorkedTime(events: any[], nowPKT: Date, dateStr: string, isToday: boolean) {
+function calculateWorkedTime(events: any[], nowPKT: Date, dateStr: string) {
   let totalMs = 0;
   let lastCheckIn: Date | null = null;
 
-  // Sort events: primary by timestamp, secondary by type (CHECK_OUT before CHECK_IN for same timestamp)
-  const sortedEvents = [...events].sort((a, b) => {
-    const timeCompare = new Date(a.event_timestamp).getTime() - new Date(b.event_timestamp).getTime();
-    if (timeCompare !== 0) return timeCompare;
-    if (a.event_type === 'CHECK_OUT' && b.event_type === 'CHECK_IN') return -1;
-    if (a.event_type === 'CHECK_IN' && b.event_type === 'CHECK_OUT') return 1;
-    return 0;
-  });
+  // Define end of day for the date being calculated (23:59:59.999)
+  const endOfDay = new Date(`${dateStr}T23:59:59.999`);
+  // Use the earlier of current time or end-of-day to cap calculations
+  const effectiveEnd = new Date(Math.min(nowPKT.getTime(), endOfDay.getTime()));
 
-  for (const event of sortedEvents) {
+  for (const event of events) {
     const eventTime = new Date(event.event_timestamp);
     if (event.event_type === 'CHECK_IN') {
       lastCheckIn = eventTime;
@@ -51,34 +47,21 @@ function calculateWorkedTime(events: any[], nowPKT: Date, dateStr: string, isTod
       lastCheckIn = null;
     }
   }
-  // Handle ongoing session (CHECK_IN without CHECK_OUT)
+  // Include ongoing session: if still checked in, count time from lastCheckIn until effectiveEnd (capped at EOD)
   if (lastCheckIn) {
-    if (isToday) {
-      // Today: count time until current moment (real-time)
-      totalMs += nowPKT.getTime() - lastCheckIn.getTime();
-    }
-    // Past days: incomplete session contributes 0 hours
+    totalMs += effectiveEnd.getTime() - lastCheckIn.getTime();
   }
   return totalMs;
 }
 
 // Calculate presence during a specific time window (can be partial)
-function calculatePresenceInWindow(events: any[], windowStart: Date, windowEnd: Date, effectiveEnd: Date, isToday: boolean) {
+function calculatePresenceInWindow(events: any[], windowStart: Date, windowEnd: Date, effectiveEnd: Date) {
   let totalMs = 0;
   let lastCheckIn: Date | null = null;
 
   const actualEnd = new Date(Math.min(windowEnd.getTime(), effectiveEnd.getTime()));
 
-  // Sort events: primary by timestamp, secondary by type (CHECK_OUT before CHECK_IN for same timestamp)
-  const sortedEvents = [...events].sort((a, b) => {
-    const timeCompare = new Date(a.event_timestamp).getTime() - new Date(b.event_timestamp).getTime();
-    if (timeCompare !== 0) return timeCompare;
-    if (a.event_type === 'CHECK_OUT' && b.event_type === 'CHECK_IN') return -1;
-    if (a.event_type === 'CHECK_IN' && b.event_type === 'CHECK_OUT') return 1;
-    return 0;
-  });
-
-  for (const event of sortedEvents) {
+  for (const event of events) {
     const eventTime = new Date(event.event_timestamp);
     if (event.event_type === 'CHECK_IN') {
       lastCheckIn = eventTime;
@@ -92,35 +75,28 @@ function calculatePresenceInWindow(events: any[], windowStart: Date, windowEnd: 
     }
   }
 
-  // Handle ongoing session - only count for today
-  if (lastCheckIn && isToday) {
+  // If still checked in, count time up to actualEnd
+  if (lastCheckIn) {
     const presenceStart = new Date(Math.max(lastCheckIn.getTime(), windowStart.getTime()));
     const presenceEnd = actualEnd;
     if (presenceEnd > presenceStart) {
       totalMs += presenceEnd.getTime() - presenceStart.getTime();
     }
   }
-  // Past days: incomplete session contributes 0 hours to core presence
 
   return totalMs;
 }
 
-function buildSessions(events: any[], nowPKT: Date, dateStr: string, isToday: boolean) {
+function buildSessions(events: any[], nowPKT: Date, dateStr: string) {
   const sessions: any[] = [];
   let lastCheckIn: any = null;
 
-  // Sort events: primary by timestamp, secondary by type (CHECK_OUT before CHECK_IN for same timestamp)
-  // This ensures proper pairing when a session ends at the same time another begins
-  const sortedEvents = [...events].sort((a, b) => {
-    const timeCompare = new Date(a.event_timestamp).getTime() - new Date(b.event_timestamp).getTime();
-    if (timeCompare !== 0) return timeCompare;
-    // Same timestamp: CHECK_OUT should come before CHECK_IN
-    if (a.event_type === 'CHECK_OUT' && b.event_type === 'CHECK_IN') return -1;
-    if (a.event_type === 'CHECK_IN' && b.event_type === 'CHECK_OUT') return 1;
-    return 0;
-  });
+  // Define end of day for the date being calculated (23:59:59.999)
+  const endOfDay = new Date(`${dateStr}T23:59:59.999`);
+  // Use the earlier of current time or end-of-day to cap calculations
+  const effectiveEnd = new Date(Math.min(nowPKT.getTime(), endOfDay.getTime()));
 
-  for (const event of sortedEvents) {
+  for (const event of events) {
     if (event.event_type === 'CHECK_IN') {
       if (lastCheckIn) {
         sessions.push({
@@ -140,28 +116,16 @@ function buildSessions(events: any[], nowPKT: Date, dateStr: string, isToday: bo
     }
   }
   if (lastCheckIn) {
+    // Ongoing session: calculate hours from check-in until effectiveEnd (capped at EOD)
     const inTs = lastCheckIn.event_timestamp;
-    if (isToday) {
-      // Today: calculate hours until current time (real-time)
-      const hours = (nowPKT.getTime() - new Date(inTs).getTime()) / (1000 * 60 * 60);
-      sessions.push({
-        check_in: inTs,
-        check_out: null,
-        hours: roundTo(hours, 2),
-        is_orphan: false,
-        is_ongoing: true
-      });
-    } else {
-      // Past day: incomplete session = 0 hours
-      sessions.push({
-        check_in: inTs,
-        check_out: null,
-        hours: 0,
-        is_orphan: false,
-        is_ongoing: false,
-        is_incomplete: true
-      });
-    }
+    const hours = (effectiveEnd.getTime() - new Date(inTs).getTime()) / (1000 * 60 * 60);
+    sessions.push({
+      check_in: inTs,
+      check_out: null,
+      hours: roundTo(hours, 2),
+      is_orphan: false,
+      is_ongoing: true
+    });
   }
   return sessions;
 }
@@ -334,8 +298,8 @@ serve(async (req) => {
 
       const hasCoreHours = policy.core_hours_start && policy.core_hours_end;
 
-      const sessions = buildSessions(events, nowPKT, dateStr, isToday);
-      const worked_ms = calculateWorkedTime(events, nowPKT, dateStr, isToday);
+      const sessions = buildSessions(events, nowPKT, dateStr);
+      const worked_ms = calculateWorkedTime(events, nowPKT, dateStr);
       const worked_hours = roundTo(worked_ms / (1000 * 60 * 60), 2);
 
       const first_check_in = events.find((e: any) => e.event_type === 'CHECK_IN')?.event_timestamp || null;
@@ -363,17 +327,17 @@ serve(async (req) => {
             } else if (nowPKT >= coreHours.start && nowPKT < coreHours.end) {
               coreHoursStatus = 'in_progress';
               coreElapsedMs = nowPKT.getTime() - coreHours.start.getTime();
-              corePresenceMs = calculatePresenceInWindow(events, coreHours.start, coreHours.end, nowPKT, isToday);
+              corePresenceMs = calculatePresenceInWindow(events, coreHours.start, coreHours.end, nowPKT);
             } else {
               coreHoursStatus = 'completed';
               coreElapsedMs = coreWindowMs;
-              corePresenceMs = calculatePresenceInWindow(events, coreHours.start, coreHours.end, coreHours.end, isToday);
+              corePresenceMs = calculatePresenceInWindow(events, coreHours.start, coreHours.end, coreHours.end);
             }
           } else {
             // Past days: use full core window calculation
             coreHoursStatus = 'completed';
             coreElapsedMs = coreWindowMs;
-            corePresenceMs = calculatePresenceInWindow(events, coreHours.start, coreHours.end, coreHours.end, isToday);
+            corePresenceMs = calculatePresenceInWindow(events, coreHours.start, coreHours.end, coreHours.end);
           }
         }
       }

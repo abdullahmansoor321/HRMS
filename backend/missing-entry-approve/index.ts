@@ -1,5 +1,5 @@
 // File: supabase/functions/missing-entry-approve/index.ts
-// Session-aware validation - checks for pending paired requests
+// FIXED v10: Session-aware validation - checks for pending paired requests
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 
@@ -125,10 +125,18 @@ serve(async (req) => {
     // Get day boundaries for conflict detection
     const dateOfEntry = request.date_of_entry; // Format: 'YYYY-MM-DD'
     const { start: dayStart, end: dayEnd } = getDayBoundaries(dateOfEntry);
-
+    
     // proposed_time is already in PKT format: "YYYY-MM-DD HH:MM:SS"
     // Use it directly - no conversion needed
     const proposedTimePKT = request.proposed_time;
+    
+    console.log('[missing-entry-approve] Processing request:', {
+      request_id,
+      employee_id: request.employee_id,
+      entry_type: request.entry_type,
+      date_of_entry: dateOfEntry,
+      proposed_time: proposedTimePKT
+    });
 
     const { data: eventBefore } = await supabaseAdmin
       .from('AttendanceEvents')
@@ -157,7 +165,7 @@ serve(async (req) => {
       if (eventBefore && eventBefore.event_type === 'CHECK_IN') {
         conflictError = 'There is already a CHECK_IN before this time without a CHECK_OUT. Please add a CHECK_OUT first.';
       }
-
+      
       // Check for CHECK_IN after - but allow if there's a pending CHECK_OUT that fills the gap
       if (eventAfter && eventAfter.event_type === 'CHECK_IN') {
         // Look for a pending CHECK_OUT between this CHECK_IN and the next CHECK_IN
@@ -173,10 +181,17 @@ serve(async (req) => {
           .limit(1)
           .single();
 
+        console.log('[missing-entry-approve] Checking for pending CHECK_OUT between times:', {
+          after: proposedTimePKT,
+          before: eventAfter.event_timestamp,
+          found: !!pendingCheckOut
+        });
+
         // Only reject if NO pending CHECK_OUT will complete the session
         if (!pendingCheckOut) {
           conflictError = 'There is already a CHECK_IN after this time. This would create duplicate check-ins.';
         }
+        // If pendingCheckOut exists, allow - the sequence will be valid after both are approved
       }
     } else {
       // CHECK_OUT validation
@@ -192,6 +207,10 @@ serve(async (req) => {
           .lt('proposed_time', proposedTimePKT)
           .limit(1)
           .single();
+
+        console.log('[missing-entry-approve] No event before, checking for pending CHECK_IN:', {
+          found: !!pendingCheckIn
+        });
 
         if (!pendingCheckIn) {
           conflictError = 'Cannot approve CHECK_OUT: No CHECK_IN found for this day. The employee must submit a CHECK_IN request first.';
@@ -214,24 +233,9 @@ serve(async (req) => {
           conflictError = 'Cannot approve CHECK_OUT: The previous event is already a CHECK_OUT. A CHECK_IN is needed first.';
         }
       }
-
+      
       if (eventAfter && eventAfter.event_type === 'CHECK_OUT') {
-        // Only reject if there's NO CHECK_IN between this CHECK_OUT and the next CHECK_OUT
-        // (i.e., a new session must start before another CHECK_OUT can exist)
-        const { data: checkInBetween } = await supabaseAdmin
-          .from('AttendanceEvents')
-          .select('event_id')
-          .eq('employee_id', request.employee_id)
-          .eq('event_type', 'CHECK_IN')
-          .gte('event_timestamp', proposedTimePKT)
-          .lt('event_timestamp', eventAfter.event_timestamp)
-          .limit(1)
-          .single();
-
-        if (!checkInBetween) {
-          conflictError = 'There is already a CHECK_OUT after this time. This would create duplicate check-outs.';
-        }
-        // If a CHECK_IN exists between, then the sequence is valid: CHECK_OUT → CHECK_IN → CHECK_OUT
+        conflictError = 'There is already a CHECK_OUT after this time. This would create duplicate check-outs.';
       }
     }
 
@@ -256,6 +260,8 @@ serve(async (req) => {
       console.error('[missing-entry-approve] Failed to update request status:', updateErr);
       throw new Error(`Failed to update request: ${updateErr.message}`);
     }
+    
+    console.log('[missing-entry-approve] Request status updated to APPROVED');
 
     // Insert attendance event with PKT timestamp
     const { data: insertedEvent, error: insertErr } = await supabaseAdmin
@@ -281,11 +287,13 @@ serve(async (req) => {
         .eq('request_id', request_id);
       throw new Error(`Failed to create attendance event: ${insertErr.message}`);
     }
+    
+    console.log('[missing-entry-approve] Attendance event inserted:', insertedEvent);
 
     return new Response(
-      JSON.stringify({
-        success: true,
-        message: `Request ${request_id} has been approved.`,
+      JSON.stringify({ 
+        success: true, 
+        message: `Request ${request_id} has been approved.`, 
         timestamp: proposedTimePKT,
         event: insertedEvent
       }),

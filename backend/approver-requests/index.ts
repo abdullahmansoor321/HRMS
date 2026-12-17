@@ -51,18 +51,31 @@ serve(async (req) => {
       );
     }
 
-    // Get team members with attendance reporting relationship
-    const { data: teamRelations, error: teamError } = await supabaseClient
-      .from('EmployeeReportingStructure')
-      .select('employee_id, relationship:ReportingRelationshipTypes!inner(used_for_attendance)')
-      .eq('reports_to_employee_id', approver.employee_id)
-      .eq('relationship.used_for_attendance', true);
+    // Get employees to fetch requests for
+    // Admins see ALL employees, Approvers see only direct reports
+    let teamEmployeeIds: any[] = [];
 
-    if (teamError) throw teamError;
+    if (isAdmin) {
+      // Admins: fetch all employees
+      const { data: allEmployees, error: allEmployeesError } = await supabaseClient
+        .from('Employees')
+        .select('employee_id');
 
-    const teamEmployeeIds = teamRelations.map((r: any) => r.employee_id);
+      if (allEmployeesError) throw allEmployeesError;
+      teamEmployeeIds = allEmployees.map((e: any) => e.employee_id);
+    } else {
+      // Approvers: fetch only direct reports with attendance relationship
+      const { data: teamRelations, error: teamError } = await supabaseClient
+        .from('EmployeeReportingStructure')
+        .select('employee_id, relationship:ReportingRelationshipTypes!inner(used_for_attendance)')
+        .eq('reports_to_employee_id', approver.employee_id)
+        .eq('relationship.used_for_attendance', true);
 
-    // If approver has no team, return empty
+      if (teamError) throw teamError;
+      teamEmployeeIds = teamRelations.map((r: any) => r.employee_id);
+    }
+
+    // If no employees found, return empty
     if (!teamEmployeeIds || teamEmployeeIds.length === 0) {
       return new Response(JSON.stringify([]), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
