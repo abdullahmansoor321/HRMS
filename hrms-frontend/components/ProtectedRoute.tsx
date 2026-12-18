@@ -29,19 +29,10 @@ export function ProtectedRoute({
   }, [user, isLoading, router])
 
   // Show loading while auth state is being determined
-  if (isLoading) {
+  if (isLoading || !user) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
-      </div>
-    )
-  }
-
-  // If no user, show loading (redirect is in progress)
-  if (!user) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <div className="size-10 animate-spin rounded-full border-2 border-primary border-t-transparent" />
       </div>
     )
   }
@@ -54,12 +45,12 @@ export function ProtectedRoute({
   // Only show Access Denied if user IS logged in but doesn't have the right role
   if (!hasAccess) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen">
-        <h1 className="text-2xl font-bold text-red-500 tracking-tight">Access Denied</h1>
-        <p className="mt-2 text-muted-foreground">
-          You don&apos;t have permission to access this page.
+      <div className="flex min-h-screen flex-col items-center justify-center bg-background p-6 text-center">
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-attendance-negative">Access Denied</h1>
+        <p className="mt-2 max-w-sm text-sm text-muted-foreground">
+          You don&apos;t have permission to access this workspace view.
         </p>
-        <Link href="/dashboard" className="mt-5 rounded-md bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2">
+        <Link href="/home" className="cohesance-gold-cta mt-5 rounded-lg px-4 py-2.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
           Return to your workspace
         </Link>
       </div>

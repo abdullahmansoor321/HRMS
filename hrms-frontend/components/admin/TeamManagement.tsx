@@ -1,13 +1,14 @@
 'use client'
 
 import { useState } from 'react'
-import { useTeams, TeamWithStats } from '@/hooks/useTeams'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Input } from '@/components/ui/input'
-import { TeamForm } from './TeamForm'
+import { Building2, Edit, MoreHorizontal, Plus, Search, Trash2, Users } from 'lucide-react'
+import {
+    EmptyState,
+    ErrorBanner,
+    PageHeader,
+    SectionPanel,
+    StatusPill,
+} from '@/components/dashboard/OverviewPrimitives'
 import {
     AlertDialog,
     AlertDialogAction,
@@ -18,6 +19,7 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { Button } from '@/components/ui/button'
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -25,40 +27,17 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Building2, Plus, Edit, Trash2, Users, MoreVertical, FileText, Search, XCircle } from 'lucide-react'
-import { cn } from '@/lib/utils'
-
-// Team color palette - dark mode compatible
-const teamColors = [
-    { bg: 'bg-blue-500/20', text: 'text-blue-400', border: 'border-blue-500/30', accent: 'bg-blue-500' },
-    { bg: 'bg-indigo-500/20', text: 'text-indigo-400', border: 'border-indigo-500/30', accent: 'bg-indigo-500' },
-    { bg: 'bg-purple-500/20', text: 'text-purple-400', border: 'border-purple-500/30', accent: 'bg-purple-500' },
-    { bg: 'bg-pink-500/20', text: 'text-pink-400', border: 'border-pink-500/30', accent: 'bg-pink-500' },
-    { bg: 'bg-red-500/20', text: 'text-red-400', border: 'border-red-500/30', accent: 'bg-red-500' },
-    { bg: 'bg-orange-500/20', text: 'text-orange-400', border: 'border-orange-500/30', accent: 'bg-orange-500' },
-    { bg: 'bg-amber-500/20', text: 'text-amber-400', border: 'border-amber-500/30', accent: 'bg-amber-500' },
-    { bg: 'bg-emerald-500/20', text: 'text-emerald-400', border: 'border-emerald-500/30', accent: 'bg-emerald-500' },
-    { bg: 'bg-teal-500/20', text: 'text-teal-400', border: 'border-teal-500/30', accent: 'bg-teal-500' },
-    { bg: 'bg-cyan-500/20', text: 'text-cyan-400', border: 'border-cyan-500/30', accent: 'bg-cyan-500' },
-]
-
-const getTeamColor = (teamName: string) => {
-    let hash = 0
-    for (let i = 0; i < teamName.length; i++) {
-        hash = teamName.charCodeAt(i) + ((hash << 5) - hash)
-    }
-    return teamColors[Math.abs(hash) % teamColors.length]
-}
+import { Input } from '@/components/ui/input'
+import { Skeleton } from '@/components/ui/skeleton'
+import { TeamWithStats, useTeams } from '@/hooks/useTeams'
+import { TeamForm } from './TeamForm'
 
 export function TeamManagement() {
     const { teams, isLoading, error, deleteTeam } = useTeams()
     const [searchTerm, setSearchTerm] = useState('')
     const [formOpen, setFormOpen] = useState(false)
     const [editingTeam, setEditingTeam] = useState<TeamWithStats | null>(null)
-    const [deleteDialog, setDeleteDialog] = useState<{
-        open: boolean
-        team: TeamWithStats | null
-    }>({ open: false, team: null })
+    const [deleteDialog, setDeleteDialog] = useState<{ open: boolean; team: TeamWithStats | null }>({ open: false, team: null })
 
     const handleEdit = (team: TeamWithStats) => {
         setEditingTeam(team)
@@ -77,241 +56,172 @@ export function TeamManagement() {
         }
     }
 
-    const canDelete = (team: TeamWithStats) => {
-        return (team.employee_count || 0) === 0
-    }
+    const canDelete = (team: TeamWithStats) => (team.employee_count || 0) === 0
 
-    const filteredTeams = teams?.filter(team =>
-        team.team_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        team.AttendancePolicies?.policy_name.toLowerCase().includes(searchTerm.toLowerCase())
+    const filteredTeams = (teams ?? []).filter((team) =>
+        team.team_name.toLowerCase().includes(searchTerm.toLowerCase())
+        || (team.AttendancePolicies?.policy_name ?? '').toLowerCase().includes(searchTerm.toLowerCase()),
     )
 
-    const totalEmployees = teams?.reduce((acc, t) => acc + (t.employee_count || 0), 0) || 0
+    const totalEmployees = teams?.reduce((acc, t) => acc + (t.employee_count || 0), 0) ?? 0
 
     if (error) {
         return (
-            <Card className="border-red-500/30 bg-red-500/10">
-                <CardContent className="pt-6">
-                    <div className="text-center py-8">
-                        <XCircle className="h-12 w-12 text-red-400 mx-auto mb-4" />
-                        <p className="text-sm text-red-400 font-medium">Failed to load teams</p>
-                        <p className="text-xs text-red-400/80 mt-2">
-                            {error instanceof Error ? error.message : 'Please check your permissions and try again.'}
-                        </p>
-                    </div>
-                </CardContent>
-            </Card>
-        )
-    }
-
-    if (isLoading) {
-        return (
-            <Card className="glass-card border-border/50">
-                <CardHeader>
-                    <div className="flex items-center gap-3">
-                        <Skeleton className="h-10 w-10 rounded-xl bg-muted/50" />
-                        <div className="space-y-2">
-                            <Skeleton className="h-5 w-40 bg-muted/50" />
-                            <Skeleton className="h-4 w-60 bg-muted/50" />
-                        </div>
-                    </div>
-                </CardHeader>
-                <CardContent>
-                    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                        <Skeleton className="h-40 rounded-xl bg-muted/50" />
-                        <Skeleton className="h-40 rounded-xl bg-muted/50" />
-                        <Skeleton className="h-40 rounded-xl bg-muted/50" />
-                    </div>
-                </CardContent>
-            </Card>
+            <div className="space-y-4">
+                <PageHeader title="Teams & Departments" />
+                <ErrorBanner
+                    message={error instanceof Error ? error.message : 'Failed to load teams.'}
+                    className="rounded-xl border border-border"
+                />
+            </div>
         )
     }
 
     return (
         <>
-            <Card className="glass-card border-border/50">
-                <CardHeader className="pb-4">
-                    <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                        <div className="flex items-center gap-3">
-                            <div className="h-11 w-11 bg-gradient-to-br from-purple-500 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg shadow-purple-500/20">
-                                <Building2 className="h-5 w-5 text-white" />
-                            </div>
-                            <div>
-                                <CardTitle className="text-lg text-foreground">Teams</CardTitle>
-                                <CardDescription className="text-sm">
-                                    {teams?.length || 0} teams • {totalEmployees} total members
-                                </CardDescription>
-                            </div>
-                        </div>
-                        <Button onClick={handleAdd} className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 shadow-lg shadow-purple-600/25">
-                            <Plus className="mr-2 h-4 w-4" />
+            <div className="space-y-5">
+                <PageHeader
+                    title="Teams & Departments"
+                    meta={
+                        <>
+                            <span>{teams?.length ?? 0} teams</span>
+                            <span aria-hidden="true">·</span>
+                            <span>{totalEmployees} assigned active members</span>
+                        </>
+                    }
+                    actions={
+                        <Button variant="gold" className="h-10" onClick={handleAdd}>
+                            <Plus className="size-4" aria-hidden="true" />
                             Create Team
                         </Button>
-                    </div>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    {/* Search */}
-                    {teams && teams.length > 0 && (
-                        <div className="relative">
-                            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                            <Input
-                                placeholder="Search teams or policies..."
-                                value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
-                                className="pl-10 bg-muted/50 border-border/50 focus:bg-background transition-colors"
-                            />
-                        </div>
-                    )}
+                    }
+                />
 
-                    {filteredTeams && filteredTeams.length > 0 ? (
-                        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                            {filteredTeams.map((team) => {
-                                const colors = getTeamColor(team.team_name)
-                                const memberCount = team.employee_count || 0
-
-                                return (
-                                    <Card
-                                        key={team.team_id}
-                                        className={cn(
-                                            "group relative overflow-hidden border-2 transition-all duration-200 hover:shadow-lg",
-                                            colors.border
-                                        )}
-                                    >
-                                        {/* Color accent bar */}
-                                        <div className={cn("absolute top-0 left-0 right-0 h-1", colors.accent)} />
-
-                                        <CardHeader className="pb-3 pt-5">
-                                            <div className="flex items-start justify-between">
-                                                <div className="flex items-center gap-3">
-                                                    <div className={cn(
-                                                        "h-10 w-10 rounded-xl flex items-center justify-center",
-                                                        colors.bg
-                                                    )}>
-                                                        <Building2 className={cn("h-5 w-5", colors.text)} />
-                                                    </div>
-                                                    <CardTitle className="text-base text-foreground">{team.team_name}</CardTitle>
-                                                </div>
-                                                <DropdownMenu>
-                                                    <DropdownMenuTrigger asChild>
-                                                        <Button
-                                                            variant="ghost"
-                                                            size="sm"
-                                                            className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
-                                                        >
-                                                            <MoreVertical className="h-4 w-4" />
-                                                        </Button>
-                                                    </DropdownMenuTrigger>
-                                                    <DropdownMenuContent align="end" className="w-44">
-                                                        <DropdownMenuItem onClick={() => handleEdit(team)}>
-                                                            <Edit className="mr-2 h-4 w-4" />
-                                                            Edit Team
-                                                        </DropdownMenuItem>
-                                                        <DropdownMenuSeparator />
-                                                        <DropdownMenuItem
-                                                            onClick={() => setDeleteDialog({ open: true, team })}
-                                                            disabled={!canDelete(team)}
-                                                            className="text-red-600 focus:text-red-600"
-                                                        >
-                                                            <Trash2 className="mr-2 h-4 w-4" />
-                                                            Delete Team
-                                                        </DropdownMenuItem>
-                                                    </DropdownMenuContent>
-                                                </DropdownMenu>
-                                            </div>
-                                        </CardHeader>
-                                        <CardContent className="space-y-4">
-                                            {/* Stats */}
-                                            <div className="flex items-center gap-4">
-                                                <div className="flex items-center gap-2">
-                                                    <div className={cn(
-                                                        "h-7 w-7 rounded-lg flex items-center justify-center",
-                                                        colors.bg
-                                                    )}>
-                                                        <Users className={cn("h-3.5 w-3.5", colors.text)} />
-                                                    </div>
-                                                    <div>
-                                                        <p className="text-lg font-bold text-foreground">{memberCount}</p>
-                                                        <p className="text-xs text-muted-foreground">Members</p>
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            {/* Policy */}
-                                            {team.AttendancePolicies ? (
-                                                <div className="flex items-center gap-2 p-2.5 bg-muted/50 rounded-lg">
-                                                    <FileText className="h-4 w-4 text-muted-foreground flex-shrink-0" />
-                                                    <div className="min-w-0 flex-1">
-                                                        <p className="text-xs text-muted-foreground">Default Policy</p>
-                                                        <p className="text-sm font-medium text-foreground truncate">
-                                                            {team.AttendancePolicies.policy_name}
-                                                        </p>
-                                                    </div>
-                                                </div>
-                                            ) : (
-                                                <div className="flex items-center gap-2 p-2.5 bg-amber-500/10 rounded-lg border border-amber-500/30">
-                                                    <FileText className="h-4 w-4 text-amber-400 flex-shrink-0" />
-                                                    <p className="text-sm text-amber-400">No policy assigned</p>
-                                                </div>
-                                            )}
-
-                                            {/* Delete Warning */}
-                                            {!canDelete(team) && (
-                                                <p className="text-xs text-muted-foreground flex items-center gap-1">
-                                                    <span className="h-1 w-1 rounded-full bg-muted-foreground" />
-                                                    Remove members before deleting
-                                                </p>
-                                            )}
-                                        </CardContent>
-                                    </Card>
-                                )
-                            })}
-                        </div>
-                    ) : (
-                        <div className="text-center py-12">
-                            <div className="h-16 w-16 bg-muted/50 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                                <Building2 className="h-8 w-8 text-muted-foreground" />
+                <SectionPanel
+                    headingId="teams-table-heading"
+                    title="Department directory"
+                    count={filteredTeams.length}
+                    action={
+                        teams && teams.length > 0 ? (
+                            <div className="relative w-full sm:w-64">
+                                <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                                <Input
+                                    type="search"
+                                    placeholder="Search teams or policies…"
+                                    value={searchTerm}
+                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                    className="h-9 pl-9 text-xs"
+                                />
                             </div>
-                            <p className="text-foreground font-medium">
-                                {searchTerm ? 'No teams match your search' : 'No teams yet'}
-                            </p>
-                            <p className="text-sm text-muted-foreground mt-1">
-                                {searchTerm
-                                    ? 'Try a different search term'
-                                    : 'Create your first team to organize your employees'}
-                            </p>
-                            {!searchTerm && (
-                                <Button onClick={handleAdd} className="mt-4">
-                                    <Plus className="mr-2 h-4 w-4" />
-                                    Create Team
-                                </Button>
-                            )}
+                        ) : undefined
+                    }
+                >
+                    {isLoading ? (
+                        <div className="space-y-3 p-5">
+                            <Skeleton className="h-12 w-full" />
+                            <Skeleton className="h-12 w-full" />
+                            <Skeleton className="h-12 w-full" />
+                        </div>
+                    ) : filteredTeams.length === 0 ? (
+                        <EmptyState
+                            icon={<Building2 className="size-5" aria-hidden="true" />}
+                            title={searchTerm ? 'No teams match your search' : 'No teams yet'}
+                            description={searchTerm ? 'Try a different search term.' : 'Create your first team to organize employees and assign default policies.'}
+                            action={
+                                !searchTerm ? (
+                                    <Button variant="gold" size="sm" onClick={handleAdd}>
+                                        <Plus className="size-3.5" aria-hidden="true" />
+                                        Create Team
+                                    </Button>
+                                ) : undefined
+                            }
+                        />
+                    ) : (
+                        <div className="overflow-x-auto">
+                            <table className="w-full border-collapse text-left text-sm">
+                                <thead>
+                                    <tr className="border-b border-border bg-muted/35 text-xs font-medium text-muted-foreground">
+                                        <th scope="col" className="py-3 pl-5 pr-3">Team</th>
+                                        <th scope="col" className="px-3 py-3 text-right">Members</th>
+                                        <th scope="col" className="px-3 py-3">Default Policy</th>
+                                        <th scope="col" className="py-3 pl-3 pr-5 text-right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-border">
+                                    {filteredTeams.map((team) => {
+                                        const memberCount = team.employee_count || 0
+                                        const deletable = canDelete(team)
+
+                                        return (
+                                            <tr key={team.team_id} className="hover:bg-muted/25">
+                                                <th scope="row" className="py-3.5 pl-5 pr-3 text-left font-semibold text-foreground">
+                                                    <div className="flex items-center gap-3">
+                                                        <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-primary/30 bg-accent text-primary">
+                                                            <Building2 className="size-4" aria-hidden="true" />
+                                                        </span>
+                                                        <span>{team.team_name}</span>
+                                                    </div>
+                                                </th>
+                                                <td className="px-3 py-3.5 text-right font-mono tabular-nums text-foreground">
+                                                    <span className="inline-flex items-center gap-1.5">
+                                                        <Users className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                                                        {memberCount}
+                                                    </span>
+                                                </td>
+                                                <td className="px-3 py-3.5">
+                                                    {team.AttendancePolicies ? (
+                                                        <StatusPill tone="gold">{team.AttendancePolicies.policy_name}</StatusPill>
+                                                    ) : (
+                                                        <StatusPill tone="neutral">Inherits global default</StatusPill>
+                                                    )}
+                                                </td>
+                                                <td className="py-3.5 pl-3 pr-5 text-right">
+                                                    <DropdownMenu>
+                                                        <DropdownMenuTrigger asChild>
+                                                            <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${team.team_name}`}>
+                                                                <MoreHorizontal className="size-4" aria-hidden="true" />
+                                                            </Button>
+                                                        </DropdownMenuTrigger>
+                                                        <DropdownMenuContent align="end" className="w-48">
+                                                            <DropdownMenuItem onClick={() => handleEdit(team)}>
+                                                                <Edit className="mr-2 size-4" aria-hidden="true" />
+                                                                Edit Team
+                                                            </DropdownMenuItem>
+                                                            <DropdownMenuSeparator />
+                                                            <DropdownMenuItem
+                                                                disabled={!deletable}
+                                                                onClick={() => setDeleteDialog({ open: true, team })}
+                                                                className="text-destructive focus:text-destructive"
+                                                            >
+                                                                <Trash2 className="mr-2 size-4" aria-hidden="true" />
+                                                                {deletable ? 'Delete Team' : 'Has active members'}
+                                                            </DropdownMenuItem>
+                                                        </DropdownMenuContent>
+                                                    </DropdownMenu>
+                                                </td>
+                                            </tr>
+                                        )
+                                    })}
+                                </tbody>
+                            </table>
                         </div>
                     )}
-                </CardContent>
-            </Card>
+                </SectionPanel>
+            </div>
 
             <TeamForm open={formOpen} onOpenChange={setFormOpen} team={editingTeam} />
 
-            <AlertDialog
-                open={deleteDialog.open}
-                onOpenChange={(open) => setDeleteDialog({ ...deleteDialog, open })}
-            >
+            <AlertDialog open={deleteDialog.open} onOpenChange={(open) => setDeleteDialog({ ...deleteDialog, open })}>
                 <AlertDialogContent className="max-w-md">
                     <AlertDialogHeader>
-                        <div className="flex items-center gap-3 mb-2">
-                            <div className="h-10 w-10 bg-red-500/20 rounded-xl flex items-center justify-center">
-                                <Trash2 className="h-5 w-5 text-red-400" />
-                            </div>
-                            <AlertDialogTitle className="text-foreground">Delete Team</AlertDialogTitle>
-                        </div>
-                        <AlertDialogDescription className="text-left">
-                            Are you sure you want to delete <strong className="text-foreground">{deleteDialog.team?.team_name}</strong>?
-                            This action cannot be undone.
+                        <AlertDialogTitle>Delete Team</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Are you sure you want to delete <strong className="text-foreground">{deleteDialog.team?.team_name}</strong>? This action cannot be undone.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel className="rounded-lg">Cancel</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700 rounded-lg">
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleDelete} className="bg-destructive text-white hover:bg-destructive/90">
                             Delete Team
                         </AlertDialogAction>
                     </AlertDialogFooter>

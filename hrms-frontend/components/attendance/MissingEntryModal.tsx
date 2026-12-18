@@ -44,7 +44,14 @@ type RequestMode = 'full_session' | 'checkout_only'
 export function MissingEntryModal({
     triggerLabel = 'Request Missing Entry',
     triggerClassName,
-}: { triggerLabel?: string; triggerClassName?: string }) {
+    triggerVariant = 'outline',
+    initialDateStr,
+}: {
+    triggerLabel?: string
+    triggerClassName?: string
+    triggerVariant?: 'default' | 'outline' | 'gold' | 'secondary' | 'ghost'
+    initialDateStr?: string
+}) {
     const [open, setOpen] = useState(false)
     const { submitRequest, isSubmitting } = useMissingEntry()
     const { profile } = useAuth()
@@ -460,10 +467,15 @@ export function MissingEntryModal({
     return (
         <Dialog open={open} onOpenChange={(isOpen) => {
             setOpen(isOpen)
+            if (isOpen && initialDateStr) {
+                setDate(attendancePickerDate(initialDateStr))
+                setFormError(null)
+                setFieldErrors({})
+            }
             if (!isOpen) resetForm()
         }}>
             <DialogTrigger asChild>
-                <Button variant="outline" className={cn('min-h-11', triggerClassName)}>{triggerLabel}</Button>
+                <Button variant={triggerVariant} className={cn('min-h-10', triggerClassName)}>{triggerLabel}</Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-5xl max-h-[90dvh] flex flex-col">
                 <DialogHeader>

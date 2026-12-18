@@ -90,8 +90,8 @@ export function useMonthlyAttendance(day?: string) {
         // Use worked_hours directly from backend (includes active session calculation)
         const totalWorkedHours = backendTotalWorkedHours
 
-        // Calculate working days in month so far using string-based dates
-        const daysInMonth = getDaysBetween(monthStartStr, todayStr)
+        // Calculate completed working days in month through yesterday (matching summary-aggregate bounds)
+        const daysInMonth = yesterdayStr >= monthStartStr ? getDaysBetween(monthStartStr, yesterdayStr) : []
         const workingDays = daysInMonth.filter(d => !isWeekendDate(d)).length
         const daysWorked = days.filter(d => d.worked_hours > 0).length
 
@@ -138,7 +138,7 @@ export function useMonthlyAttendance(day?: string) {
             avgDailyHours,
             streak,
         }
-    }, [days, monthStartStr, todayStr, backendTotalWorkedHours, totalViolationHours, netViolationHours, summary])
+    }, [days, monthStartStr, todayStr, yesterdayStr, backendTotalWorkedHours, totalViolationHours, netViolationHours, summary])
 
     return { stats, isLoading, error, refetch, yesterdayStr }
 }

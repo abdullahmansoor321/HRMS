@@ -1,17 +1,17 @@
 'use client'
 
 import Link from 'next/link'
-import { Button } from '@/components/ui/button'
+import { ErrorBanner, StatusPill } from '@/components/dashboard/OverviewPrimitives'
 import { useAttendanceSummary } from '@/hooks/useAttendanceSummary'
 import { attendanceShortDate, formatDuration } from '@/lib/attendance-day'
 
-function statusLabel(status: string) {
-    if (status === 'NO_ATTENDANCE' || status === 'LEAVE') return 'No attendance'
-    if (status === 'OK') return 'Present'
-    if (status === 'VIOLATION') return 'Violation'
-    if (status === 'EXCEPTION_DAY') return 'Exception day'
-    if (status === 'WEEKEND') return 'Weekend'
-    return 'Unavailable'
+function statusMeta(status: string): { label: string; tone: 'positive' | 'warning' | 'gold' | 'neutral' } {
+    if (status === 'OK') return { label: 'Present', tone: 'positive' }
+    if (status === 'VIOLATION') return { label: 'Violation', tone: 'warning' }
+    if (status === 'EXCEPTION_DAY') return { label: 'Exception day', tone: 'gold' }
+    if (status === 'WEEKEND') return { label: 'Weekend', tone: 'neutral' }
+    if (status === 'NO_ATTENDANCE' || status === 'LEAVE') return { label: 'No attendance', tone: 'neutral' }
+    return { label: 'Unavailable', tone: 'neutral' }
 }
 
 export function EmployeeRangeDetails({
@@ -32,16 +32,16 @@ export function EmployeeRangeDetails({
     const { days, isLoading, error, refetch } = useAttendanceSummary(from, to, employeeId)
 
     return (
-        <section aria-labelledby="employee-details-title" className="border-t border-border bg-card px-4 py-5 sm:px-6">
+        <section aria-labelledby="employee-details-title" className="border-t border-border bg-muted/20 px-5 py-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                    <h2 id="employee-details-title" className="text-lg font-semibold">{name}</h2>
-                    {context && <p className="mt-1 text-sm text-muted-foreground">{context}</p>}
+                    <h2 id="employee-details-title" className="font-display text-lg font-semibold text-foreground">{name}</h2>
+                    {context && <p className="mt-0.5 text-xs text-muted-foreground">{context}</p>}
                 </div>
                 <Link
                     href={closeHref}
                     scroll={false}
-                    className="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    className="inline-flex min-h-9 items-center rounded-md border border-border bg-card px-3 text-xs font-medium text-foreground hover:border-primary/40 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                     Close details
                 </Link>
@@ -50,32 +50,43 @@ export function EmployeeRangeDetails({
             {isLoading ? (
                 <p role="status" className="mt-4 text-sm text-muted-foreground">Loading attendance details…</p>
             ) : error ? (
-                <div className="mt-4 flex flex-wrap items-center gap-3">
-                    <p role="status" className="text-sm text-attendance-warning">Could not load attendance details.</p>
-                    <Button type="button" variant="outline" className="min-h-11" onClick={() => void refetch()}>
-                        Retry details
-                    </Button>
-                </div>
+                <ErrorBanner
+                    message="Could not load attendance details."
+                    onRetry={() => void refetch()}
+                    retryLabel="Retry details"
+                    className="mt-4 rounded-lg border border-border"
+                />
             ) : days.length ? (
-                <div className="mt-4 overflow-x-auto">
+                <div className="mt-4 overflow-x-auto rounded-lg border border-border bg-card">
                     <table className="w-full min-w-[36rem] border-collapse text-left text-sm">
                         <thead>
-                            <tr className="border-b border-border text-xs font-semibold text-muted-foreground">
-                                <th scope="col" className="py-2 pr-4">Date</th>
-                                <th scope="col" className="py-2 pr-4">Worked</th>
-                                <th scope="col" className="py-2 pr-4">Required</th>
-                                <th scope="col" className="py-2">Status</th>
+                            <tr className="border-b border-border bg-muted/35 text-xs font-medium text-muted-foreground">
+                                <th scope="col" className="px-4 py-2.5">Date</th>
+                                <th scope="col" className="px-4 py-2.5">Worked</th>
+                                <th scope="col" className="px-4 py-2.5">Required</th>
+                                <th scope="col" className="px-4 py-2.5 text-right">Status</th>
                             </tr>
                         </thead>
-                        <tbody>
-                            {days.map(day => (
-                                <tr key={day.date} className="border-b border-border last:border-0">
-                                    <td className="py-3 pr-4 whitespace-nowrap">{attendanceShortDate(day.date)}</td>
-                                    <td className="py-3 pr-4 tabular-nums">{formatDuration(day.worked_hours)}</td>
-                                    <td className="py-3 pr-4 tabular-nums">{formatDuration(day.effective_required_hours)}</td>
-                                    <td className="py-3">{statusLabel(day.status)}</td>
-                                </tr>
-                            ))}
+                        <tbody className="divide-y divide-border">
+                            {days.map((day) => {
+                                const badge = statusMeta(day.status)
+                                return (
+                                    <tr key={day.date} className="hover:bg-muted/20">
+                                        <td className="px-4 py-2.5 font-medium whitespace-nowrap text-foreground">
+                                            {attendanceShortDate(day.date)}
+                                        </td>
+                                        <td className="px-4 py-2.5 font-mono tabular-nums text-foreground">
+                                            {formatDuration(day.worked_hours)}
+                                        </td>
+                                        <td className="px-4 py-2.5 font-mono tabular-nums text-muted-foreground">
+                                            {formatDuration(day.effective_required_hours)}
+                                        </td>
+                                        <td className="px-4 py-2.5 text-right">
+                                            <StatusPill tone={badge.tone}>{badge.label}</StatusPill>
+                                        </td>
+                                    </tr>
+                                )
+                            })}
                         </tbody>
                     </table>
                 </div>

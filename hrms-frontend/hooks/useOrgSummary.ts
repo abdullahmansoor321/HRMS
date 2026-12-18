@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { OrganizationSummary, AttendanceEvent } from '@/types/api'
 import { useAuth } from '@/contexts/AuthContext'
-import { attendanceDay, attendanceDayBounds, attendanceInstant } from '@/lib/attendance-day'
+import { attendanceDay, attendanceInstant, attendanceWallClockBounds } from '@/lib/attendance-day'
 
 export function useOrgSummary(date?: string) {
     const supabase = createClient()
@@ -11,7 +11,7 @@ export function useOrgSummary(date?: string) {
     const [localToday] = useState(() => attendanceDay(Date.now()))
     const dateStr = date || profile?.serverDate || localToday
 
-    const { data: summary, isLoading, error, refetch } = useQuery({
+    const { data: summary, isLoading, isFetching, error, refetch } = useQuery({
         queryKey: ['org-summary', profile?.employee_id, dateStr],
         queryFn: async () => {
             const { data: employees, error: empError } = await supabase
@@ -28,7 +28,7 @@ export function useOrgSummary(date?: string) {
 
             if (teamError) throw teamError
 
-            const { start, end } = attendanceDayBounds(dateStr)
+            const { start, end } = attendanceWallClockBounds(dateStr)
 
             const { data: events, error: eventsError } = await supabase
                 .from('AttendanceEvents')
@@ -107,6 +107,7 @@ export function useOrgSummary(date?: string) {
     return {
         summary,
         isLoading,
+        isFetching,
         error,
         refetch,
     }

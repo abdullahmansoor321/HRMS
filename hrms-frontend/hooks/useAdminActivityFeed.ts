@@ -1,7 +1,7 @@
 import { createClient } from '@/lib/supabase/client'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '@/contexts/AuthContext'
-import { attendanceDay, attendanceDayBounds, attendanceInstant, attendanceShortDate, attendanceTime } from '@/lib/attendance-day'
+import { attendanceDay, attendanceInstant, attendanceShortDate, attendanceTime, attendanceWallClockBounds } from '@/lib/attendance-day'
 
 export interface ActivityEvent {
     event_id: number
@@ -36,7 +36,7 @@ export function useAdminActivityFeed() {
         queryKey: ['admin-activity-feed', profile?.employee_id, profile?.serverDate],
         queryFn: async () => {
             const today = profile?.serverDate || attendanceDay(Date.now())
-            const { start, end } = attendanceDayBounds(today)
+            const { start, end } = attendanceWallClockBounds(today)
 
             // Get all check-in/check-out events for today with employee details
             const { data: events, error: eventsError } = await supabase

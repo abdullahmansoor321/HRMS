@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { TeamSummary, AttendanceEvent } from '@/types/api'
 import { useAuth } from '@/contexts/AuthContext'
-import { attendanceDay, attendanceDayBounds, attendanceInstant } from '@/lib/attendance-day'
+import { attendanceDay, attendanceInstant, attendanceWallClockBounds } from '@/lib/attendance-day'
 
 export function useAllTeamsDailySummary(date?: string) {
     const supabase = createClient()
@@ -29,7 +29,7 @@ export function useAllTeamsDailySummary(date?: string) {
 
             if (empError) throw empError
 
-            const { start, end } = attendanceDayBounds(dateStr)
+            const { start, end } = attendanceWallClockBounds(dateStr)
 
             const { data: events, error: eventsError } = await supabase
                 .from('AttendanceEvents')
@@ -54,21 +54,33 @@ export function useAllTeamsDailySummary(date?: string) {
                 })
             })
 
-            // Group employees by team
-            const empTeamMap = new Map<number, number>() // employee_id -> team_id
+            // Group employees by team (including unassigned active employees so totals reconcile with org counts)
+            const activeEmployeeIds = new Set<number>()
+            const empTeamMap = new Map<number, number>() // employee_id -> team_id (0 = Unassigned)
             employees?.forEach(e => {
-                if (e.team_id && teamMap.has(e.team_id)) {
-                    const summary = teamMap.get(e.team_id)!
-                    summary.total_employees++
-                    empTeamMap.set(e.employee_id, e.team_id)
+                activeEmployeeIds.add(e.employee_id)
+                const resolvedTeamId = e.team_id && teamMap.has(e.team_id) ? e.team_id : 0
+                if (resolvedTeamId === 0 && !teamMap.has(0)) {
+                    teamMap.set(0, {
+                        team_id: 0,
+                        team_name: 'Unassigned',
+                        total_employees: 0,
+                        present_today: 0,
+                        absent_today: 0,
+                        avg_worked_hours: 0,
+                    })
                 }
+                const summary = teamMap.get(resolvedTeamId)!
+                summary.total_employees++
+                empTeamMap.set(e.employee_id, resolvedTeamId)
             })
 
-            // Group today's events to derive current presence from each employee's last event.
+            // Group today's events to derive current presence from each active employee's last event.
             const presentEmployees = new Set<number>()
             const empEvents = new Map<number, AttendanceEvent[]>()
 
             events?.forEach(e => {
+                if (!activeEmployeeIds.has(e.employee_id)) return
                 if (!Number.isFinite(attendanceInstant(e.event_timestamp))) {
                     throw new Error('Team summary returned an invalid attendance timestamp.')
                 }
@@ -91,7 +103,7 @@ export function useAllTeamsDailySummary(date?: string) {
             // Update presence counts
             presentEmployees.forEach(empId => {
                 const teamId = empTeamMap.get(empId)
-                if (teamId && teamMap.has(teamId)) {
+                if (teamId !== undefined && teamMap.has(teamId)) {
                     teamMap.get(teamId)!.present_today++
                 }
             })
@@ -101,7 +113,7 @@ export function useAllTeamsDailySummary(date?: string) {
 
             empEvents.forEach((evts, empId) => {
                 const teamId = empTeamMap.get(empId)
-                if (!teamId || !teamMap.has(teamId)) return
+                if (teamId === undefined || !teamMap.has(teamId)) return
 
                 let workedMs = 0
                 let lastCheckIn: Date | null = null

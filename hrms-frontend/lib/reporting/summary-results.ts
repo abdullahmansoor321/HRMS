@@ -29,22 +29,45 @@ const summaryStatuses = new Set<string>([
     'WEEKEND',
 ])
 
+const exceptionTypes = new Set<string>([
+    'HOLIDAY',
+    'WEEKEND',
+    'OFF_DAY',
+    'HALF_DAY',
+    'LEAVE',
+])
+
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
+function isFiniteNumber(value: unknown): value is number {
+    return typeof value === 'number' && Number.isFinite(value)
+}
+
 function isNonNegativeNumber(value: unknown): value is number {
-    return typeof value === 'number' && Number.isFinite(value) && value >= 0
+    return isFiniteNumber(value) && value >= 0
+}
+
+function isValidSession(session: unknown): boolean {
+    if (!isRecord(session)) return false
+    if (typeof session.check_in !== 'string') return false
+    if (!(typeof session.check_out === 'string' || session.check_out === null)) return false
+
+    // summary-aggregate returns `hours: number | null` (null for orphan check-ins),
+    // while DailySummaryResponse declares `duration_hours: number`. Accept either.
+    const duration = 'hours' in session ? session.hours : session.duration_hours
+    if (duration !== undefined && duration !== null && !isNonNegativeNumber(duration)) {
+        return false
+    }
+    return true
 }
 
 function isDailySummary(value: unknown): value is DailySummaryResponse {
     if (!isRecord(value)
         || typeof value.date !== 'string'
-        || typeof value.employee_id !== 'number'
-        || !Number.isInteger(value.employee_id)
         || !(typeof value.first_check_in === 'string' || value.first_check_in === null)
         || !(typeof value.last_check_out === 'string' || value.last_check_out === null)
-        || !(typeof value.core_hours_window === 'string' || value.core_hours_window === null)
         || typeof value.status !== 'string'
         || !summaryStatuses.has(value.status)
         || !isNonNegativeNumber(value.worked_hours)
@@ -56,19 +79,34 @@ function isDailySummary(value: unknown): value is DailySummaryResponse {
         return false
     }
 
+    // employee_id and core_hours_window are optional on summary-aggregate day rows
+    if ('employee_id' in value && value.employee_id !== undefined) {
+        if (typeof value.employee_id !== 'number' || !Number.isInteger(value.employee_id)) {
+            return false
+        }
+    }
+
+    if ('core_hours_window' in value && value.core_hours_window !== undefined) {
+        if (!(typeof value.core_hours_window === 'string' || value.core_hours_window === null)) {
+            return false
+        }
+    }
+
     if ('exception_type' in value
+        && value.exception_type !== undefined
         && value.exception_type !== null
-        && !['HOLIDAY', 'WEEKEND', 'OFF_DAY', 'HALF_DAY'].includes(String(value.exception_type))) {
+        && !exceptionTypes.has(String(value.exception_type))) {
         return false
     }
 
-    if ('notes' in value && value.notes !== null && typeof value.notes !== 'string') return false
-    if ('sessions' in value && (!Array.isArray(value.sessions) || !value.sessions.every(session =>
-        isRecord(session)
-        && typeof session.check_in === 'string'
-        && (typeof session.check_out === 'string' || session.check_out === null)
-        && isNonNegativeNumber(session.duration_hours)))) {
+    if ('notes' in value && value.notes !== undefined && value.notes !== null && typeof value.notes !== 'string') {
         return false
+    }
+
+    if ('sessions' in value && value.sessions !== undefined) {
+        if (!Array.isArray(value.sessions) || !value.sessions.every(isValidSession)) {
+            return false
+        }
     }
 
     return true
@@ -84,7 +122,8 @@ function isAggregateSummary(value: unknown): value is AggregateSummaryResponse {
         && isNonNegativeNumber(value.total_required_hours)
         && isNonNegativeNumber(value.total_violation_hours)
         && isNonNegativeNumber(value.total_compensatory_hours)
-        && isNonNegativeNumber(value.net_violation_hours)
+        // net_violation_hours = total_violation_hours - total_compensatory_hours (negative = credit/surplus)
+        && isFiniteNumber(value.net_violation_hours)
         && Array.isArray(value.days)
         && value.days.every(isDailySummary)
 }

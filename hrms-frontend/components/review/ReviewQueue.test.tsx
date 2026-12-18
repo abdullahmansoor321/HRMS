@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { ReviewQueue } from '@/components/review/ReviewQueue'
 
 vi.mock('next/navigation', () => ({
+    usePathname: () => '/inbox',
     useSearchParams: () => new URLSearchParams(),
 }))
 
@@ -12,6 +13,10 @@ vi.mock('@/contexts/AuthContext', () => ({
 
 vi.mock('@/hooks/useApproverRequests', () => ({
     useApproverRequests: () => ({ requests: [], isLoading: false, error: null, refetch: vi.fn() }),
+}))
+
+vi.mock('@/hooks/useApproverTeam', () => ({
+    useApproverTeam: () => ({ team: [], isLoading: false, error: null, refetch: vi.fn() }),
 }))
 
 vi.mock('@/hooks/usePendingRequests', () => ({

@@ -10,9 +10,10 @@ export interface TeamMember {
     job_title: string
 }
 
-export function useApproverTeam() {
+export function useApproverTeam(options?: { enabled?: boolean }) {
     const supabase = createClient()
     const { profile } = useAuth()
+    const enabled = (options?.enabled ?? true) && !!profile?.employee_id
 
     const { data: team, isLoading, error, refetch } = useQuery({
         queryKey: ['approver-team', profile?.employee_id],
@@ -37,7 +38,7 @@ export function useApproverTeam() {
 
             return response.json() as Promise<TeamMember[]>
         },
-        enabled: !!profile?.employee_id,
+        enabled,
         staleTime: 30000,
         refetchInterval: 60000,
     })

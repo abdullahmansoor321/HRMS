@@ -7,8 +7,8 @@ import { ProtectedRoute } from '@/components/ProtectedRoute'
 function EmployeeWorkspaceRedirect() {
     const router = useRouter()
     const view = useSearchParams().get('view')
-    const destination = view === 'history' ? '/attendance/history'
-        : view === 'requests' ? '/attendance/requests' : '/attendance/today'
+    const destination = view === 'history' ? '/my-work/timesheets'
+        : view === 'requests' ? '/my-work/requests' : '/my-work'
 
     useEffect(() => {
         router.replace(destination)

@@ -1,68 +1,62 @@
 'use client'
 
-import { useAuth } from '@/contexts/AuthContext'
-import { useRouter } from 'next/navigation'
 import { useEffect } from 'react'
+import { useRouter } from 'next/navigation'
+import { AlertTriangle, LogOut } from 'lucide-react'
+import { CohesanceLogo } from '@/components/brand/CohesanceLogo'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { AlertTriangle, LogOut } from 'lucide-react'
+import { useAuth } from '@/contexts/AuthContext'
 
 export default function DashboardPage() {
-    const { profile, isLoading, isAdmin, isApprover, isEmployee, noEmployeeProfile, signOut, user } = useAuth()
+    const { profile, isLoading, noEmployeeProfile, signOut, user } = useAuth()
     const router = useRouter()
 
     useEffect(() => {
         if (!isLoading && profile) {
-            // Redirect based on highest role
-            if (isAdmin) {
-                router.replace('/organization/live')
-            } else if (isApprover) {
-                router.replace('/team/requests')
-            } else if (isEmployee) {
-                router.replace('/attendance/today')
-            } else {
-                // Fallback - if no specific role detected, go to employee
-                router.replace('/attendance/today')
-            }
+            router.replace('/home')
         }
-    }, [isLoading, profile, isAdmin, isApprover, isEmployee, router])
+    }, [isLoading, profile, router])
 
     if (isLoading) {
         return (
-            <div className="min-h-screen flex items-center justify-center">
-                <div className="text-center">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
-                    <p className="text-muted-foreground">Loading your dashboard...</p>
+            <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background p-6">
+                <CohesanceLogo size="lg" />
+                <div className="flex items-center gap-2.5 text-sm text-muted-foreground">
+                    <span className="size-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+                    <span>Loading your workspace…</span>
                 </div>
             </div>
         )
     }
 
-    // Show message when user is authenticated but has no employee profile
     if (noEmployeeProfile) {
         return (
-            <div className="min-h-screen flex items-center justify-center bg-background p-4">
-                <Card className="max-w-md w-full">
+            <div className="flex min-h-screen items-center justify-center bg-background p-4">
+                <Card className="w-full max-w-md border-border bg-card">
                     <CardHeader className="text-center">
-                        <div className="mx-auto w-16 h-16 bg-amber-500/20 rounded-full flex items-center justify-center mb-4">
-                            <AlertTriangle className="w-8 h-8 text-amber-400" />
+                        <div className="mx-auto mb-3 flex justify-center">
+                            <CohesanceLogo size="md" />
                         </div>
-                        <CardTitle className="text-xl">No Employee Profile Found</CardTitle>
+                        <div className="mx-auto mb-3 flex size-14 items-center justify-center rounded-full bg-attendance-warning-surface">
+                            <AlertTriangle className="size-7 text-attendance-warning" />
+                        </div>
+                        <CardTitle className="font-display text-xl">No Employee Profile Found</CardTitle>
                         <CardDescription>
-                            Your account ({user?.email}) is not linked to an employee profile in the system.
+                            Your account ({user?.email}) is not linked to an employee profile in Cohesance.
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                        <p className="text-sm text-muted-foreground text-center">
+                        <p className="text-center text-sm text-muted-foreground">
                             Please contact your administrator to create an employee profile for your account.
                         </p>
                         <Button
                             variant="outline"
-                            className="w-full"
-                            onClick={() => signOut()}
+                            className="h-11 w-full"
+                            onClick={() => void signOut()}
                         >
-                            <LogOut className="w-4 h-4 mr-2" />
-                            Sign Out
+                            <LogOut className="size-4" />
+                            Sign out
                         </Button>
                     </CardContent>
                 </Card>
@@ -71,13 +65,11 @@ export default function DashboardPage() {
     }
 
     return (
-        <div className="min-h-screen flex items-center justify-center">
-            <div className="text-center">
-                <h1 className="text-2xl font-bold text-foreground mb-2">
-                    Welcome, {profile?.name}
-                </h1>
-                <p className="text-muted-foreground">Redirecting to your dashboard...</p>
-            </div>
+        <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-background p-6">
+            <CohesanceLogo size="lg" />
+            <p className="text-sm text-muted-foreground">
+                Opening workspace for {profile?.name}…
+            </p>
         </div>
     )
 }

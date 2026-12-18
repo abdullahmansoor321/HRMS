@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { mapWithConcurrency, parseAggregateSummary, toSummaryMetrics } from './summary-results'
 import { parseReportRange, serializeReportRange } from './date-range'
 import { buildAttendanceCsv } from './csv'
-import { attendanceDay, attendanceDayBounds } from '@/lib/attendance-day'
+import { attendanceDay, attendanceDayBounds, attendanceWallClockBounds } from '@/lib/attendance-day'
 import type { AggregateSummaryResponse } from '@/types/api'
 
 const zeroAggregate = {
@@ -36,6 +36,42 @@ describe('report summary results', () => {
             state: 'available',
             data: zeroAggregate,
         })
+    })
+
+    it('accepts real summary-aggregate payloads with omitted day employee_id, hours-keyed sessions, and negative net violations', () => {
+        const backendPayload = {
+            employee_id: 12,
+            start_date: '2026-12-14',
+            end_date: '2026-12-18',
+            total_worked_hours: 34.5,
+            total_required_hours: 32,
+            total_violation_hours: 0.5,
+            total_compensatory_hours: 4.0,
+            net_violation_hours: -3.5,
+            total_leaves: 0,
+            days: [
+                {
+                    date: '2026-12-18',
+                    first_check_in: '2026-12-18 09:04:00',
+                    last_check_out: null,
+                    worked_hours: 4.5,
+                    core_absence_hours: 0,
+                    penalty_hours: 0,
+                    base_required_hours: 8,
+                    effective_required_hours: 8,
+                    violation_hours: 3.5,
+                    status: 'VIOLATION',
+                    exception_type: null,
+                    sessions: [
+                        { check_in: '2026-12-18 09:04:00', check_out: null, hours: null, is_orphan: true },
+                    ],
+                    notes: null,
+                },
+            ],
+        }
+        const parsed = parseAggregateSummary(backendPayload)
+        expect(parsed.state).toBe('available')
+        expect(toSummaryMetrics(parsed).net_violation_hours).toBe(-3.5)
     })
 
     it('marks a malformed aggregate unavailable instead of treating it as zero', () => {
@@ -119,10 +155,14 @@ describe('report date ranges', () => {
         expect(attendanceDay(Date.parse('2026-03-01T19:00:00Z'))).toBe('2026-03-02')
     })
 
-    it('uses a half-open UTC range for the complete PKT day', () => {
+    it('uses a half-open UTC range for the complete PKT day and wall-clock bounds for timestamp-without-tz', () => {
         expect(attendanceDayBounds('2026-03-02')).toEqual({
             start: '2026-03-01T19:00:00.000Z',
             end: '2026-03-02T19:00:00.000Z',
+        })
+        expect(attendanceWallClockBounds('2026-03-02')).toEqual({
+            start: '2026-03-02T00:00:00',
+            end: '2026-03-03T00:00:00',
         })
     })
 })

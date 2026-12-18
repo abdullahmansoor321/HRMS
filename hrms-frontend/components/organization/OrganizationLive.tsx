@@ -1,74 +1,128 @@
 'use client'
 
 import Link from 'next/link'
-import { ArrowUpRight, Radio } from 'lucide-react'
+import { ArrowUpRight, Radio, RefreshCw } from 'lucide-react'
 import { ActivityTicker } from '@/components/admin/ActivityTicker'
 import { TeamTable } from '@/components/admin/TeamTable'
+import { AttendanceWorkspaceShell } from '@/components/attendance/AttendanceWorkspaceShell'
+import { ErrorBanner, ProgressArc } from '@/components/dashboard/OverviewPrimitives'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useAttendanceClock } from '@/hooks/useAttendanceClock'
 import { useOrgSummary } from '@/hooks/useOrgSummary'
+import { attendanceDateLabel } from '@/lib/attendance-day'
+import { cn } from '@/lib/utils'
 
 export function OrganizationLive() {
-    const { summary, isLoading, error, refetch } = useOrgSummary()
+    const { day, time } = useAttendanceClock()
+    const { summary, isLoading, isFetching, error, refetch } = useOrgSummary(day)
 
     const openShare = summary && summary.total_employees > 0
-        ? Math.round(100 * summary.present_today / summary.total_employees)
+        ? Math.round((100 * summary.present_today) / summary.total_employees)
         : null
 
     return (
-        <section className="space-y-4">
-            <header className="flex flex-wrap items-end justify-between gap-3">
-                <div>
-                    <h1 className="text-[2rem] leading-none font-semibold tracking-[-0.055em] sm:text-[2.625rem]">Live attendance</h1>
-                    <p className="mt-2 text-sm text-muted-foreground">Team presence and today&apos;s punches in PKT</p>
+        <AttendanceWorkspaceShell
+            meta={
+                <>
+                    <span>Organization live event snapshot (latest PKT event, not physical presence)</span>
+                    {day && (
+                        <>
+                            <span aria-hidden="true">·</span>
+                            <time dateTime={day}>{attendanceDateLabel(day)}, {time} PKT</time>
+                        </>
+                    )}
+                </>
+            }
+            actions={
+                <>
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={isFetching}
+                        onClick={() => void refetch()}
+                        className="h-10 gap-1.5 text-muted-foreground hover:text-foreground"
+                    >
+                        <RefreshCw className={cn('size-3.5', isFetching && 'animate-spin')} aria-hidden="true" />
+                        Refresh
+                    </Button>
+                    <Button asChild variant="outline" className="h-10">
+                        <Link href="/attendance/analytics">
+                            Analytics & export
+                            <ArrowUpRight className="size-4" aria-hidden="true" />
+                        </Link>
+                    </Button>
+                </>
+            }
+        >
+            <section
+                aria-labelledby="live-summary-heading"
+                className="overflow-hidden rounded-xl border border-border bg-card"
+            >
+                <div className="flex items-center justify-between gap-2 border-b border-border px-5 py-3.5">
+                    <div className="flex items-center gap-2">
+                        <Radio aria-hidden="true" className="size-4 text-attendance-positive" />
+                        <h2 id="live-summary-heading" className="text-sm font-semibold text-foreground">
+                            Current open check-in snapshot
+                        </h2>
+                    </div>
+                    <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                        {isFetching ? 'Syncing…' : `As of ${time} PKT`}
+                    </span>
                 </div>
-                <Button asChild variant="outline" className="min-h-10 bg-card">
-                    <Link href="/organization/reports/attendance">Attendance report <ArrowUpRight aria-hidden="true" /></Link>
-                </Button>
-            </header>
 
-            <section aria-labelledby="live-summary-heading" className="rounded-xl border border-border bg-card p-4">
-                <h2 id="live-summary-heading" className="flex items-center gap-2 text-sm font-semibold"><Radio aria-hidden="true" className="size-4 text-attendance-positive" />Today&apos;s attendance</h2>
                 {isLoading ? (
-                    <div role="status" aria-label="Loading live attendance" className="grid gap-4 border-y border-border py-5 sm:grid-cols-3">
-                        <Skeleton className="h-14 w-full" />
-                        <Skeleton className="h-14 w-full" />
-                        <Skeleton className="h-14 w-full" />
+                    <div role="status" aria-label="Loading live attendance" className="grid gap-4 p-5 sm:grid-cols-3">
+                        <Skeleton className="h-16 w-full" />
+                        <Skeleton className="h-16 w-full" />
+                        <Skeleton className="h-16 w-full" />
                     </div>
                 ) : error ? (
-                    <div className="flex flex-wrap items-center gap-3 border-y border-border py-4">
-                        <p role="status" className="text-sm text-attendance-warning">Could not load live attendance summary.</p>
-                        <Button type="button" variant="outline" className="min-h-11" onClick={() => void refetch()}>
-                            Retry live summary
-                        </Button>
-                    </div>
+                    <ErrorBanner
+                        message="Could not load live attendance summary."
+                        onRetry={() => void refetch()}
+                        retryLabel="Retry live summary"
+                    />
                 ) : summary ? (
-                    <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-[1.65fr_1fr_1fr]">
-                        <div className="col-span-2 rounded-lg bg-accent px-4 py-3 sm:col-span-1">
-                            <dt className="text-xs font-medium text-muted-foreground">Open sessions</dt>
-                            <dd className="mt-1 text-4xl leading-none font-semibold tracking-[-0.06em] tabular-nums text-accent-foreground">{summary.present_today}</dd>
-                            {openShare !== null && <dd className="mt-1 text-xs text-muted-foreground">{openShare}% of active employees</dd>}
+                    <dl className="grid grid-cols-2 divide-y divide-border sm:grid-cols-[1.5fr_1fr_1fr] sm:divide-x sm:divide-y-0">
+                        <div className="cohesance-hero-band col-span-2 flex items-center justify-between gap-4 px-5 py-4 sm:col-span-1">
+                            <div>
+                                <dt className="text-xs font-medium text-muted-foreground">Open sessions</dt>
+                                <dd className="mt-1 text-3xl leading-none font-semibold tracking-tight tabular-nums text-foreground">
+                                    {summary.present_today}
+                                </dd>
+                                {openShare !== null && (
+                                    <dd className="mt-1 text-xs text-muted-foreground">{openShare}% of active workforce</dd>
+                                )}
+                            </div>
+                            <ProgressArc percent={openShare} size={52} />
                         </div>
-                        <div className="border-l border-border px-3 py-3">
-                            <dt className="text-xs font-medium text-muted-foreground">Active employees</dt>
-                            <dd className="mt-1 text-3xl font-semibold tracking-tight tabular-nums">{summary.total_employees}</dd>
+                        <div className="px-5 py-4">
+                            <dt className="text-xs font-medium text-muted-foreground">Active workforce</dt>
+                            <dd className="mt-1 text-3xl leading-none font-semibold tracking-tight tabular-nums text-foreground">
+                                {summary.total_employees}
+                            </dd>
                         </div>
-                        <div className="border-l border-border px-3 py-3">
+                        <div className="px-5 py-4">
                             <dt className="text-xs font-medium text-muted-foreground">No open session</dt>
-                            <dd className="mt-1 text-3xl font-semibold tracking-tight tabular-nums">{summary.absent_today}</dd>
+                            <dd className="mt-1 text-3xl leading-none font-semibold tracking-tight tabular-nums text-foreground">
+                                {summary.absent_today}
+                            </dd>
+                            <dd className="mt-1 text-xs text-muted-foreground">Includes not yet punched or checked out</dd>
                         </div>
                     </dl>
                 ) : (
-                    <p role="status" className="border-y border-border py-4 text-sm text-muted-foreground">
+                    <p role="status" className="px-5 py-4 text-sm text-muted-foreground">
                         Live attendance summary is unavailable.
                     </p>
                 )}
             </section>
 
-            <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-                <div className="min-w-0 rounded-xl border border-border bg-card p-4"><TeamTable /></div>
-                <div className="min-w-0 rounded-xl border border-border bg-card p-4"><ActivityTicker /></div>
+            <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+                <TeamTable />
+                <ActivityTicker />
             </div>
-        </section>
+        </AttendanceWorkspaceShell>
     )
 }

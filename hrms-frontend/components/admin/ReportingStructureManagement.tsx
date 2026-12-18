@@ -1,30 +1,15 @@
 'use client'
 
 import { useState } from 'react'
-import { useReportingStructure } from '@/hooks/useReportingStructure'
-import { useEmployees } from '@/hooks/useEmployees'
-import { useRelationshipTypes } from '@/hooks/useRelationshipTypes'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { ArrowRight, Network, Plus, Search, Trash2 } from 'lucide-react'
 import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-    DialogFooter,
-} from '@/components/ui/dialog'
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Badge } from '@/components/ui/badge'
+    EmployeeAvatar,
+    EmptyState,
+    ErrorBanner,
+    PageHeader,
+    SectionPanel,
+    StatusPill,
+} from '@/components/dashboard/OverviewPrimitives'
 import {
     AlertDialog,
     AlertDialogAction,
@@ -35,51 +20,28 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { Button } from '@/components/ui/button'
 import {
-    Network,
-    Trash2,
-    Search,
-    ArrowRight,
-    Clock,
-    Users,
-    Plus,
-    XCircle,
-    UserCheck,
-    ChevronRight,
-    Mail
-} from 'lucide-react'
-import { cn } from '@/lib/utils'
-
-// Get initials from name
-const getInitials = (name: string) => {
-    return name
-        .split(' ')
-        .map(n => n[0])
-        .join('')
-        .toUpperCase()
-        .slice(0, 2)
-}
-
-// Generate consistent color from string
-const getColorFromString = (str: string) => {
-    const colors = [
-        'bg-blue-500',
-        'bg-indigo-500',
-        'bg-purple-500',
-        'bg-pink-500',
-        'bg-red-500',
-        'bg-orange-500',
-        'bg-amber-500',
-        'bg-emerald-500',
-        'bg-teal-500',
-        'bg-cyan-500',
-    ]
-    let hash = 0
-    for (let i = 0; i < str.length; i++) {
-        hash = str.charCodeAt(i) + ((hash << 5) - hash)
-    }
-    return colors[Math.abs(hash) % colors.length]
-}
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select'
+import { Skeleton } from '@/components/ui/skeleton'
+import { useEmployees } from '@/hooks/useEmployees'
+import { useRelationshipTypes } from '@/hooks/useRelationshipTypes'
+import { useReportingStructure } from '@/hooks/useReportingStructure'
 
 export function ReportingStructureManagement() {
     const { structures, isLoading, error, createStructure, deleteStructure } = useReportingStructure()
@@ -99,9 +61,9 @@ export function ReportingStructureManagement() {
     const handleCreate = async () => {
         if (selectedEmployeeId && selectedManagerId && selectedRelationshipTypeId) {
             await createStructure.mutateAsync({
-                employee_id: parseInt(selectedEmployeeId),
-                reports_to_employee_id: parseInt(selectedManagerId),
-                relationship_type_id: parseInt(selectedRelationshipTypeId),
+                employee_id: parseInt(selectedEmployeeId, 10),
+                reports_to_employee_id: parseInt(selectedManagerId, 10),
+                relationship_type_id: parseInt(selectedRelationshipTypeId, 10),
             })
             setOpen(false)
             setSelectedEmployeeId('')
@@ -117,17 +79,15 @@ export function ReportingStructureManagement() {
         }
     }
 
-    // Filter structures based on search
-    const filteredStructures = structures?.filter(
+    const filteredStructures = (structures ?? []).filter(
         (s) =>
-            s.Employee.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            s.Employee.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            s.Manager.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            s.RelationshipType.type_name.toLowerCase().includes(searchTerm.toLowerCase())
+            s.Employee.name.toLowerCase().includes(searchTerm.toLowerCase())
+            || s.Employee.email.toLowerCase().includes(searchTerm.toLowerCase())
+            || s.Manager.name.toLowerCase().includes(searchTerm.toLowerCase())
+            || s.RelationshipType.type_name.toLowerCase().includes(searchTerm.toLowerCase()),
     )
 
-    // Group by employee for better visualization
-    const groupedByEmployee = filteredStructures?.reduce(
+    const groupedByEmployee = filteredStructures.reduce(
         (acc, s) => {
             const key = s.employee_id
             if (!acc[key]) {
@@ -163,372 +123,247 @@ export function ReportingStructureManagement() {
                     used_for_attendance: boolean
                 }[]
             }
-        >
+        >,
     )
 
-    // Stats
-    const totalRelationships = structures?.length || 0
-    const uniqueEmployees = Object.keys(groupedByEmployee || {}).length
+    const totalRelationships = structures?.length ?? 0
+    const uniqueEmployees = Object.keys(groupedByEmployee).length
 
     if (error) {
         return (
-            <Card className="border-red-500/30 bg-red-500/10">
-                <CardContent className="pt-6">
-                    <div className="text-center py-8">
-                        <XCircle className="h-12 w-12 text-red-400 mx-auto mb-4" />
-                        <p className="text-sm text-red-400 font-medium">Failed to load reporting structures</p>
-                        <p className="text-xs text-red-400/80 mt-2">
-                            {error instanceof Error ? error.message : 'Unknown error'}
-                        </p>
-                    </div>
-                </CardContent>
-            </Card>
-        )
-    }
-
-    if (isLoading) {
-        return (
-            <Card className="glass-card border-border/50">
-                <CardHeader>
-                    <div className="flex items-center gap-3">
-                        <Skeleton className="h-10 w-10 rounded-xl bg-muted/50" />
-                        <div className="space-y-2">
-                            <Skeleton className="h-5 w-40 bg-muted/50" />
-                            <Skeleton className="h-4 w-60 bg-muted/50" />
-                        </div>
-                    </div>
-                </CardHeader>
-                <CardContent>
-                    <div className="space-y-3">
-                        <Skeleton className="h-12 w-full rounded-xl bg-muted/50" />
-                        <Skeleton className="h-24 w-full rounded-xl bg-muted/50" />
-                        <Skeleton className="h-24 w-full rounded-xl bg-muted/50" />
-                    </div>
-                </CardContent>
-            </Card>
+            <div className="space-y-4">
+                <PageHeader title="Reporting Structure" />
+                <ErrorBanner
+                    message={error instanceof Error ? error.message : 'Failed to load reporting structures.'}
+                    className="rounded-xl border border-border"
+                />
+            </div>
         )
     }
 
     return (
         <>
-            <Card className="glass-card border-border/50">
-                <CardHeader className="pb-4">
-                    <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                        <div className="flex items-center gap-3">
-                            <div className="h-11 w-11 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-500/20">
-                                <Network className="h-5 w-5 text-white" />
-                            </div>
-                            <div>
-                                <CardTitle className="text-lg text-foreground">Organization Structure</CardTitle>
-                                <CardDescription className="text-sm">
-                                    {totalRelationships} relationships • {uniqueEmployees} employees
-                                </CardDescription>
-                            </div>
-                        </div>
-                        <Button onClick={() => setOpen(true)} className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 shadow-lg shadow-indigo-600/25">
-                            <Plus className="mr-2 h-4 w-4" />
+            <div className="space-y-5">
+                <PageHeader
+                    title="Reporting Structure"
+                    meta={
+                        <>
+                            <span>{totalRelationships} reporting links</span>
+                            <span aria-hidden="true">·</span>
+                            <span>{uniqueEmployees} employees</span>
+                        </>
+                    }
+                    actions={
+                        <Button variant="gold" className="h-10" onClick={() => setOpen(true)}>
+                            <Plus className="size-4" aria-hidden="true" />
                             Add Relationship
                         </Button>
-                    </div>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    {/* Search */}
-                    <div className="relative">
-                        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                        <Input
-                            placeholder="Search by employee, manager, or relationship type..."
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                            className="pl-10 bg-muted/50 border-border/50 focus:bg-background transition-colors"
+                    }
+                />
+
+                <SectionPanel
+                    headingId="reporting-structure-heading"
+                    title="Approval & reporting hierarchy"
+                    count={filteredStructures.length}
+                    action={
+                        <div className="relative w-full sm:w-64">
+                            <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                            <Input
+                                type="search"
+                                placeholder="Search employee, manager, or type…"
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                                className="h-9 pl-9 text-xs"
+                            />
+                        </div>
+                    }
+                >
+                    {isLoading ? (
+                        <div className="space-y-3 p-5">
+                            <Skeleton className="h-14 w-full" />
+                            <Skeleton className="h-14 w-full" />
+                            <Skeleton className="h-14 w-full" />
+                        </div>
+                    ) : filteredStructures.length === 0 ? (
+                        <EmptyState
+                            icon={<Network className="size-5" aria-hidden="true" />}
+                            title={searchTerm ? 'No structures match your search' : 'No reporting structures yet'}
+                            description="Define who reports to whom and which links authorize attendance approvals."
+                            action={
+                                !searchTerm ? (
+                                    <Button variant="gold" size="sm" onClick={() => setOpen(true)}>
+                                        <Plus className="size-3.5" aria-hidden="true" />
+                                        Add Relationship
+                                    </Button>
+                                ) : undefined
+                            }
                         />
-                    </div>
-
-                    {groupedByEmployee && Object.keys(groupedByEmployee).length > 0 ? (
-                        <div className="space-y-4">
-                            {Object.values(groupedByEmployee).map((emp) => (
-                                <div
-                                    key={emp.employee_id}
-                                    className="p-4 bg-card border-2 border-border/50 rounded-xl hover:border-indigo-500/30 hover:shadow-md transition-all duration-200"
-                                >
-                                    {/* Employee Info */}
-                                    <div className="flex items-center gap-3 mb-4">
-                                        <div className={cn(
-                                            "h-11 w-11 rounded-xl flex items-center justify-center text-white font-semibold text-sm shadow-sm",
-                                            getColorFromString(emp.name)
-                                        )}>
-                                            {getInitials(emp.name)}
-                                        </div>
-                                        <div>
-                                            <p className="font-semibold text-foreground">{emp.name}</p>
-                                            <p className="text-sm text-muted-foreground flex items-center gap-1">
-                                                <Mail className="h-3 w-3" />
-                                                {emp.email}
-                                            </p>
-                                        </div>
-                                    </div>
-
-                                    {/* Reporting Relationships */}
-                                    <div className="ml-4 pl-4 border-l-2 border-border/50 space-y-2">
-                                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">
-                                            Reports to
-                                        </p>
-                                        {emp.managers.map((mgr) => (
-                                            <div
-                                                key={mgr.structure_id}
-                                                className={cn(
-                                                    "group flex items-center justify-between p-3 rounded-xl transition-colors",
-                                                    mgr.used_for_attendance
-                                                        ? "bg-gradient-to-r from-blue-500/10 to-indigo-500/10 border-2 border-blue-500/30"
-                                                        : "bg-muted/50 border-2 border-border/50"
-                                                )}
-                                            >
+                    ) : (
+                        <div className="overflow-x-auto">
+                            <table className="w-full border-collapse text-left text-sm">
+                                <thead>
+                                    <tr className="border-b border-border bg-muted/35 text-xs font-medium text-muted-foreground">
+                                        <th scope="col" className="py-3 pl-5 pr-3">Employee</th>
+                                        <th scope="col" className="px-3 py-3">Reports To</th>
+                                        <th scope="col" className="px-3 py-3">Relationship</th>
+                                        <th scope="col" className="py-3 pl-3 pr-5 text-right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-border">
+                                    {filteredStructures.map((s) => (
+                                        <tr key={s.structure_id} className="hover:bg-muted/25">
+                                            <th scope="row" className="py-3.5 pl-5 pr-3 text-left font-normal">
                                                 <div className="flex items-center gap-3">
-                                                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                                                    <div className={cn(
-                                                        "h-9 w-9 rounded-lg flex items-center justify-center text-white font-semibold text-xs",
-                                                        getColorFromString(mgr.manager_name)
-                                                    )}>
-                                                        {getInitials(mgr.manager_name)}
-                                                    </div>
+                                                    <EmployeeAvatar name={s.Employee.name} size="sm" />
                                                     <div>
-                                                        <div className="flex items-center gap-2 flex-wrap">
-                                                            <p className="font-medium text-foreground">
-                                                                {mgr.manager_name}
-                                                            </p>
-                                                            <Badge
-                                                                variant="outline"
-                                                                className={cn(
-                                                                    "text-xs",
-                                                                    mgr.used_for_attendance
-                                                                        ? "bg-blue-500/20 text-blue-400 border-blue-500/30"
-                                                                        : "bg-muted/50 text-muted-foreground border-border/50"
-                                                                )}
-                                                            >
-                                                                {mgr.relationship_type}
-                                                            </Badge>
-                                                            {mgr.used_for_attendance && (
-                                                                <Badge className="bg-blue-600 text-white text-xs">
-                                                                    <Clock className="h-3 w-3 mr-1" />
-                                                                    Attendance
-                                                                </Badge>
-                                                            )}
-                                                        </div>
-                                                        <p className="text-xs text-muted-foreground">
-                                                            {mgr.manager_email}
-                                                        </p>
+                                                        <p className="font-semibold text-foreground">{s.Employee.name}</p>
+                                                        <p className="text-xs text-muted-foreground">{s.Employee.email}</p>
                                                     </div>
                                                 </div>
+                                            </th>
+                                            <td className="px-3 py-3.5">
+                                                <div className="flex items-center gap-2">
+                                                    <ArrowRight className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+                                                    <div>
+                                                        <p className="font-medium text-foreground">{s.Manager.name}</p>
+                                                        <p className="text-xs text-muted-foreground">{s.Manager.email}</p>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td className="px-3 py-3.5">
+                                                <div className="flex flex-wrap items-center gap-1.5">
+                                                    <StatusPill tone={s.RelationshipType.used_for_attendance ? 'gold' : 'neutral'}>
+                                                        {s.RelationshipType.type_name}
+                                                    </StatusPill>
+                                                    {s.RelationshipType.used_for_attendance && (
+                                                        <StatusPill tone="positive">Attendance</StatusPill>
+                                                    )}
+                                                </div>
+                                            </td>
+                                            <td className="py-3.5 pl-3 pr-5 text-right">
                                                 <Button
                                                     variant="ghost"
-                                                    size="sm"
+                                                    size="icon-sm"
+                                                    aria-label={`Delete reporting link from ${s.Employee.name} to ${s.Manager.name}`}
                                                     onClick={() =>
                                                         setDeleteDialog({
                                                             open: true,
                                                             structure: {
-                                                                structure_id: mgr.structure_id,
-                                                                employeeName: emp.name,
-                                                                managerName: mgr.manager_name,
+                                                                structure_id: s.structure_id,
+                                                                employeeName: s.Employee.name,
+                                                                managerName: s.Manager.name,
                                                             },
                                                         })
                                                     }
-                                                    className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-red-400 hover:bg-red-500/20"
+                                                    className="text-muted-foreground hover:text-destructive"
                                                 >
-                                                    <Trash2 className="h-4 w-4" />
+                                                    <Trash2 className="size-4" aria-hidden="true" />
                                                 </Button>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    ) : (
-                        <div className="text-center py-12">
-                            <div className="h-16 w-16 bg-muted/50 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                                <Network className="h-8 w-8 text-muted-foreground" />
-                            </div>
-                            <p className="text-foreground font-medium">
-                                {searchTerm
-                                    ? 'No structures match your search'
-                                    : 'No reporting structures yet'}
-                            </p>
-                            <p className="text-sm text-muted-foreground mt-1">
-                                {searchTerm
-                                    ? 'Try a different search term'
-                                    : 'Define who reports to whom in your organization'}
-                            </p>
-                            {!searchTerm && (
-                                <Button onClick={() => setOpen(true)} className="mt-4">
-                                    <Plus className="mr-2 h-4 w-4" />
-                                    Add First Relationship
-                                </Button>
-                            )}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
                         </div>
                     )}
-                </CardContent>
-            </Card>
+                </SectionPanel>
+            </div>
 
-            {/* Create Relationship Dialog */}
             <Dialog open={open} onOpenChange={setOpen}>
                 <DialogContent className="sm:max-w-md">
                     <DialogHeader>
-                        <div className="flex items-center gap-3 mb-2">
-                            <div className="h-10 w-10 bg-indigo-500/20 rounded-xl flex items-center justify-center">
-                                <Network className="h-5 w-5 text-indigo-400" />
-                            </div>
-                            <DialogTitle className="text-foreground">Create Reporting Relationship</DialogTitle>
-                        </div>
-                        <DialogDescription>
-                            Define who reports to whom in your organization.
-                        </DialogDescription>
+                        <DialogTitle>Create Reporting Relationship</DialogTitle>
+                        <DialogDescription>Define who reports to whom in your organization.</DialogDescription>
                     </DialogHeader>
                     <div className="space-y-4">
                         <div className="space-y-2">
                             <Label htmlFor="employee">Employee (Who Reports)</Label>
-                            <Select
-                                value={selectedEmployeeId}
-                                onValueChange={setSelectedEmployeeId}
-                            >
-                                <SelectTrigger className="bg-muted/50 focus:bg-background">
+                            <Select value={selectedEmployeeId} onValueChange={setSelectedEmployeeId}>
+                                <SelectTrigger>
                                     <SelectValue placeholder="Select an employee" />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {employees
                                         ?.filter((emp) => emp.employee_id.toString() !== selectedManagerId)
                                         .map((emp) => (
-                                            <SelectItem
-                                                key={emp.employee_id}
-                                                value={emp.employee_id.toString()}
-                                            >
-                                                <div className="flex items-center gap-2">
-                                                    <div className={cn(
-                                                        "h-6 w-6 rounded-md flex items-center justify-center text-white text-xs font-semibold",
-                                                        getColorFromString(emp.name)
-                                                    )}>
-                                                        {getInitials(emp.name)}
-                                                    </div>
-                                                    <span>{emp.name}</span>
-                                                </div>
+                                            <SelectItem key={emp.employee_id} value={emp.employee_id.toString()}>
+                                                {emp.name}
                                             </SelectItem>
                                         ))}
                                 </SelectContent>
                             </Select>
                         </div>
-                        <div className="flex justify-center">
-                            <div className="flex items-center gap-2 p-2 bg-muted/50 rounded-lg">
-                                <ArrowRight className="h-4 w-4 text-muted-foreground" />
-                                <span className="text-xs text-muted-foreground">reports to</span>
-                            </div>
-                        </div>
+
                         <div className="space-y-2">
                             <Label htmlFor="manager">Manager (Reports To)</Label>
-                            <Select
-                                value={selectedManagerId}
-                                onValueChange={setSelectedManagerId}
-                            >
-                                <SelectTrigger className="bg-muted/50 focus:bg-background">
+                            <Select value={selectedManagerId} onValueChange={setSelectedManagerId}>
+                                <SelectTrigger>
                                     <SelectValue placeholder="Select a manager" />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {employees
                                         ?.filter((emp) => emp.employee_id.toString() !== selectedEmployeeId)
                                         .map((emp) => (
-                                            <SelectItem
-                                                key={emp.employee_id}
-                                                value={emp.employee_id.toString()}
-                                            >
-                                                <div className="flex items-center gap-2">
-                                                    <div className={cn(
-                                                        "h-6 w-6 rounded-md flex items-center justify-center text-white text-xs font-semibold",
-                                                        getColorFromString(emp.name)
-                                                    )}>
-                                                        {getInitials(emp.name)}
-                                                    </div>
-                                                    <span>{emp.name}</span>
-                                                </div>
+                                            <SelectItem key={emp.employee_id} value={emp.employee_id.toString()}>
+                                                {emp.name}
                                             </SelectItem>
                                         ))}
                                 </SelectContent>
                             </Select>
                         </div>
+
                         <div className="space-y-2">
                             <Label htmlFor="relationship_type">Relationship Type</Label>
-                            <Select
-                                value={selectedRelationshipTypeId}
-                                onValueChange={setSelectedRelationshipTypeId}
-                            >
-                                <SelectTrigger className="bg-muted/50 focus:bg-background">
+                            <Select value={selectedRelationshipTypeId} onValueChange={setSelectedRelationshipTypeId}>
+                                <SelectTrigger>
                                     <SelectValue placeholder="Select relationship type" />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {relationshipTypes?.map((type) => (
-                                        <SelectItem
-                                            key={type.relationship_type_id}
-                                            value={type.relationship_type_id.toString()}
-                                        >
-                                            <div className="flex items-center gap-2">
-                                                <span>{type.type_name}</span>
-                                                {type.used_for_attendance && (
-                                                    <Badge className="bg-blue-600 text-xs">Attendance</Badge>
-                                                )}
-                                            </div>
+                                        <SelectItem key={type.relationship_type_id} value={type.relationship_type_id.toString()}>
+                                            {type.type_name}
+                                            {type.used_for_attendance ? ' (Attendance)' : ''}
                                         </SelectItem>
                                     ))}
                                 </SelectContent>
                             </Select>
                         </div>
                     </div>
-                    <DialogFooter className="gap-2 sm:gap-0">
-                        <Button variant="outline" onClick={() => setOpen(false)} className="rounded-lg">
-                            Cancel
-                        </Button>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
                         <Button
+                            variant="gold"
                             onClick={handleCreate}
                             disabled={
-                                !selectedEmployeeId ||
-                                !selectedManagerId ||
-                                !selectedRelationshipTypeId ||
-                                createStructure.isPending
+                                !selectedEmployeeId
+                                || !selectedManagerId
+                                || !selectedRelationshipTypeId
+                                || createStructure.isPending
                             }
-                            className="bg-indigo-600 hover:bg-indigo-700 rounded-lg"
                         >
-                            {createStructure.isPending ? 'Creating...' : 'Create Relationship'}
+                            {createStructure.isPending ? 'Creating…' : 'Create Relationship'}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
-            </Dialog >
+            </Dialog>
 
-            {/* Delete Confirmation */}
-            < AlertDialog
-                open={deleteDialog.open}
-                onOpenChange={(open) => setDeleteDialog({ ...deleteDialog, open })
-                }
-            >
+            <AlertDialog open={deleteDialog.open} onOpenChange={(open) => setDeleteDialog({ ...deleteDialog, open })}>
                 <AlertDialogContent className="max-w-md">
                     <AlertDialogHeader>
-                        <div className="flex items-center gap-3 mb-2">
-                            <div className="h-10 w-10 bg-red-500/20 rounded-xl flex items-center justify-center">
-                                <Trash2 className="h-5 w-5 text-red-400" />
-                            </div>
-                            <AlertDialogTitle className="text-foreground">Delete Reporting Relationship</AlertDialogTitle>
-                        </div>
-                        <AlertDialogDescription className="text-left">
-                            Are you sure you want to remove the relationship where{' '}
-                            <strong className="text-foreground">{deleteDialog.structure?.employeeName}</strong>{' '}
-                            reports to{' '}
+                        <AlertDialogTitle>Delete Reporting Relationship</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Remove the link where <strong className="text-foreground">{deleteDialog.structure?.employeeName}</strong> reports to{' '}
                             <strong className="text-foreground">{deleteDialog.structure?.managerName}</strong>?
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel className="rounded-lg">Cancel</AlertDialogCancel>
-                        <AlertDialogAction
-                            onClick={handleDelete}
-                            className="bg-red-600 hover:bg-red-700 rounded-lg"
-                        >
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleDelete} className="bg-destructive text-white hover:bg-destructive/90">
                             Delete
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
-            </AlertDialog >
+            </AlertDialog>
         </>
     )
 }

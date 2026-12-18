@@ -57,6 +57,16 @@ export function attendanceDayBounds(day: string) {
     }
 }
 
+// Postgres AttendanceEvents.event_timestamp is `timestamp without time zone` storing PKT wall-clock time.
+export function attendanceWallClockBounds(day: string) {
+    if (!isAttendanceDate(day)) throw new RangeError('Attendance day must be a valid PKT date.')
+
+    return {
+        start: `${day}T00:00:00`,
+        end: `${nextAttendanceDay(day)}T00:00:00`,
+    }
+}
+
 export function attendanceInstant(timestamp: string) {
     const iso = timestamp.replace(' ', 'T')
     return Date.parse(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(iso) ? iso : `${iso}+05:00`)
