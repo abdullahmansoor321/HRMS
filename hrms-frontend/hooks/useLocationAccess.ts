@@ -50,7 +50,6 @@ async function getGpsLocation(timeoutMs: number = 8000): Promise<{ latitude: num
       (position) => {
         clearTimeout(timeoutId);
         const { latitude, longitude, accuracy } = position.coords;
-        console.log(`[Location] GPS obtained: ${latitude.toFixed(6)}, ${longitude.toFixed(6)} (±${accuracy.toFixed(0)}m)`);
         resolve({ latitude, longitude, accuracy });
       },
       (error) => {
@@ -75,7 +74,6 @@ async function getUserIp(): Promise<string | null> {
     if (!response.ok) return null;
 
     const data = await response.json();
-    console.log(`[IP] User IP: ${data.ip}`);
     return data.ip;
   } catch (error) {
     console.log(`[IP] Error fetching IP: ${error}`);
@@ -108,19 +106,6 @@ export function useLocationAccess() {
         getGpsLocation(8000),
         getUserIp()
       ]);
-
-      // Log results
-      if (!gpsLocation) {
-        console.log('[Access] GPS location not available');
-      } else {
-        console.log(`[Access] GPS: ${gpsLocation.latitude.toFixed(6)}, ${gpsLocation.longitude.toFixed(6)}`);
-      }
-
-      if (!userIp) {
-        console.log('[Access] IP address not available');
-      } else {
-        console.log(`[Access] IP: ${userIp}`);
-      }
 
       // Step 3: At login time, there's no user session yet
       // Backend verification requires JWT authentication

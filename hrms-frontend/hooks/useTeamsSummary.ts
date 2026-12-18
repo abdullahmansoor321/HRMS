@@ -1,18 +1,18 @@
 import { createClient } from '@/lib/supabase/client'
 import { useQuery } from '@tanstack/react-query'
-import { startOfDay, endOfDay, format } from 'date-fns'
+import { useState } from 'react'
 import { TeamSummary, AttendanceEvent } from '@/types/api'
 import { useAuth } from '@/contexts/AuthContext'
+import { attendanceDay, attendanceDayBounds, attendanceInstant } from '@/lib/attendance-day'
 
 export function useAllTeamsDailySummary(date?: string) {
     const supabase = createClient()
     const { profile } = useAuth()
-    // Use server date from auth-me response as default
-    const dateStr = date || profile?.serverDate || new Date().toISOString().split('T')[0]
-    const targetDate = new Date(dateStr + 'T00:00:00')
+    const [localToday] = useState(() => attendanceDay(Date.now()))
+    const dateStr = date || profile?.serverDate || localToday
 
-    const { data: teams, isLoading, error } = useQuery({
-        queryKey: ['team-summary', dateStr],
+    const { data: teams, isLoading, error, refetch } = useQuery({
+        queryKey: ['team-presence-summary', profile?.employee_id, dateStr],
         queryFn: async () => {
             // 1. Fetch all teams
             const { data: teamList, error: teamError } = await supabase
@@ -29,15 +29,13 @@ export function useAllTeamsDailySummary(date?: string) {
 
             if (empError) throw empError
 
-            // 3. Fetch today's attendance events
-            const start = startOfDay(targetDate).toISOString()
-            const end = endOfDay(targetDate).toISOString()
+            const { start, end } = attendanceDayBounds(dateStr)
 
             const { data: events, error: eventsError } = await supabase
                 .from('AttendanceEvents')
                 .select('event_id, employee_id, event_type, event_timestamp')
                 .gte('event_timestamp', start)
-                .lte('event_timestamp', end)
+                .lt('event_timestamp', end)
 
             if (eventsError) throw eventsError
 
@@ -52,9 +50,7 @@ export function useAllTeamsDailySummary(date?: string) {
                     total_employees: 0,
                     present_today: 0,
                     absent_today: 0,
-                    late_count: 0,
                     avg_worked_hours: 0,
-                    violations_count: 0
                 })
             })
 
@@ -68,19 +64,28 @@ export function useAllTeamsDailySummary(date?: string) {
                 }
             })
 
-            // Process events to calculate presence and hours
+            // Group today's events to derive current presence from each employee's last event.
             const presentEmployees = new Set<number>()
             const empEvents = new Map<number, AttendanceEvent[]>()
 
             events?.forEach(e => {
-                if (e.event_type === 'CHECK_IN') {
-                    presentEmployees.add(e.employee_id)
+                if (!Number.isFinite(attendanceInstant(e.event_timestamp))) {
+                    throw new Error('Team summary returned an invalid attendance timestamp.')
                 }
-
                 if (!empEvents.has(e.employee_id)) {
                     empEvents.set(e.employee_id, [])
                 }
                 empEvents.get(e.employee_id)?.push(e)
+            })
+
+            empEvents.forEach((employeeEvents, employeeId) => {
+                employeeEvents.sort((a, b) => {
+                    const timeDifference = attendanceInstant(a.event_timestamp) - attendanceInstant(b.event_timestamp)
+                    return timeDifference || a.event_id - b.event_id
+                })
+                if (employeeEvents[employeeEvents.length - 1]?.event_type === 'CHECK_IN') {
+                    presentEmployees.add(employeeId)
+                }
             })
 
             // Update presence counts
@@ -91,25 +96,21 @@ export function useAllTeamsDailySummary(date?: string) {
                 }
             })
 
-            // Calculate hours per employee and aggregate to team
+            // Calculate closed-session hours per employee and aggregate to team.
             const teamHours = new Map<number, { total: number, count: number }>()
 
             empEvents.forEach((evts, empId) => {
                 const teamId = empTeamMap.get(empId)
                 if (!teamId || !teamMap.has(teamId)) return
 
-                // Calculate hours for this employee
-                // Timestamps from DB are in ISO format, safe to parse directly
-                evts.sort((a, b) => new Date(a.event_timestamp).getTime() - new Date(b.event_timestamp).getTime())
-
                 let workedMs = 0
                 let lastCheckIn: Date | null = null
 
                 evts.forEach(e => {
                     if (e.event_type === 'CHECK_IN') {
-                        lastCheckIn = new Date(e.event_timestamp)
+                        lastCheckIn = new Date(attendanceInstant(e.event_timestamp))
                     } else if (e.event_type === 'CHECK_OUT' && lastCheckIn) {
-                        workedMs += new Date(e.event_timestamp).getTime() - lastCheckIn.getTime()
+                        workedMs += attendanceInstant(e.event_timestamp) - lastCheckIn.getTime()
                         lastCheckIn = null
                     }
                 })
@@ -138,11 +139,13 @@ export function useAllTeamsDailySummary(date?: string) {
 
             return Array.from(teamMap.values())
         },
+        enabled: !!profile?.employee_id,
     })
 
     return {
         teams,
         isLoading,
         error,
+        refetch,
     }
 }

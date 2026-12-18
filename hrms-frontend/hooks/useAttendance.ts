@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { useAuth } from '@/contexts/AuthContext'
 import { useState } from 'react'
 import { useLocationAccess } from './useLocationAccess'
+import { nextAttendanceDay } from '@/lib/attendance-day'
 
 /**
  * Call backend verify-access Edge Function with JWT authentication
@@ -21,8 +22,6 @@ async function verifyAccessWithBackend(latitude: number | null, longitude: numbe
 
     const edgeFunctionUrl = `${supabaseUrl}/functions/v1/verify-access`;
 
-    console.log('[Attendance] Backend verification - GPS:', latitude, longitude, 'IP:', userIp);
-
     const response = await fetch(edgeFunctionUrl, {
         method: 'POST',
         headers: {
@@ -37,22 +36,19 @@ async function verifyAccessWithBackend(latitude: number | null, longitude: numbe
     });
 
     if (!response.ok) {
-        const errorText = await response.text();
-        console.error('[Attendance] Backend error:', response.status, errorText);
         throw new Error(`Verification failed (${response.status})`);
     }
 
-    const result = await response.json();
-    console.log('[Attendance] Backend verification result:', result);
-    return result;
+    return response.json();
 }
 
-export function useAttendance() {
+export function useAttendance(attendanceDay?: string) {
     const supabase = createClient()
     const queryClient = useQueryClient()
     const { profile } = useAuth()
     const { verifyAccess } = useLocationAccess()
-    const today = format(new Date(), 'yyyy-MM-dd')
+    const today = attendanceDay ?? format(new Date(), 'yyyy-MM-dd')
+    const end = nextAttendanceDay(today)
 
     // Track the check-in time immediately after checking in
     const [checkInTime, setCheckInTime] = useState<Date | null>(null)
@@ -72,7 +68,7 @@ export function useAttendance() {
                 .select('*')
                 .eq('employee_id', profile.employee_id)
                 .gte('event_timestamp', `${today}T00:00:00`)
-                .lt('event_timestamp', `${today}T23:59:59`)
+                .lt('event_timestamp', `${end}T00:00:00`)
                 .order('event_timestamp', { ascending: true })
 
             if (error) throw error
@@ -86,7 +82,7 @@ export function useAttendance() {
 
     // Fetch TODAY's last event to determine current status (Check In/Out)
     // Only today's events matter for determining if currently checked in
-    const { data: latestEvent, isLoading: isLoadingLatest } = useQuery({
+    const { data: latestEvent, isLoading: isLoadingLatest, error: latestError, refetch: refetchLatest } = useQuery({
         queryKey: ['attendance', 'latest', today, profile?.employee_id],
         queryFn: async () => {
             if (!profile?.employee_id) return null
@@ -96,7 +92,7 @@ export function useAttendance() {
                 .select('*')
                 .eq('employee_id', profile.employee_id)
                 .gte('event_timestamp', `${today}T00:00:00`)
-                .lt('event_timestamp', `${today}T23:59:59`)
+                .lt('event_timestamp', `${end}T00:00:00`)
                 .order('event_timestamp', { ascending: false })
                 .limit(1)
                 .maybeSingle()
@@ -142,12 +138,13 @@ export function useAttendance() {
             // Capture check-in time BEFORE the API call to avoid network delay affecting displayed time
             const clickTime = new Date()
             const { data: { session } } = await supabase.auth.getSession()
+            if (!session?.access_token) throw new Error('Your session has ended. Sign in again.')
             const response = await fetch(
                 `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/attendance-check-in`,
                 {
                     method: 'POST',
                     headers: {
-                        Authorization: `Bearer ${session?.access_token}`,
+                        Authorization: `Bearer ${session.access_token}`,
                         'Content-Type': 'application/json',
                     },
                     body: JSON.stringify({
@@ -179,7 +176,7 @@ export function useAttendance() {
         },
         onError: (error: Error) => {
             setCheckInStep('idle')
-            console.error('[useAttendance] Check-in error:', error.message)
+            queryClient.invalidateQueries({ queryKey: ['attendance'] })
             const message = error.message
 
             // Parse backend verification errors with clear distinction between location and IP issues
@@ -250,12 +247,13 @@ export function useAttendance() {
             // Capture check-out time BEFORE the API call
             const clickTime = new Date()
             const { data: { session } } = await supabase.auth.getSession()
+            if (!session?.access_token) throw new Error('Your session has ended. Sign in again.')
             const response = await fetch(
                 `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/attendance-check-out`,
                 {
                     method: 'POST',
                     headers: {
-                        Authorization: `Bearer ${session?.access_token}`,
+                        Authorization: `Bearer ${session.access_token}`,
                         'Content-Type': 'application/json',
                     },
                     body: JSON.stringify({
@@ -271,7 +269,7 @@ export function useAttendance() {
             }
             return response.json()
         },
-        onSuccess: (data) => {
+        onSuccess: () => {
             setCheckOutStep('idle')
             // Clear check-in time when checking out
             setCheckInTime(null)
@@ -285,7 +283,7 @@ export function useAttendance() {
         },
         onError: (error: Error) => {
             setCheckOutStep('idle')
-            console.error('[useAttendance] Check-out error:', error.message)
+            queryClient.invalidateQueries({ queryKey: ['attendance'] })
             const message = error.message
 
             // Parse backend verification errors with clear distinction between location and IP issues
@@ -330,6 +328,8 @@ export function useAttendance() {
     return {
         todayEvents,
         latestEvent,
+        latestError,
+        refetchLatest,
         checkInTime,
         isLoading: isLoadingToday || isLoadingLatest,
         isCheckedIn,
@@ -339,5 +339,7 @@ export function useAttendance() {
         isCheckingOut: checkOutMutation.isPending,
         checkInStep,
         checkOutStep,
+        checkInError: checkInMutation.error,
+        checkOutError: checkOutMutation.error,
     }
 }

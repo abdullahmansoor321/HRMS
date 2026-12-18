@@ -1,10 +1,11 @@
 'use client'
 
-import { useState, useEffect, useMemo } from 'react'
-import { format, subDays, startOfDay } from 'date-fns'
-import { useMissingEntry } from '@/hooks/useMissingEntry'
+import { useState, useEffect } from 'react'
+import { format, subDays } from 'date-fns'
+import { useMissingEntry, type UpdateMissingEntryRequest } from '@/hooks/useMissingEntry'
 import { useAuth } from '@/contexts/AuthContext'
-import { useServerTime } from '@/hooks/useServerTime'
+import { useAttendanceClock } from '@/hooks/useAttendanceClock'
+import { attendanceInstant, attendancePickerDate, recordedAttendanceTime } from '@/lib/attendance-day'
 import { createClient } from '@/lib/supabase/client'
 import { type MyMissingEntryRequest } from '@/hooks/useMyRequests'
 import { Button } from '@/components/ui/button'
@@ -43,12 +44,13 @@ interface EditMissingEntryModalProps {
     session?: { checkIn?: MyMissingEntryRequest, checkOut?: MyMissingEntryRequest } | null
     open: boolean
     onOpenChange: (open: boolean) => void
+    restoreFocus?: () => void
 }
 
-export function EditMissingEntryModal({ request, session, open, onOpenChange }: EditMissingEntryModalProps) {
+export function EditMissingEntryModal({ request, session, open, onOpenChange, restoreFocus }: EditMissingEntryModalProps) {
     const { updateRequest, isUpdating } = useMissingEntry()
     const { profile } = useAuth()
-    const { serverDate, serverDateTime } = useServerTime()
+    const { day: serverDate, time: serverTime } = useAttendanceClock()
     const supabase = createClient()
 
     const [date, setDate] = useState<Date | undefined>(undefined)
@@ -69,28 +71,19 @@ export function EditMissingEntryModal({ request, session, open, onOpenChange }: 
     const [conflictWarnings, setConflictWarnings] = useState<string[]>([])
 
     // Use server time for all validations to prevent client-side time manipulation
-    const getServerNow = () => serverDateTime ? new Date(serverDateTime) : new Date()
-    const getServerToday = () => serverDate ? new Date(serverDate) : new Date()
-
-    // Compute date boundaries once, normalized to midnight to prevent boundary bugs
-    const { today, sevenDaysAgo } = useMemo(() => {
-        const todayNormalized = startOfDay(getServerToday())
-        const sevenDaysAgoNormalized = startOfDay(subDays(todayNormalized, 7))
-        return {
-            today: todayNormalized,
-            sevenDaysAgo: sevenDaysAgoNormalized,
-        }
-    }, [serverDate])
+    const getServerNow = () => serverDate && serverTime !== '—' ? attendanceInstant(serverDate + 'T' + serverTime + ':00') : Date.now()
+    const today = serverDate ? attendancePickerDate(serverDate) : undefined
+    const sevenDaysAgo = today ? subDays(today, 7) : undefined
 
     // Populate form when request or session changes
     useEffect(() => {
         if (session) {
             const any = session.checkIn ?? session.checkOut
-            if (any) setDate(new Date(any.date_of_entry))
+            if (any) setDate(attendancePickerDate(any.date_of_entry))
 
             // Prefill both sides from session when available
-            setCheckInTime(session.checkIn ? new Date(session.checkIn.proposed_time).toTimeString().substring(0, 5) : '')
-            setCheckOutTime(session.checkOut ? new Date(session.checkOut.proposed_time).toTimeString().substring(0, 5) : '')
+            setCheckInTime(session.checkIn ? recordedAttendanceTime(session.checkIn.proposed_time) : '')
+            setCheckOutTime(session.checkOut ? recordedAttendanceTime(session.checkOut.proposed_time) : '')
 
             // If a specific request was passed (user intended to edit that side), keep reason/time focused
             if (request) {
@@ -113,14 +106,14 @@ export function EditMissingEntryModal({ request, session, open, onOpenChange }: 
         }
 
         if (request) {
-            setDate(new Date(request.date_of_entry))
-            const proposedDate = new Date(request.proposed_time)
+            setDate(attendancePickerDate(request.date_of_entry))
+            const proposedTime = recordedAttendanceTime(request.proposed_time)
             // Populate only the relevant side for single-entry edits
             if (request.entry_type === 'CHECK_IN') {
-                setCheckInTime(format(proposedDate, 'HH:mm'))
+                setCheckInTime(proposedTime)
                 setCheckOutTime('')
             } else {
-                setCheckOutTime(format(proposedDate, 'HH:mm'))
+                setCheckOutTime(proposedTime)
                 setCheckInTime('')
             }
             setReason(request.reason)
@@ -184,7 +177,7 @@ export function EditMissingEntryModal({ request, session, open, onOpenChange }: 
                     if (partner) {
                         setPartnerRequest(partner)
                         // extract HH:mm from proposed_time
-                        const pTime = partner.proposed_time ? new Date(partner.proposed_time).toTimeString().substring(0, 5) : ''
+                        const pTime = partner.proposed_time ? recordedAttendanceTime(partner.proposed_time) : ''
                         setPartnerTime(pTime)
                     } else {
                         setPartnerRequest(null)
@@ -237,8 +230,10 @@ export function EditMissingEntryModal({ request, session, open, onOpenChange }: 
         const dateStr = format(date, 'yyyy-MM-dd')
         // Use server time to prevent client-side time manipulation
         const now = getServerNow()
-        const selectedDateTime = request.entry_type === 'CHECK_IN' ? new Date(`${dateStr}T${checkInTime}`) : new Date(`${dateStr}T${checkOutTime}`)
-        const partnerDateTime = (partnerRequest || session) ? new Date(`${dateStr}T${(request.entry_type === 'CHECK_IN' ? checkOutTime : checkInTime)}`) : null
+        const selectedDateTime = request.entry_type === 'CHECK_IN' ? attendanceInstant(`${dateStr}T${checkInTime}:00`) : attendanceInstant(`${dateStr}T${checkOutTime}:00`)
+        const partnerDateTime = (partnerRequest || session)
+            ? attendanceInstant(`${dateStr}T${request.entry_type === 'CHECK_IN' ? checkOutTime : checkInTime}:00`)
+            : null
 
         if (selectedDateTime > now || (partnerDateTime && partnerDateTime > now)) {
             setFieldErrors(prev => ({ ...prev, time: 'Time cannot be in the future' }))
@@ -246,10 +241,8 @@ export function EditMissingEntryModal({ request, session, open, onOpenChange }: 
         }
 
         // Validate date is within last 7 days (using server date)
-        const sevenDaysAgoCheck = getServerToday()
-        sevenDaysAgoCheck.setDate(sevenDaysAgoCheck.getDate() - 7)
-        sevenDaysAgoCheck.setHours(0, 0, 0, 0)
-        if (date < sevenDaysAgoCheck) {
+        if (!sevenDaysAgo) return 'Attendance clock is loading. Try again.'
+        if (date < sevenDaysAgo) {
             setFieldErrors(prev => ({ ...prev, date: 'Date must be within the last 7 days' }))
             return 'Date must be within the last 7 days'
         }
@@ -393,7 +386,7 @@ export function EditMissingEntryModal({ request, session, open, onOpenChange }: 
             const checkInTimeStr = `${dateStr} ${checkInTime}:00`
             const checkOutTimeStr = `${dateStr} ${checkOutTime}:00`
 
-            const updates: Array<any> = []
+            const updates: UpdateMissingEntryRequest[] = []
             if (session.checkIn && session.checkIn.status === 'PENDING') {
                 updates.push({
                     request_id: session.checkIn.request_id,
@@ -515,7 +508,13 @@ export function EditMissingEntryModal({ request, session, open, onOpenChange }: 
 
     return (
         <Dialog open={open} onOpenChange={(isOpen) => onOpenChange(isOpen)}>
-            <DialogContent className="sm:max-w-5xl max-h-[90vh] flex flex-col">
+            <DialogContent
+                className="sm:max-w-5xl max-h-[90dvh] flex flex-col"
+                onCloseAutoFocus={restoreFocus ? event => {
+                    event.preventDefault()
+                    restoreFocus()
+                } : undefined}
+            >
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2 text-foreground">
                         <Clock3 className="h-5 w-5 text-primary" />
@@ -526,9 +525,9 @@ export function EditMissingEntryModal({ request, session, open, onOpenChange }: 
                     </DialogDescription>
                 </DialogHeader>
 
-                <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-8 py-4 overflow-y-auto flex-1">
+                <form onSubmit={handleSubmit} className="grid min-h-0 flex-1 grid-cols-1 gap-6 overflow-y-auto py-4 md:grid-cols-2 md:gap-8">
                     {/* LEFT COLUMN: Date & Review */}
-                    <div className="space-y-6 border-r border-border/50 pr-8">
+                    <div className="min-w-0 space-y-6 md:border-r md:border-border/50 md:pr-8">
                         {/* Form error card */}
                         {formError && (
                             <div className="mb-4">
@@ -547,9 +546,11 @@ export function EditMissingEntryModal({ request, session, open, onOpenChange }: 
                             <DatePicker
                                 value={date}
                                 onChange={(d) => { setDate(d); setFieldErrors(prev => ({ ...prev, date: '' })); setFormError(null); }}
+                                ariaLabel="Attendance date"
                                 placeholder="Select date"
                                 minDate={sevenDaysAgo}
                                 maxDate={today}
+                                todayDate={today}
                             />
                             {fieldErrors.date && <p className="text-sm text-red-600 mt-1">{fieldErrors.date}</p>}
                             <p className="text-xs text-muted-foreground">Last 7 days only</p>
@@ -646,7 +647,7 @@ export function EditMissingEntryModal({ request, session, open, onOpenChange }: 
                     </div>
 
                     {/* RIGHT COLUMN: Times & Reason */}
-                    <div className="space-y-6 pl-8">
+                    <div className="min-w-0 space-y-6 md:pl-4">
                         {date && !isLoadingEvents && (
                             <>
                                 <div className="space-y-3">
@@ -658,7 +659,7 @@ export function EditMissingEntryModal({ request, session, open, onOpenChange }: 
                                     <div className="space-y-4">
                                         {(partnerRequest || session) ? (
                                             // Show both times for session edit (editable only if that side is pending)
-                                            <div className="grid grid-cols-2 gap-4">
+                                            <div className="grid gap-3 sm:grid-cols-2">
                                                 <div className="space-y-2">
                                                     <Label className="flex items-center gap-2 font-medium text-foreground">
                                                         <LogIn className="h-4 w-4 text-emerald-400" />
@@ -668,6 +669,8 @@ export function EditMissingEntryModal({ request, session, open, onOpenChange }: 
                                                         )}
                                                     </Label>
                                                     <TimePicker
+                                                        ariaLabel="Check-in time"
+                                                        currentTime={serverTime === '—' ? undefined : serverTime}
                                                         value={checkInTime}
                                                         onChange={(v) => { setCheckInTime(v); setFieldErrors(prev => ({ ...prev, time: '' })); setFormError(null); }}
                                                         placeholder="HH:MM"
@@ -684,6 +687,8 @@ export function EditMissingEntryModal({ request, session, open, onOpenChange }: 
                                                         )}
                                                     </Label>
                                                     <TimePicker
+                                                        ariaLabel="Check-out time"
+                                                        currentTime={serverTime === '—' ? undefined : serverTime}
                                                         value={checkOutTime}
                                                         onChange={(v) => { setCheckOutTime(v); setFieldErrors(prev => ({ ...prev, time: '' })); setFormError(null); }}
                                                         placeholder="HH:MM"
@@ -708,6 +713,8 @@ export function EditMissingEntryModal({ request, session, open, onOpenChange }: 
                                                     )}
                                                 </Label>
                                                 <TimePicker
+                                                    ariaLabel={request?.entry_type === 'CHECK_IN' ? 'Check-in time' : 'Check-out time'}
+                                                    currentTime={serverTime === '—' ? undefined : serverTime}
                                                     value={request?.entry_type === 'CHECK_IN' ? checkInTime : checkOutTime}
                                                     onChange={(v) => {
                                                         if (request?.entry_type === 'CHECK_IN') setCheckInTime(v)
@@ -729,7 +736,7 @@ export function EditMissingEntryModal({ request, session, open, onOpenChange }: 
                                         <h3 className="font-semibold text-foreground">Reason</h3>
                                     </div>
                                     <Textarea
-                                        value={reason}
+                                        aria-label="Reason" value={reason}
                                         onChange={(e) => { setReason(e.target.value); setFieldErrors(prev => ({ ...prev, reason: '' })); setFormError(null); }}
                                         placeholder="Why was this entry missed? (e.g., forgot to clock in/out, system issue, network problem, etc.)"
                                         className="min-h-[100px] resize-none"

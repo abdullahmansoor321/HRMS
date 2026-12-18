@@ -50,7 +50,7 @@ interface RequestSession {
 export function PendingRequestsSection({ useAdminDataSource = false }: PendingRequestsSectionProps) {
     // Use appropriate data source based on role
     const adminHook = usePendingRequests({ enabled: useAdminDataSource })
-    const approverHook = useApproverRequests()
+    const approverHook = useApproverRequests({ enabled: !useAdminDataSource })
     const { approveSilent, rejectSilent, isApproving, isRejecting } = useApprovalActions()
 
     // Select the right data based on prop

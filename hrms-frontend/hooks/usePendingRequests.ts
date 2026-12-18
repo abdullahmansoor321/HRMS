@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/client'
 import { useQuery } from '@tanstack/react-query'
+import { useAuth } from '@/contexts/AuthContext'
 
 export interface PendingRequest {
     request_id: number
@@ -30,10 +31,12 @@ export interface PendingRequest {
  */
 export function usePendingRequests(options?: { enabled?: boolean }) {
     const supabase = createClient()
-    const enabled = options?.enabled ?? true
+    const { profile } = useAuth()
+    const enabled = (options?.enabled ?? true) && !!profile?.employee_id
 
     const { data: requests, isLoading, error, refetch } = useQuery({
-        queryKey: ['pending-requests'],
+        // Scoped to the signed-in reviewer so a switched account never reads another queue's cache.
+        queryKey: ['pending-requests', profile?.employee_id],
         queryFn: async () => {
             // Ensure we have an active session before querying so RLS sees auth.email()
             const { data: { session } } = await supabase.auth.getSession()

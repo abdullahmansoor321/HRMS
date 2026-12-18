@@ -72,18 +72,19 @@ export function useAttendanceSummary(
     const targetEmployeeId = employeeId || profile?.employee_id
 
     const { data: summary, isLoading, error, refetch } = useQuery({
-        queryKey: ['attendance-summary', start, end, targetEmployeeId],
+        queryKey: ['attendance-summary', profile?.employee_id, start, end, targetEmployeeId],
         queryFn: async () => {
             if (!targetEmployeeId) return null
 
             const { data: { session } } = await supabase.auth.getSession()
+            if (!session?.access_token) throw new Error('Sign in to load attendance history')
 
             const response = await fetch(
                 `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/summary-aggregate`,
                 {
                     method: 'POST',
                     headers: {
-                        Authorization: `Bearer ${session?.access_token}`,
+                        Authorization: `Bearer ${session.access_token}`,
                         'Content-Type': 'application/json',
                     },
                     body: JSON.stringify({
@@ -101,7 +102,7 @@ export function useAttendanceSummary(
 
             return response.json() as Promise<AggregateSummary>
         },
-        enabled: !!targetEmployeeId,
+        enabled: !!targetEmployeeId && !!start && !!end && start <= end,
         staleTime: 10000, // 10 seconds - seamless update for employee attendance view
         refetchInterval: 20000, // Poll every 20 seconds for fresh summary data
         refetchOnWindowFocus: true, // Always refresh when tab returns to focus

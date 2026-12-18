@@ -7,7 +7,9 @@ import { useEffect } from 'react'
 export interface DailySummarySession {
     check_in: string
     check_out: string | null
-    duration_hours: number
+    hours?: number | null
+    duration_hours?: number
+    is_orphan?: boolean
     is_ongoing?: boolean
 }
 
@@ -31,11 +33,11 @@ export interface DailySummary {
     server_timestamp?: string
 }
 
-export function useDailySummary(date?: Date, employeeId?: number) {
+export function useDailySummary(date?: Date | string, employeeId?: number) {
     const supabase = createClient()
     const { profile } = useAuth()
     // Use server date from auth-me response as default
-    const targetDate = date ? format(date, 'yyyy-MM-dd') : (profile?.serverDate || new Date().toISOString().split('T')[0])
+    const targetDate = typeof date === 'string' ? date : date ? format(date, 'yyyy-MM-dd') : (profile?.serverDate || new Date().toISOString().split('T')[0])
     const targetEmployeeId = employeeId || profile?.employee_id
 
     const { data: summary, isLoading, error, refetch } = useQuery({
@@ -44,25 +46,26 @@ export function useDailySummary(date?: Date, employeeId?: number) {
             if (!targetEmployeeId) return null
 
             const { data: { session } } = await supabase.auth.getSession()
+            if (!session?.access_token) throw new Error('Your session has ended. Sign in again.')
 
             // opt-in debug flag via localStorage or request body
             const debugFlag = typeof window !== 'undefined' && (localStorage.getItem('summaryDebug') === 'true')
 
-            const bodyObj: any = {
+            const body = {
                 date: targetDate,
                 employee_id: targetEmployeeId,
+                ...(debugFlag && { debug: true }),
             }
-            if (debugFlag) bodyObj.debug = true
 
             const response = await fetch(
                 `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/summary-daily`,
                 {
                     method: 'POST',
                     headers: {
-                        Authorization: `Bearer ${session?.access_token}`,
+                        Authorization: `Bearer ${session.access_token}`,
                         'Content-Type': 'application/json',
                     },
-                    body: JSON.stringify(bodyObj),
+                    body: JSON.stringify(body),
                 }
             )
 
@@ -71,22 +74,7 @@ export function useDailySummary(date?: Date, employeeId?: number) {
                 throw new Error(error.message || 'Failed to fetch daily summary')
             }
 
-            const json = await response.json() as DailySummary & { _debug?: any }
-
-            // Temporary client-side debug logs (enable with localStorage.setItem('summaryDebug','true'))
-            try {
-                if (debugFlag) {
-                    console.debug('[useDailySummary] summary-daily raw response:', json)
-                    if (json._debug) console.debug('[useDailySummary] _debug:', json._debug)
-                    if (json._debug && json._debug.events_count > 0 && json._debug.worked_hours === 0) {
-                        console.warn('[useDailySummary] Detected events_count > 0 but worked_hours === 0')
-                    }
-                }
-            } catch (e) {
-                // ignore logging errors
-            }
-
-            return json
+            return await response.json() as DailySummary
         },
         enabled: !!targetEmployeeId,
         staleTime: 15000, // 15 seconds for seamless updates
@@ -108,12 +96,12 @@ export function useDailySummary(date?: Date, employeeId?: number) {
                     table: 'AttendanceEvents',
                     filter: `employee_id=eq.${targetEmployeeId}`,
                 },
-                (payload: any) => {
+                (payload) => {
                     // Check if the event is for today's date
-                    const eventDate = (payload.new as any)?.event_timestamp?.split('T')[0] || (payload.old as any)?.event_timestamp?.split('T')[0]
+                    const current = payload.new as { event_timestamp?: string }
+                    const previous = payload.old as { event_timestamp?: string }
+                    const eventDate = (current.event_timestamp ?? previous.event_timestamp)?.slice(0, 10)
                     if (eventDate === targetDate) {
-                        console.debug('[useDailySummary] Attendance event detected, refetching...', payload)
-                        // Immediately refetch on any attendance change
                         refetch()
                     }
                 }
@@ -129,5 +117,6 @@ export function useDailySummary(date?: Date, employeeId?: number) {
         summary,
         isLoading,
         error,
+        refetch,
     }
 }

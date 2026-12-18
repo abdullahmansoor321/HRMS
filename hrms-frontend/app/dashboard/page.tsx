@@ -15,14 +15,14 @@ export default function DashboardPage() {
         if (!isLoading && profile) {
             // Redirect based on highest role
             if (isAdmin) {
-                router.replace('/admin')
+                router.replace('/organization/live')
             } else if (isApprover) {
-                router.replace('/approver')
+                router.replace('/team/requests')
             } else if (isEmployee) {
-                router.replace('/employee')
+                router.replace('/attendance/today')
             } else {
                 // Fallback - if no specific role detected, go to employee
-                router.replace('/employee')
+                router.replace('/attendance/today')
             }
         }
     }, [isLoading, profile, isAdmin, isApprover, isEmployee, router])

@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/client'
 import { useQuery } from '@tanstack/react-query'
+import { useAuth } from '@/contexts/AuthContext'
 
 export interface MissingEntryRequest {
     request_id: number
@@ -19,13 +20,17 @@ export interface MissingEntryRequest {
     reviewed_by: number | null
 }
 
-export function useApproverRequests() {
+export function useApproverRequests(options?: { enabled?: boolean }) {
     const supabase = createClient()
+    const { profile } = useAuth()
+    const enabled = (options?.enabled ?? true) && !!profile?.employee_id
 
     const { data: requests, isLoading, error, refetch } = useQuery({
-        queryKey: ['approver-requests'],
+        // Scoped to the signed-in reviewer so a switched account never reads another queue's cache.
+        queryKey: ['approver-requests', profile?.employee_id],
         queryFn: async () => {
             const { data: { session } } = await supabase.auth.getSession()
+            if (!session?.access_token) throw new Error('Your session has ended. Sign in again.')
 
             const response = await fetch(
                 `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/approver-requests`,
@@ -38,12 +43,13 @@ export function useApproverRequests() {
             )
 
             if (!response.ok) {
-                const error = await response.json()
-                throw new Error(error.message || 'Failed to fetch requests')
+                const body = await response.json().catch(() => null)
+                throw new Error(body?.error || body?.message || 'Failed to fetch requests')
             }
 
             return response.json() as Promise<MissingEntryRequest[]>
         },
+        enabled,
         staleTime: 3000, // Data considered stale after 3 seconds - critical for approvers
         refetchInterval: 8000, // Auto-refresh every 8 seconds for responsive approval list
         refetchOnWindowFocus: true, // Always refresh when user returns

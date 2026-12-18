@@ -57,7 +57,7 @@ export function useMissingEntry() {
         mutationFn: async (data: UpdateMissingEntryRequest) => {
             if (!profile?.employee_id) throw new Error('Employee ID not found')
 
-            const { error } = await supabase
+            const { data: updated, error } = await supabase
                 .from('MissingEntryRequests')
                 .update({
                     date_of_entry: data.date_of_entry,
@@ -68,8 +68,14 @@ export function useMissingEntry() {
                 .eq('request_id', data.request_id)
                 .eq('employee_id', profile.employee_id)
                 .eq('status', 'PENDING') // Only allow editing PENDING requests
+                .select('request_id')
+                .maybeSingle()
 
             if (error) throw error
+            if (!updated) {
+                void queryClient.invalidateQueries({ queryKey: ['my-missing-entry-requests'] })
+                throw new Error('This request is no longer editable. Refresh the list to see its current status.')
+            }
         },
         onSuccess: () => {
             toast.success('Request updated', {

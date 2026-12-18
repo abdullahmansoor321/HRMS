@@ -1,8 +1,7 @@
 import { createClient } from '@/lib/supabase/client'
 import { useQuery } from '@tanstack/react-query'
-import { format } from 'date-fns'
-import { useEffect, useState } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
+import { attendanceDay, attendanceDayBounds, attendanceInstant, attendanceShortDate, attendanceTime } from '@/lib/attendance-day'
 
 export interface ActivityEvent {
     event_id: number
@@ -15,17 +14,29 @@ export interface ActivityEvent {
     formatted_date: string
 }
 
+interface ActivityEventRow {
+    event_id: number
+    employee_id: number
+    event_timestamp: string
+    event_type: ActivityEvent['event_type']
+    Employees: {
+        name: string | null
+        email: string | null
+    } | {
+        name: string | null
+        email: string | null
+    }[] | null
+}
+
 export function useAdminActivityFeed() {
     const supabase = createClient()
     const { profile } = useAuth()
 
     const { data: activities, isLoading, isFetching, error, refetch } = useQuery<ActivityEvent[], Error>({
-        queryKey: ['admin-activity-feed', profile?.serverDate],
+        queryKey: ['admin-activity-feed', profile?.employee_id, profile?.serverDate],
         queryFn: async () => {
-            // Use server date from auth-me response
-            const today = profile?.serverDate || new Date().toISOString().split('T')[0]
-            const startOfDay = `${today}T00:00:00`
-            const endOfDay = `${today}T23:59:59`
+            const today = profile?.serverDate || attendanceDay(Date.now())
+            const { start, end } = attendanceDayBounds(today)
 
             // Get all check-in/check-out events for today with employee details
             const { data: events, error: eventsError } = await supabase
@@ -43,24 +54,33 @@ export function useAdminActivityFeed() {
                     )
                 `)
                 .eq('Employees.is_active', true)
-                .gte('event_timestamp', startOfDay)
-                .lte('event_timestamp', endOfDay)
+                .gte('event_timestamp', start)
+                .lt('event_timestamp', end)
                 .order('event_timestamp', { ascending: false })
+                .limit(100)
 
             if (eventsError) throw eventsError
 
-            // Transform and format the data
-            // Timestamps from DB are in ISO format, safe to parse directly
-            const formattedEvents: ActivityEvent[] = (events || []).map((event: any) => ({
-                event_id: event.event_id,
-                employee_id: event.employee_id,
-                employee_name: event.Employees?.name || 'Unknown',
-                employee_email: event.Employees?.email || 'N/A',
-                event_type: event.event_type,
-                event_timestamp: event.event_timestamp,
-                formatted_time: format(new Date(event.event_timestamp), 'hh:mm a'),
-                formatted_date: format(new Date(event.event_timestamp), 'PP'),
-            }))
+            // Format event dates in the attendance timezone before rendering.
+            const eventRows = (events ?? []) as ActivityEventRow[]
+            const formattedEvents: ActivityEvent[] = eventRows.map(event => {
+                const instant = attendanceInstant(event.event_timestamp)
+                if (!Number.isFinite(instant)) {
+                    throw new Error('Activity feed returned an invalid attendance timestamp.')
+                }
+                const employee = Array.isArray(event.Employees) ? event.Employees[0] : event.Employees
+
+                return {
+                    event_id: event.event_id,
+                    employee_id: event.employee_id,
+                    employee_name: employee?.name || 'Unknown',
+                    employee_email: employee?.email || 'N/A',
+                    event_type: event.event_type,
+                    event_timestamp: event.event_timestamp,
+                    formatted_time: attendanceTime(instant),
+                    formatted_date: attendanceShortDate(attendanceDay(instant)),
+                }
+            })
 
             return formattedEvents
         },
@@ -70,17 +90,9 @@ export function useAdminActivityFeed() {
         refetchOnWindowFocus: true,
     })
 
-    // Keep a local cache of recent activities so the UI doesn't flash empty
-    const [cachedActivities, setCachedActivities] = useState<ActivityEvent[]>([])
-    useEffect(() => {
-        // Update the cache when the fetch is complete (not on intermediate fetching states)
-        if (typeof activities !== 'undefined' && !isFetching) {
-            setCachedActivities(activities || [])
-        }
-    }, [activities, isFetching])
-
     return {
-        activities: activities ?? cachedActivities ?? [],
+        activities: activities ?? [],
+        hasData: typeof activities !== 'undefined',
         isLoading,
         isFetching,
         error,

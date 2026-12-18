@@ -3,6 +3,7 @@
 import { useAuth } from '@/contexts/AuthContext'
 import { useRouter } from 'next/navigation'
 import { useEffect } from 'react'
+import Link from 'next/link'
 
 interface ProtectedRouteProps {
   children: React.ReactNode
@@ -25,15 +26,7 @@ export function ProtectedRoute({
       return
     }
 
-    const hasAccess =
-      (requiredRole === 'admin' && isAdmin) ||
-      (requiredRole === 'approver' && (isApprover || isAdmin)) ||
-      (requiredRole === 'employee' && (isEmployee || isApprover || isAdmin))
-
-    if (!hasAccess) {
-      router.replace('/login')
-    }
-  }, [user, isLoading, isAdmin, isApprover, isEmployee, requiredRole, router])
+  }, [user, isLoading, router])
 
   // Show loading while auth state is being determined
   if (isLoading) {
@@ -66,6 +59,9 @@ export function ProtectedRoute({
         <p className="mt-2 text-muted-foreground">
           You don&apos;t have permission to access this page.
         </p>
+        <Link href="/dashboard" className="mt-5 rounded-md bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2">
+          Return to your workspace
+        </Link>
       </div>
     )
   }

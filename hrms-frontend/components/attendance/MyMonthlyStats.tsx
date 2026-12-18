@@ -7,17 +7,12 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useAttendanceSummary } from '@/hooks/useAttendanceSummary'
 import { useServerTime } from '@/hooks/useServerTime'
 import {
-    TrendingUp,
-    TrendingDown,
     Clock,
     AlertTriangle,
-    Calendar,
     Target,
-    Award,
     CheckCircle2,
     BarChart3,
     Timer,
-    Minus,
     CalendarDays,
     Zap
 } from 'lucide-react'
@@ -36,7 +31,7 @@ function getDaysBetween(startStr: string, endStr: string): string[] {
     const [endYear, endMonth, endDay] = endStr.split('-').map(Number)
 
     // Create dates without timezone conversion
-    let current = new Date(Date.UTC(startYear, startMonth - 1, startDay))
+    const current = new Date(Date.UTC(startYear, startMonth - 1, startDay))
     const end = new Date(Date.UTC(endYear, endMonth - 1, endDay))
 
     while (current <= end) {
@@ -64,10 +59,10 @@ function formatMonthYear(dateStr: string): string {
     return `${months[month - 1]} ${year}`
 }
 
-export function MyMonthlyStats() {
+export function useMonthlyAttendance(day?: string) {
     const { serverDate } = useServerTime()
     // Use server date to determine today - no Date parsing
-    const todayStr = serverDate || ''
+    const todayStr = day ?? serverDate ?? ''
     const monthStartStr = todayStr ? getStartOfMonth(todayStr) : ''
 
     // Get yesterday's date (day before today)
@@ -84,7 +79,7 @@ export function MyMonthlyStats() {
     const yesterdayStr = todayStr ? getYesterdayStr(todayStr) : ''
 
     // Fetch personal month-to-date summary - use yesterday as end date
-    const { days, totalWorkedHours: backendTotalWorkedHours, totalViolationHours, netViolationHours, isLoading, summary } = useAttendanceSummary(
+    const { days, totalWorkedHours: backendTotalWorkedHours, totalViolationHours, netViolationHours, isLoading, summary, error, refetch } = useAttendanceSummary(
         monthStartStr || undefined,
         yesterdayStr || undefined
     )
@@ -145,6 +140,11 @@ export function MyMonthlyStats() {
         }
     }, [days, monthStartStr, todayStr, backendTotalWorkedHours, totalViolationHours, netViolationHours, summary])
 
+    return { stats, isLoading, error, refetch, yesterdayStr }
+}
+
+export function MyMonthlyStats() {
+    const { stats, isLoading } = useMonthlyAttendance()
     const formatHours = (hours: number) => {
         const h = Math.floor(Math.abs(hours))
         const m = Math.round((Math.abs(hours) - h) * 60)

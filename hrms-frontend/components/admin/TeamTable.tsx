@@ -1,111 +1,67 @@
 'use client'
 
 import { useAllTeamsDailySummary } from '@/hooks/useTeamsSummary'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Badge } from '@/components/ui/badge'
 
 export function TeamTable() {
-    const { teams, isLoading } = useAllTeamsDailySummary()
-
-    if (isLoading) {
-        return (
-            <Card>
-                <CardHeader>
-                    <CardTitle>Live Feed</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <div className="space-y-3">
-                        <Skeleton className="h-12 w-full" />
-                        <Skeleton className="h-12 w-full" />
-                        <Skeleton className="h-12 w-full" />
-                    </div>
-                </CardContent>
-            </Card>
-        )
-    }
-
-    if (!teams || teams.length === 0) {
-        return (
-            <Card>
-                <CardHeader>
-                    <CardTitle>Live Feed</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <div className="text-center py-8">
-                        <p className="text-sm text-muted-foreground">No team data available</p>
-                    </div>
-                </CardContent>
-            </Card>
-        )
-    }
+    const { teams, isLoading, error, refetch } = useAllTeamsDailySummary()
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>Live Feed</CardTitle>
-            </CardHeader>
-            <CardContent>
-                <div className="overflow-x-auto">
-                    <table className="w-full">
+        <section aria-labelledby="team-presence-heading" aria-busy={isLoading} className="space-y-4">
+            <h2 id="team-presence-heading" className="text-lg font-semibold tracking-tight">Team presence</h2>
+            {isLoading ? (
+                <div role="status" aria-label="Loading team presence" className="space-y-3 border-y border-border py-4">
+                    <Skeleton className="h-12 w-full" />
+                    <Skeleton className="h-12 w-full" />
+                    <Skeleton className="h-12 w-full" />
+                </div>
+            ) : error ? (
+                <div className="flex flex-wrap items-center gap-3 border-y border-border py-4">
+                    <p role="status" className="text-sm text-attendance-warning">Could not load team presence.</p>
+                    <Button type="button" variant="outline" className="min-h-11" onClick={() => void refetch()}>
+                        Retry presence
+                    </Button>
+                </div>
+            ) : !teams || teams.length === 0 ? (
+                <div className="border-y border-border py-6">
+                    <p className="text-sm text-muted-foreground">No team data available</p>
+                </div>
+            ) : (
+                <div className="overflow-x-auto border-y border-border">
+                    <table className="w-full text-xs sm:text-sm">
                         <thead>
-                            <tr className="border-b border-border/50">
-                                <th className="text-left py-4 px-6 text-xs font-semibold uppercase tracking-wider text-muted-foreground/80">Team</th>
-                                <th className="text-center py-4 px-6 text-xs font-semibold uppercase tracking-wider text-muted-foreground/80">Total</th>
-                                <th className="text-center py-4 px-6 text-xs font-semibold uppercase tracking-wider text-muted-foreground/80">Present</th>
-                                <th className="text-center py-4 px-6 text-xs font-semibold uppercase tracking-wider text-muted-foreground/80">Absent</th>
-                                <th className="text-center py-4 px-6 text-xs font-semibold uppercase tracking-wider text-muted-foreground/80">Late</th>
-                                <th className="text-center py-4 px-6 text-xs font-semibold uppercase tracking-wider text-muted-foreground/80">Avg Hours</th>
-                                <th className="text-center py-4 px-6 text-xs font-semibold uppercase tracking-wider text-muted-foreground/80">Violations</th>
+                            <tr className="border-b border-border text-left text-[11px] font-semibold text-muted-foreground sm:text-xs">
+                                <th scope="col" className="py-2.5 pr-2 sm:pr-4">Team</th>
+                                <th scope="col" className="px-1.5 py-2.5 text-right sm:px-3">Employees</th>
+                                <th scope="col" className="px-1.5 py-2.5 text-right sm:px-3">Open sessions</th>
+                                <th scope="col" className="py-2.5 pl-1.5 text-right sm:pl-3">No open session</th>
                             </tr>
                         </thead>
                         <tbody>
                             {teams.map((team) => {
                                 const attendanceRate = team.total_employees > 0
-                                    ? ((team.present_today / team.total_employees) * 100).toFixed(0)
-                                    : '0'
+                                    ? Math.round((team.present_today / team.total_employees) * 100)
+                                    : null
 
                                 return (
-                                    <tr key={team.team_id} className="border-b border-border hover:bg-muted/50 transition-colors">
-                                        <td className="py-3 px-4">
+                                    <tr key={team.team_id} className="border-b border-border last:border-0">
+                                        <th scope="row" className="py-2.5 pr-2 sm:pr-4 text-left font-medium">
                                             <div>
                                                 <p className="font-medium text-foreground">{team.team_name}</p>
-                                                <p className="text-xs text-muted-foreground">{attendanceRate}% attendance</p>
+                                                {attendanceRate !== null && <p className="mt-0.5 text-xs text-muted-foreground">{attendanceRate}% with open sessions</p>}
                                             </div>
-                                        </td>
-                                        <td className="text-center py-3 px-4 text-foreground">{team.total_employees}</td>
-                                        <td className="text-center py-3 px-4">
-                                            <Badge variant="outline" className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30">
-                                                {team.present_today}
-                                            </Badge>
-                                        </td>
-                                        <td className="text-center py-3 px-4">
-                                            <Badge variant="outline" className="bg-red-500/20 text-red-400 border-red-500/30">
-                                                {team.absent_today}
-                                            </Badge>
-                                        </td>
-                                        <td className="text-center py-3 px-4">
-                                            <Badge variant="outline" className="bg-amber-500/20 text-amber-400 border-amber-500/30">
-                                                {team.late_count}
-                                            </Badge>
-                                        </td>
-                                        <td className="text-center py-3 px-4 text-foreground">
-                                            {team.avg_worked_hours.toFixed(1)}h
-                                        </td>
-                                        <td className="text-center py-3 px-4">
-                                            {team.violations_count > 0 ? (
-                                                <Badge variant="destructive">{team.violations_count}</Badge>
-                                            ) : (
-                                                <span className="text-muted-foreground">-</span>
-                                            )}
-                                        </td>
+                                        </th>
+                                        <td className="px-1.5 py-2.5 text-right sm:px-3 tabular-nums">{team.total_employees}</td>
+                                        <td className="px-1.5 py-2.5 text-right sm:px-3 tabular-nums">{team.present_today}</td>
+                                        <td className="py-2.5 pl-1.5 text-right sm:pl-3 tabular-nums">{team.absent_today}</td>
                                     </tr>
                                 )
                             })}
                         </tbody>
                     </table>
                 </div>
-            </CardContent>
-        </Card>
+            )}
+        </section>
     )
 }

@@ -56,9 +56,6 @@ export interface OrganizationSummary {
     total_teams: number
     present_today: number
     absent_today: number
-    late_arrivals: number
-    early_departures: number
-    violations_today: number
     avg_worked_hours: number
 }
 
@@ -68,9 +65,7 @@ export interface TeamSummary {
     total_employees: number
     present_today: number
     absent_today: number
-    late_count: number
     avg_worked_hours: number
-    violations_count: number
 }
 
 export interface TeamMember {

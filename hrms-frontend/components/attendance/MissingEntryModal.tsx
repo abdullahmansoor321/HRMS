@@ -4,7 +4,8 @@ import { useState, useEffect } from 'react'
 import { format, subDays } from 'date-fns'
 import { useMissingEntry } from '@/hooks/useMissingEntry'
 import { useAuth } from '@/contexts/AuthContext'
-import { useServerTime } from '@/hooks/useServerTime'
+import { useAttendanceClock } from '@/hooks/useAttendanceClock'
+import { attendanceInstant, attendancePickerDate, attendanceTime, recordedAttendanceTime } from '@/lib/attendance-day'
 import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
 import {
@@ -40,11 +41,14 @@ interface PendingRequest {
 
 type RequestMode = 'full_session' | 'checkout_only'
 
-export function MissingEntryModal() {
+export function MissingEntryModal({
+    triggerLabel = 'Request Missing Entry',
+    triggerClassName,
+}: { triggerLabel?: string; triggerClassName?: string }) {
     const [open, setOpen] = useState(false)
     const { submitRequest, isSubmitting } = useMissingEntry()
     const { profile } = useAuth()
-    const { serverDate, serverDateTime } = useServerTime()
+    const { day: serverDate, time: serverTime } = useAttendanceClock()
     const supabase = createClient()
 
     const [date, setDate] = useState<Date | undefined>(undefined)
@@ -66,10 +70,9 @@ export function MissingEntryModal() {
     const [conflictWarnings, setConflictWarnings] = useState<string[]>([])
 
     // Use server time for all validations to prevent client-side time manipulation
-    const getServerNow = () => serverDateTime ? new Date(serverDateTime) : new Date()
-    const getServerToday = () => serverDate ? new Date(serverDate) : new Date()
-    const sevenDaysAgo = subDays(getServerToday(), 7)
-    const today = getServerToday()
+    const getServerNow = () => serverDate && serverTime !== '—' ? attendanceInstant(serverDate + 'T' + serverTime + ':00') : Date.now()
+    const today = serverDate ? attendancePickerDate(serverDate) : undefined
+    const sevenDaysAgo = today ? subDays(today, 7) : undefined
 
     // Fetch existing attendance events AND pending requests when date changes
     useEffect(() => {
@@ -113,7 +116,7 @@ export function MissingEntryModal() {
                 if (lastEvent && lastEvent.event_type === 'CHECK_IN') {
                     // Dangling check-in - needs checkout only
                     setRequestMode('checkout_only')
-                    setCheckInTime(format(new Date(lastEvent.event_timestamp), 'HH:mm'))
+                    setCheckInTime(recordedAttendanceTime(lastEvent.event_timestamp))
                 } else {
                     // Either no events, or last event is CHECK_OUT (complete sessions)
                     setRequestMode('full_session')
@@ -154,7 +157,7 @@ export function MissingEntryModal() {
         if (nextMode === 'checkout_only' && existingEvents.length > 0) {
             const lastEvent = existingEvents[existingEvents.length - 1]
             if (lastEvent.event_type === 'CHECK_IN') {
-                setCheckInTime(format(new Date(lastEvent.event_timestamp), 'HH:mm'))
+                setCheckInTime(recordedAttendanceTime(lastEvent.event_timestamp))
             }
         } else if (nextMode === 'full_session') {
             setCheckInTime('')
@@ -200,10 +203,8 @@ export function MissingEntryModal() {
         const now = getServerNow()
 
         // Validate date is within last 7 days (using server date)
-        const sevenDaysAgoCheck = getServerToday()
-        sevenDaysAgoCheck.setDate(sevenDaysAgoCheck.getDate() - 7)
-        sevenDaysAgoCheck.setHours(0, 0, 0, 0)
-        if (date < sevenDaysAgoCheck) {
+        if (!sevenDaysAgo) return 'Attendance clock is loading. Try again.'
+        if (date < sevenDaysAgo) {
             setFieldErrors(prev => ({ ...prev, date: 'Requests can only be submitted for dates within the last 7 days' }))
             return 'Requests can only be submitted for dates within the last 7 days'
         }
@@ -218,8 +219,8 @@ export function MissingEntryModal() {
                 return 'Please select check-out time'
             }
 
-            const checkInDateTime = new Date(`${dateStr}T${checkInTime}`)
-            const checkOutDateTime = new Date(`${dateStr}T${checkOutTime}`)
+            const checkInDateTime = attendanceInstant(`${dateStr}T${checkInTime}:00`)
+            const checkOutDateTime = attendanceInstant(`${dateStr}T${checkOutTime}:00`)
 
             if (checkInDateTime > now) {
                 setFieldErrors(prev => ({ ...prev, checkInTime: 'Check-in time cannot be in the future' }))
@@ -316,7 +317,7 @@ export function MissingEntryModal() {
                 return 'Please select check-out time'
             }
 
-            const checkOutDateTime = new Date(`${dateStr}T${checkOutTime}`)
+            const checkOutDateTime = attendanceInstant(`${dateStr}T${checkOutTime}:00`)
             if (checkOutDateTime > now) {
                 setFieldErrors(prev => ({ ...prev, checkOutTime: 'Check-out time cannot be in the future' }))
                 return 'Check-out time cannot be in the future'
@@ -325,11 +326,11 @@ export function MissingEntryModal() {
             // Ensure checkout is after the dangling check-in (last event)
             if (existingEvents.length > 0) {
                 const lastCheckIn = existingEvents[existingEvents.length - 1]
-                const lastCheckInTime = new Date(lastCheckIn.event_timestamp)
+                const lastCheckInTime = attendanceInstant(lastCheckIn.event_timestamp)
 
                 // For checkout-only, ensure it's after the dangling CHECK_IN
                 if (checkOutDateTime <= lastCheckInTime) {
-                    const message = `Check-out must be after the check-in at ${format(lastCheckInTime, 'h:mm a')}`
+                    const message = `Check-out must be after the check-in at ${attendanceTime(lastCheckInTime)}`
                     setFieldErrors(prev => ({ ...prev, checkOutTime: message }))
                     return message
                 }
@@ -462,9 +463,9 @@ export function MissingEntryModal() {
             if (!isOpen) resetForm()
         }}>
             <DialogTrigger asChild>
-                <Button variant="outline">Request Missing Entry</Button>
+                <Button variant="outline" className={cn('min-h-11', triggerClassName)}>{triggerLabel}</Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-5xl max-h-[90vh] flex flex-col">
+            <DialogContent className="sm:max-w-5xl max-h-[90dvh] flex flex-col">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
                         <Clock3 className="h-5 w-5 text-blue-600" />
@@ -474,9 +475,9 @@ export function MissingEntryModal() {
                         Report a missed check-in or check-out. Select a date to view your existing entries and submit corrections.
                     </DialogDescription>
                 </DialogHeader>
-                <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-8 py-4 overflow-y-auto flex-1">
+                <form onSubmit={handleSubmit} className="grid min-h-0 flex-1 grid-cols-1 gap-6 overflow-y-auto py-4 md:grid-cols-2 md:gap-8">
                     {/* LEFT COLUMN: Date & Review */}
-                    <div className="space-y-6 border-r border-border/50 pr-8">
+                    <div className="min-w-0 space-y-6 md:border-r md:border-border/50 md:pr-8">
                         {/* Form error card */}
                         {formError && (
                             <div className="mb-4">
@@ -494,9 +495,11 @@ export function MissingEntryModal() {
                             <DatePicker
                                 value={date}
                                 onChange={(d) => { setDate(d); setFieldErrors(prev => ({ ...prev, date: '' })); setFormError(null); }}
+                                ariaLabel="Attendance date"
                                 placeholder="Select date"
                                 minDate={sevenDaysAgo}
                                 maxDate={today}
+                                todayDate={today}
                             />
                             {fieldErrors.date && <p className="text-sm text-red-600 mt-1">{fieldErrors.date}</p>}
                             <p className="text-xs text-muted-foreground">
@@ -621,7 +624,7 @@ export function MissingEntryModal() {
                     </div>
 
                     {/* RIGHT COLUMN: Times & Reason */}
-                    <div className="space-y-6 pl-8">
+                    <div className="min-w-0 space-y-6 md:pl-4">
                         {date && !isLoadingEvents && (
                             <>
                                 {/* Step 3: Provide Times */}
@@ -640,6 +643,8 @@ export function MissingEntryModal() {
                                                         Check In Time
                                                     </Label>
                                                     <TimePicker
+                                                        ariaLabel="Check-in time"
+                                                        currentTime={serverTime === '—' ? undefined : serverTime}
                                                         value={checkInTime}
                                                         onChange={(v) => { setCheckInTime(v); setFieldErrors(prev => ({ ...prev, checkInTime: '' })); setFormError(null); }}
                                                         placeholder="HH:MM"
@@ -652,7 +657,7 @@ export function MissingEntryModal() {
                                                         variant="ghost"
                                                         size="sm"
                                                         onClick={handleToggleMode}
-                                                        className="text-xs text-blue-400 hover:text-blue-300 h-7"
+                                                        className="h-auto min-h-11 max-w-full whitespace-normal text-left text-xs text-primary"
                                                     >
                                                         Click here to complete the ongoing session instead
                                                     </Button>
@@ -688,6 +693,8 @@ export function MissingEntryModal() {
                                                 Check Out Time
                                             </Label>
                                             <TimePicker
+                                                ariaLabel="Check-out time"
+                                                currentTime={serverTime === '—' ? undefined : serverTime}
                                                 value={checkOutTime}
                                                 onChange={(v) => { setCheckOutTime(v); setFieldErrors(prev => ({ ...prev, checkOutTime: '' })); setFormError(null); }}
                                                 placeholder="HH:MM"
@@ -704,7 +711,7 @@ export function MissingEntryModal() {
                                         <h3 className="font-semibold text-foreground">Reason</h3>
                                     </div>
                                     <Textarea
-                                        value={reason}
+                                        aria-label="Reason" value={reason}
                                         onChange={(e) => { setReason(e.target.value); setFieldErrors(prev => ({ ...prev, reason: '' })); setFormError(null); }}
                                         placeholder="Why was this entry missed? (e.g., forgot to clock in/out, system issue, network problem, etc.)"
                                         className="min-h-[100px] resize-none"

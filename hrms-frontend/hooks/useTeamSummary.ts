@@ -1,68 +1,59 @@
 import { createClient } from '@/lib/supabase/client'
+import { useAuth } from '@/contexts/AuthContext'
 import { useQuery } from '@tanstack/react-query'
 import { format, subDays } from 'date-fns'
-import { useEffect, useState } from 'react'
 import { useApproverTeam } from './useApproverTeam'
+import { mapWithConcurrency, parseAggregateSummary, toSummaryMetrics, type SummaryMetrics } from '@/lib/reporting/summary-results'
 
-export interface TeamMemberSummary {
+export interface TeamMemberSummary extends SummaryMetrics {
     employee_id: number
     name: string
     email: string
     team_name: string
     job_title: string
-    total_worked_hours: number
-    total_required_hours: number
-    total_violation_hours: number
-    total_compensatory_hours: number
-    net_violation_hours: number
-    leave_days: number
-    exception_days: number
 }
+
+const unavailableMetrics = toSummaryMetrics(parseAggregateSummary(null))
+const SUMMARY_CONCURRENCY = 5
 
 export function useTeamSummary(startDate?: Date, endDate?: Date) {
     const supabase = createClient()
-    const { team, isLoading: isTeamLoading } = useApproverTeam()
-    const [isVisible, setIsVisible] = useState(true)
+    const { profile } = useAuth()
+    const {
+        team,
+        isLoading: isTeamLoading,
+        error: teamError,
+        refetch: refetchTeam,
+    } = useApproverTeam()
 
-    // Track page visibility to disable polling when tab is not visible
-    useEffect(() => {
-        const handleVisibilityChange = () => {
-            setIsVisible(!document.hidden)
-        }
-
-        document.addEventListener('visibilitychange', handleVisibilityChange)
-        return () => document.removeEventListener('visibilitychange', handleVisibilityChange)
-    }, [])
-    
-    // Default to last 30 days if not specified
     const defaultEndDate = new Date()
     const defaultStartDate = subDays(defaultEndDate, 30)
-    
+
     const start = startDate ? format(startDate, 'yyyy-MM-dd') : format(defaultStartDate, 'yyyy-MM-dd')
     const end = endDate ? format(endDate, 'yyyy-MM-dd') : format(defaultEndDate, 'yyyy-MM-dd')
+    const employeeIds = team?.map(member => member.employee_id) ?? []
 
-    // Determine polling strategy based on team size
-    // For teams > 20 members, disable polling to reduce backend load (N requests per interval)
-    // Smaller teams can use moderate polling; rely on mutations and refetchOnWindowFocus
-    const isLargeTeam = (team?.length || 0) > 20
-    const refetchIntervalMs = isLargeTeam ? false : false // Disabled for all teams - rely on window focus
-    
-    const { data: summaries, isLoading: isSummaryLoading, error, refetch } = useQuery({
-        queryKey: ['team-summary', start, end, team?.map(t => t.employee_id)],
+    const {
+        data: summaries,
+        isLoading: isSummaryLoading,
+        error: summaryError,
+        refetch: refetchSummaries,
+    } = useQuery({
+        queryKey: ['team-summary', profile?.employee_id, start, end, employeeIds],
         queryFn: async () => {
-            if (!team || team.length === 0) return []
+            if (!team?.length) return []
 
             const { data: { session } } = await supabase.auth.getSession()
+            if (!session?.access_token) throw new Error('Your session has ended. Sign in again.')
 
-            // Fetch summary for each team member in parallel
-            const summaryPromises = team.map(async (member) => {
+            return mapWithConcurrency(team, SUMMARY_CONCURRENCY, async member => {
                 try {
                     const response = await fetch(
                         `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/summary-aggregate`,
                         {
                             method: 'POST',
                             headers: {
-                                Authorization: `Bearer ${session?.access_token}`,
+                                Authorization: `Bearer ${session.access_token}`,
                                 'Content-Type': 'application/json',
                             },
                             body: JSON.stringify({
@@ -70,88 +61,35 @@ export function useTeamSummary(startDate?: Date, endDate?: Date) {
                                 start_date: start,
                                 end_date: end,
                             }),
-                        }
+                        },
                     )
 
-                    if (!response.ok) {
-                        console.warn(`Failed to fetch summary for employee ${member.employee_id}`)
-                        return {
-                            employee_id: member.employee_id,
-                            name: member.name,
-                            email: member.email,
-                            team_name: member.team_name,
-                            job_title: member.job_title,
-                            total_worked_hours: 0,
-                            total_required_hours: 0,
-                            total_violation_hours: 0,
-                            total_compensatory_hours: 0,
-                            net_violation_hours: 0,
-                            leave_days: 0,
-                            exception_days: 0,
-                        } as TeamMemberSummary
+                    if (!response.ok) return { ...member, ...unavailableMetrics }
+
+                    const result = parseAggregateSummary(await response.json().catch(() => null))
+                    if (result.state === 'unavailable'
+                        || result.data.employee_id !== member.employee_id
+                        || result.data.start_date !== start
+                        || result.data.end_date !== end) {
+                        return { ...member, ...unavailableMetrics }
                     }
 
-                    const data = await response.json()
-                    
-                    // Count leave days (API may use NO_ATTENDANCE or LEAVE for non-attendance days)
-                    const leaveDays = data.days?.filter(
-                        (d: { status: string }) => d.status === 'NO_ATTENDANCE' || d.status === 'LEAVE'
-                    ).length || 0
-                    
-                    // Count exception days
-                    const exceptionDays = data.days?.filter(
-                        (d: { status: string }) => d.status === 'EXCEPTION_DAY'
-                    ).length || 0
-
-                    return {
-                        employee_id: member.employee_id,
-                        name: member.name,
-                        email: member.email,
-                        team_name: member.team_name,
-                        job_title: member.job_title,
-                        total_worked_hours: data.total_worked_hours || 0,
-                        total_required_hours: data.total_required_hours || 0,
-                        total_violation_hours: data.total_violation_hours || 0,
-                        total_compensatory_hours: data.total_compensatory_hours || 0,
-                        net_violation_hours: data.net_violation_hours || 0,
-                        leave_days: leaveDays,
-                        exception_days: exceptionDays,
-                    } as TeamMemberSummary
-                } catch (err) {
-                    console.error(`Error fetching summary for employee ${member.employee_id}:`, err)
-                    return {
-                        employee_id: member.employee_id,
-                        name: member.name,
-                        email: member.email,
-                        team_name: member.team_name,
-                        job_title: member.job_title,
-                        total_worked_hours: 0,
-                        total_required_hours: 0,
-                        total_violation_hours: 0,
-                        total_compensatory_hours: 0,
-                        net_violation_hours: 0,
-                        leave_days: 0,
-                        exception_days: 0,
-                    } as TeamMemberSummary
+                    return { ...member, ...toSummaryMetrics(result) }
+                } catch {
+                    return { ...member, ...unavailableMetrics }
                 }
             })
-
-            return Promise.all(summaryPromises)
         },
-        enabled: !!team && team.length > 0,
-        staleTime: 60000, // 60 seconds - team summaries computed from aggregated employee data
-        refetchInterval: refetchIntervalMs, // No continuous polling - reduces backend load (N requests/interval × team size)
-        refetchOnWindowFocus: true, // Auto-refresh when approver returns to tab
-        refetchIntervalInBackground: false, // Don't poll when tab is inactive
-        // Note: Team summaries make N requests per poll (N = team size). For teams > 20 members,
-        // disable polling entirely to prevent backend overload. Use manual refetch() for on-demand updates.
+        enabled: !!team && !!profile?.employee_id,
+        staleTime: 60000,
+        refetchOnWindowFocus: true,
     })
 
-    // Calculate team totals
+    const complete = !!summaries && summaries.every(summary => summary.summaryState === 'available')
     const teamTotals = {
-        totalWorkedHours: summaries?.reduce((sum, s) => sum + s.total_worked_hours, 0) || 0,
-        totalViolationHours: summaries?.reduce((sum, s) => sum + s.total_violation_hours, 0) || 0,
-        totalExceptionDays: summaries?.reduce((sum, s) => sum + s.exception_days, 0) || 0,
+        totalWorkedHours: complete ? summaries.reduce((sum, summary) => sum + (summary.total_worked_hours ?? 0), 0) : null,
+        totalViolationHours: complete ? summaries.reduce((sum, summary) => sum + (summary.total_violation_hours ?? 0), 0) : null,
+        totalExceptionDays: complete ? summaries.reduce((sum, summary) => sum + (summary.exception_days ?? 0), 0) : null,
         teamSize: team?.length || 0,
     }
 
@@ -159,7 +97,8 @@ export function useTeamSummary(startDate?: Date, endDate?: Date) {
         summaries,
         teamTotals,
         isLoading: isTeamLoading || isSummaryLoading,
-        error,
-        refetch,
+        error: teamError ?? summaryError,
+        refetch: refetchSummaries,
+        refetchTeam,
     }
 }

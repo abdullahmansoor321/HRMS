@@ -21,9 +21,11 @@ interface DatePickerProps {
   // Backwards compatibility: also accept `onSelect` prop if some usages use it
   onSelect?: (date: Date | undefined) => void
   placeholder?: string
+  ariaLabel?: string
   disabled?: boolean
   minDate?: Date
   maxDate?: Date
+  todayDate?: Date
   className?: string
 }
 
@@ -33,9 +35,11 @@ export function DatePicker({
   onChange,
   onSelect,
   placeholder = "Pick a date",
+  ariaLabel,
   disabled = false,
   minDate,
   maxDate,
+  todayDate,
   className,
 }: DatePickerProps) {
   const [open, setOpen] = React.useState(false)
@@ -50,7 +54,7 @@ export function DatePicker({
         setOpen(false)
       } else if (e.key === 't' || e.key === 'T') {
         // Quick select today
-        const today = new Date()
+        const today = todayDate ?? new Date()
         if (onChange) onChange(today)
         else if (onSelect) onSelect(today)
         setOpen(false)
@@ -59,7 +63,7 @@ export function DatePicker({
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [open, onChange, onSelect])
+  }, [open, onChange, onSelect, todayDate])
 
   const handleClear = (e: React.MouseEvent) => {
     e.stopPropagation()
@@ -72,6 +76,7 @@ export function DatePicker({
       <PopoverTrigger asChild>
         <Button
           variant="outline"
+          aria-label={ariaLabel && selectedDate ? ariaLabel + ': ' + format(selectedDate, 'PPP') : ariaLabel}
           disabled={disabled}
           className={cn(
             "w-full justify-start text-left font-normal h-10 group relative",

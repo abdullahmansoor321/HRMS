@@ -1,6 +1,8 @@
 'use client'
 
 import { useState } from 'react'
+import { groupPersonalRequests, personalSessionStatus } from '@/lib/personal-requests'
+import { toast } from 'sonner'
 import { useMyRequests, type MyMissingEntryRequest } from '@/hooks/useMyRequests'
 import { EditMissingEntryModal } from './EditMissingEntryModal'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -15,15 +17,6 @@ export function MyRequestsHistory() {
     const [editingSession, setEditingSession] = useState<{ checkIn?: MyMissingEntryRequest, checkOut?: MyMissingEntryRequest } | null>(null)
     const [editModalOpen, setEditModalOpen] = useState(false)
 
-    const computeSessionStatus = (session: { checkIn?: MyMissingEntryRequest, checkOut?: MyMissingEntryRequest }) => {
-        if (!session) return 'APPROVED'
-        const hasRejected = (session.checkIn && session.checkIn.status === 'REJECTED') || (session.checkOut && session.checkOut.status === 'REJECTED')
-        if (hasRejected) return 'REJECTED'
-        const hasPending = (session.checkIn && session.checkIn.status === 'PENDING') || (session.checkOut && session.checkOut.status === 'PENDING')
-        if (hasPending) return 'PENDING'
-        return 'APPROVED'
-    }
-
     const handleEditClick = (request: MyMissingEntryRequest) => {
         setEditingRequest(request)
         setEditingSession(null)
@@ -31,12 +24,8 @@ export function MyRequestsHistory() {
     }
 
     const handleEditSession = (session: { checkIn?: MyMissingEntryRequest, checkOut?: MyMissingEntryRequest }) => {
-        const status = computeSessionStatus(session)
+        const status = personalSessionStatus(session)
         if (status !== 'PENDING') {
-            // Only pending sessions are editable
-            // using title attribute or tooltip is better, but a toast helps for quick feedback
-            // eslint-disable-next-line @typescript-eslint/no-var-requires
-            const { toast } = require('sonner')
             toast.info('Only pending sessions can be edited')
             return
         }
@@ -70,43 +59,7 @@ export function MyRequestsHistory() {
         )
     }
 
-    // Group requests into session-aware pairs (check-in + check-out) per date
-    const groupIntoSessions = (reqs: MyMissingEntryRequest[]) => {
-        const byDate = new Map<string, MyMissingEntryRequest[]>()
-        for (const r of reqs) {
-            const arr = byDate.get(r.date_of_entry) || []
-            arr.push(r)
-            byDate.set(r.date_of_entry, arr)
-        }
-
-        const sessions: Array<any> = []
-        // For each date, pair first check-in with first check-out etc.
-        for (const [date, arr] of Array.from(byDate.entries()).sort((a, b) => b[0].localeCompare(a[0]))) {
-            const remaining = [...arr]
-            // sort so CHECK_IN first (makes pairing predictable)
-            remaining.sort((a, b) => a.entry_type.localeCompare(b.entry_type))
-            while (remaining.length > 0) {
-                const item = remaining.shift()!
-                if (item.entry_type === 'CHECK_IN') {
-                    // try find a CHECK_OUT to pair
-                    const outIdx = remaining.findIndex(r => r.entry_type === 'CHECK_OUT')
-                    if (outIdx !== -1) {
-                        const out = remaining.splice(outIdx, 1)[0]
-                        sessions.push({ type: 'pair', date, checkIn: item, checkOut: out })
-                    } else {
-                        sessions.push({ type: 'single', date, req: item })
-                    }
-                } else {
-                    // CHECK_OUT without preceding check-in (single)
-                    // try find an earlier CHECK_IN not already paired? But we already processed in order; treat as single
-                    sessions.push({ type: 'single', date, req: item })
-                }
-            }
-        }
-        return sessions
-    }
-
-    const sessions = groupIntoSessions(requests || [])
+    const sessions = groupPersonalRequests(requests || [])
 
 
     const getStatusBadge = (status: MyMissingEntryRequest['status']) => {
@@ -174,7 +127,7 @@ export function MyRequestsHistory() {
                                         <div className="flex flex-col items-end gap-2">
                                             <div className="flex items-center gap-2">
                                                 {(() => {
-                                                    const sessionStatus = computeSessionStatus({ checkIn: s.checkIn, checkOut: s.checkOut })
+                                                    const sessionStatus = personalSessionStatus({ checkIn: s.checkIn, checkOut: s.checkOut })
                                                     return (sessionStatus === 'PENDING' && !editModalOpen) ? (
                                                         <Button
                                                             size="sm"
@@ -192,7 +145,7 @@ export function MyRequestsHistory() {
                                             <div className="flex items-center gap-2">
                                                 {/* Aggregated session status: Rejected > Pending > Approved */}
                                                 {(() => {
-                                                    const sessionStatus = computeSessionStatus({ checkIn: s.checkIn, checkOut: s.checkOut })
+                                                    const sessionStatus = personalSessionStatus({ checkIn: s.checkIn, checkOut: s.checkOut })
                                                     if (sessionStatus === 'REJECTED') {
                                                         return <Badge variant="destructive" title="Session status: Rejected" aria-label="Session status: Rejected">Rejected</Badge>
                                                     }

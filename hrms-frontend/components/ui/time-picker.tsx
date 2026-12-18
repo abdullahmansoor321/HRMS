@@ -16,6 +16,8 @@ interface TimePickerProps {
   value?: string // HH:mm format
   onChange?: (time: string) => void
   placeholder?: string
+  ariaLabel?: string
+  currentTime?: string
   disabled?: boolean
   className?: string
 }
@@ -24,6 +26,8 @@ export function TimePicker({
   value,
   onChange,
   placeholder = "Pick a time",
+  ariaLabel,
+  currentTime,
   disabled = false,
   className,
 }: TimePickerProps) {
@@ -142,7 +146,8 @@ export function TimePicker({
 
   const setNow = () => {
     const now = new Date()
-    handleTimeSelect(now.getHours(), now.getMinutes())
+    const [hour, minute] = currentTime ? parseTimeValue(currentTime) : [now.getHours(), now.getMinutes()]
+    handleTimeSelect(hour, minute)
     setOpen(false)
   }
 
@@ -164,6 +169,7 @@ export function TimePicker({
       <PopoverTrigger asChild>
         <Button
           variant="outline"
+          aria-label={ariaLabel && value ? ariaLabel + ': ' + formatDisplayTime(hours, minutes) : ariaLabel}
           disabled={disabled}
           className={cn(
             "w-full justify-start text-left font-normal h-10",

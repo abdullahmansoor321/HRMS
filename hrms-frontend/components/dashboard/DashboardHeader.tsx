@@ -1,5 +1,7 @@
 'use client'
 
+import Link from 'next/link'
+
 interface DashboardHeaderProps {
     userName?: string
 }
@@ -32,9 +34,10 @@ export function DashboardHeader({ userName }: DashboardHeaderProps) {
             <h1 className="text-2xl lg:text-3xl font-bold text-foreground truncate tracking-tight">
                 Good {getGreeting()}, {firstName}! 👋
             </h1>
-            <p className="text-sm lg:text-base text-muted-foreground hidden sm:block mt-1">
-                {getFormattedDate()}
-            </p>
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+                <p className="hidden sm:block">{getFormattedDate()}</p>
+                <Link href="/attendance/today" className="font-medium text-primary underline-offset-4 hover:underline focus-visible:underline">Open Today</Link>
+            </div>
         </div>
     )
 }

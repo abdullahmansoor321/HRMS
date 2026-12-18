@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
 // Shared query keys to invalidate on approval/rejection for consistency
-const APPROVAL_RELATED_QUERY_KEYS = [
+export const APPROVAL_RELATED_QUERY_KEYS = [
     'approver-requests',
     'pending-requests',
     'my-missing-entry-requests',
@@ -148,7 +148,7 @@ export function useApprovalActions() {
         },
         onSuccess: () => {
             toast.success('Request rejected', {
-                description: 'The employee has been notified',
+                description: 'The employee can see the outcome in Requests',
             })
             // Invalidate all related queries for consistent UI updates
             invalidateRelatedQueries()
